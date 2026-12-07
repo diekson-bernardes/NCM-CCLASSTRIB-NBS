@@ -10,6 +10,7 @@ import os
 import re
 import secrets
 from collections import OrderedDict
+from datetime import date
 
 from flask import (Flask, Response, abort, g, redirect, render_template, request,
                    session, url_for)
@@ -135,10 +136,21 @@ def _cobra_consulta(resposta):
 @app.context_processor
 def _injeta_usuario():
     usuario = getattr(g, "usuario", None)
+    endpoint = request.endpoint or ""
+    # A aba em destaque segue a rotina da tela; /usuarios e a nota explicativa
+    # (alcancada pela consulta de tabelas) ficam fora do mapa das rotinas.
+    rotina_atual = ROTINA_DO_ENDPOINT.get(endpoint, "")
+    if not rotina_atual:
+        if endpoint.startswith("usuarios"):
+            rotina_atual = "usuarios"
+        elif endpoint == "nbs_detalhe":
+            rotina_atual = "tabelas"
     return {
         "usuario": usuario,
         "consultas_restantes": auth.restante(usuario["login"]) if usuario else None,
         "pode": lambda rotina: auth.pode_acessar(usuario, rotina),
+        "rotina_atual": rotina_atual,
+        "ano": date.today().year,
     }
 
 

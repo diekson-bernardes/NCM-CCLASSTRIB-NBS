@@ -49,6 +49,25 @@ INTEGRACAO = """
     document.head.appendChild(ajuste);
   }
 
+  /* Rodape do layout padrao NTW: obrigatorio em toda tela do sistema. Dentro do
+     quadro ele apareceria logo acima do rodape do site, entao so e acrescentado
+     quando a ferramenta ocupa a janela inteira ("Abrir em tela cheia"). Vai em
+     estilo embutido porque o CSS da ferramenta usa seletores globais. */
+  if (!dentroDoQuadro) {
+    var rodape = document.createElement("footer");
+    rodape.style.cssText = "margin-top:28px;color:#CBE6F6;" +
+      "font-family:Manrope,'Segoe UI',sans-serif;font-size:14px;" +
+      "background:linear-gradient(100deg,#00262E,#02455C 60%,#0B6FA8)";
+    rodape.innerHTML =
+      '<div style="max-width:1240px;margin:0 auto;padding:20px 16px;display:flex;' +
+      'justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap">' +
+      '<span>&copy; ' + new Date().getFullYear() +
+      ' <strong style="color:#fff">NTW</strong> &middot; Todos os direitos reservados</span>' +
+      '<span>Desenvolvido por <strong style="color:#fff">Diekson Bernardes</strong></span>' +
+      '</div>';
+    document.body.appendChild(rodape);
+  }
+
   function alturaDoConteudo() {
     var maior = 0;
     var filhos = document.body.children;

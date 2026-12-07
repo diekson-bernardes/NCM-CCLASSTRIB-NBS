@@ -91,6 +91,8 @@ Telas:
 
 ```
 app/                aplicação Flask
+  templates/        telas (base.html traz a casca do layout padrão NTW)
+  static/           estilo.css (tokens e componentes do padrão) + ntw.js + logo
   dados.py          carga dos datasets + índice TF-IDF para similaridade
   parser_cnpj.py    leitura do cartão CNPJ em PDF
   correlacao.py     motor de correlação por CNAE
@@ -110,6 +112,26 @@ KB/                 fontes oficiais + SOURCES.md + fontes.json
 tests/              testes (python -m unittest discover -s tests)
 Docs/               metodologia e decisões
 ```
+
+## Interface
+
+As telas seguem o **layout padrão NTW** (skill `layout-padrao-ntw`): faixa superior com as
+ondas e a logo do escritório, abas de navegação fixas, cartões brancos sobre azul gelo e
+rodapé petróleo com a autoria. A paleta vive em tokens no topo de
+[`app/static/estilo.css`](app/static/estilo.css) — azul petróleo `#02455C`, celeste
+`#5CC0F5`, fundo `#E8F4FF` — com tema claro e escuro (o botão da faixa grava a escolha no
+navegador). As linhas finas de fundo e a troca de tema estão em
+[`app/static/ntw.js`](app/static/ntw.js). Telas novas reaproveitam os componentes já
+existentes: `.cartao`, `.tag` (pílula de estado), `.botao` / `.botao.secundario`, `.campo`,
+`.indicadores` e `.alerta`. Não usar cor fora dos tokens.
+
+A ferramenta do PGDAS-D é a exceção: ela tem tema próprio (escuro) e, por isso, continua
+isolada no `iframe` de `.quadro-pgdas`.
+
+A versão avulsa do relatório ([`Docs/apresentacao.html`](Docs/apresentacao.html)) segue o
+mesmo padrão, mas é **autocontida** — estilo e logo embutidos no próprio arquivo, para ser
+enviada sozinha ao cliente. Ela não compartilha o `estilo.css`: mudança de identidade
+precisa ser repetida nos dois lugares.
 
 ## Confiança das correlações
 

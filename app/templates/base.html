@@ -1,62 +1,119 @@
+{#- Casca do layout padrao NTW (skill layout-padrao-ntw): faixa de ondas com a
+    logo, abas fixas, conteudo em cartoes e rodape petroleo de autoria. -#}
+{% set ICONES = {
+  'cartao':      '<path d="M14 3H7a2 2 0 00-2 2v14a2 2 0 002 2h10a2 2 0 002-2V8z"/><path d="M14 3v5h5M9 13h6M9 17h4"/>',
+  'ncm':         '<path d="M12 2l9 5v10l-9 5-9-5V7z"/><path d="M12 12l9-5M12 12v10M12 12L3 7"/>',
+  'lote':        '<path d="M8 6h13M8 12h13M8 18h13M3 6h.01M3 12h.01M3 18h.01"/>',
+  'pgdas':       '<path d="M19 5L5 19"/><circle cx="6.5" cy="6.5" r="2.5"/><circle cx="17.5" cy="17.5" r="2.5"/>',
+  'tabelas':     '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
+  'fontes':      '<path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>',
+  'apresentacao':'<path d="M3 3h18M4 3v11a1 1 0 001 1h14a1 1 0 001-1V3M12 15v4M9 21h6"/>',
+  'cesta':       '<path d="M3 8h18l-2 11H5L3 8z"/><path d="M8 8l2-5M16 8l-2-5"/>',
+  'usuarios':    '<path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/>'
+} %}
+{%- macro icone(nome) -%}
+<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"
+     stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">{{ ICONES[nome]|safe }}</svg>
+{%- endmacro %}
+{%- macro aba(rota, rotina, rotulo) -%}
+<a href="{{ url_for(rota) }}"{% if rotina_atual == rotina %} aria-current="page"{% endif %}>{{ icone(rotina) }}{{ rotulo }}</a>
+{%- endmacro %}
 <!doctype html>
 <html lang="pt-br">
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
   <title>{% block titulo %}Classificador da Reforma Tributária{% endblock %}</title>
+  <script>
+    // Tema escolhido pelo usuario, antes de pintar a tela (evita piscar).
+    try { var t = localStorage.getItem('ntw-tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
+  </script>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700&family=Sora:wght@500;600;700&display=swap">
   <link rel="stylesheet" href="{{ url_for('static', filename='estilo.css') }}">
 </head>
 <body>
-  <header class="topo">
-    <div class="marca">
-      <span class="logo">RTC</span>
-      <div>
-        <strong>Classificador da Reforma Tributária</strong>
-        <small>CNAE, LC 116/03, NBS, CST e cClassTrib, Nota Explicativa NEBS, NCM</small>
+  <svg class="art bgart" data-lines="34" data-step="10" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true"></svg>
+  <svg class="art bgart t" data-lines="18" data-step="12" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true"></svg>
+
+  <header class="banner">
+    <svg class="waves" viewBox="0 0 820 150" preserveAspectRatio="none" aria-hidden="true">
+      <defs>
+        <linearGradient id="w1" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#025A78"/><stop offset=".6" stop-color="#00262E"/><stop offset="1" stop-color="#001C23"/></linearGradient>
+        <linearGradient id="w2" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0B6FA8"/><stop offset="1" stop-color="#01384D"/></linearGradient>
+        <linearGradient id="w3" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#0F86CC"/><stop offset="1" stop-color="#7BBDE8"/></linearGradient>
+      </defs>
+      <path d="M0 0H700C660 40 560 50 590 100C610 130 700 130 790 150H0Z" fill="url(#w1)"/>
+      <path d="M0 0H430C470 40 380 90 420 150H0Z" fill="url(#w2)"/>
+      <path d="M0 70C60 60 130 90 160 150H0Z" fill="url(#w3)"/>
+    </svg>
+    <svg class="art" data-lines="30" data-step="9" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="wrap">
+      {# nao e link: a inicial depende da rotina liberada ao usuario #}
+      <div class="brand">
+        <img src="{{ url_for('static', filename='img/logo-ntw-negativa.png') }}" alt="NTW">
+        <small>Classificador da Reforma Tributária</small>
+      </div>
+      <div class="tools">
+        {% if usuario %}
+        <div class="sessao">
+          <span class="quem">{{ usuario.login }}</span>
+          {% if consultas_restantes is not none %}
+            <span class="cota {% if consultas_restantes == 0 %}esgotada{% endif %}">
+              {{ consultas_restantes }} consulta(s) restante(s)
+            </span>
+          {% endif %}
+          <a href="{{ url_for('sair') }}">sair</a>
+        </div>
+        {% endif %}
+        <button class="icon-btn" id="tema" type="button" aria-label="Alternar tema claro e escuro">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1111.2 3a7 7 0 009.8 9.8z"/></svg>
+        </button>
+        {% if usuario %}<div class="avatar" title="{{ usuario.login }}">{{ usuario.login[:2] }}</div>{% endif %}
       </div>
     </div>
-    <nav>
-      {% if pode('cartao') %}<a href="{{ url_for('inicio') }}">Análise do cartão CNPJ</a>{% endif %}
-      {% if pode('ncm') %}<a href="{{ url_for('ncm_busca') }}">Consulta por NCM</a>{% endif %}
-      {% if pode('lote') %}<a href="{{ url_for('ncm_lote') }}">NCM em lote</a>{% endif %}
-      {% if pode('pgdas') %}<a href="{{ url_for('pgdas') }}">PGDAS-D</a>{% endif %}
-      {% if pode('tabelas') %}<a href="{{ url_for('consulta') }}">Consulta de tabelas</a>{% endif %}
-      {% if pode('fontes') %}<a href="{{ url_for('fontes') }}">Fontes (KB)</a>{% endif %}
-      {% if pode('apresentacao') %}<a href="{{ url_for('apresentacao') }}">Apresentação</a>{% endif %}
+  </header>
+
+  <div class="tabs-bar"><div class="wrap">
+    <nav class="tabs" aria-label="Navegação principal">
+      {% if pode('cartao') %}{{ aba('inicio', 'cartao', 'Cartão CNPJ') }}{% endif %}
+      {% if pode('ncm') %}{{ aba('ncm_busca', 'ncm', 'Consulta por NCM') }}{% endif %}
+      {% if pode('lote') %}{{ aba('ncm_lote', 'lote', 'NCM em lote') }}{% endif %}
+      {% if pode('pgdas') %}{{ aba('pgdas', 'pgdas', 'PGDAS-D') }}{% endif %}
+      {% if pode('tabelas') %}{{ aba('consulta', 'tabelas', 'Consulta de tabelas') }}{% endif %}
+      {% if pode('fontes') %}{{ aba('fontes', 'fontes', 'Fontes (KB)') }}{% endif %}
+      {% if pode('apresentacao') %}{{ aba('apresentacao', 'apresentacao', 'Apresentação') }}{% endif %}
       {% if pode('cesta') %}
-      <a href="{{ url_for('cesta_ver') }}" class="link-cesta">
-        Cesta{% if cesta_qtd %} <span class="contador">{{ cesta_qtd }}</span>{% endif %}
+      <a href="{{ url_for('cesta_ver') }}"{% if rotina_atual == 'cesta' %} aria-current="page"{% endif %}>
+        {{ icone('cesta') }}Cesta{% if cesta_qtd %} <span class="contador">{{ cesta_qtd }}</span>{% endif %}
       </a>
       {% endif %}
       {% if usuario and usuario.papel == 'administrador' %}
-        <a href="{{ url_for('usuarios') }}">Usuários</a>
+        {{ aba('usuarios', 'usuarios', 'Usuários') }}
       {% endif %}
     </nav>
+  </div></div>
 
-    {% if usuario %}
-    <div class="sessao">
-      <span class="quem">{{ usuario.login }}</span>
-      {% if consultas_restantes is not none %}
-        <span class="cota {% if consultas_restantes == 0 %}esgotada{% endif %}">
-          {{ consultas_restantes }} consulta(s) restante(s)
-        </span>
-      {% endif %}
-      <a href="{{ url_for('sair') }}">sair</a>
-    </div>
-    {% endif %}
-  </header>
-
-  <main>
+  <main><div class="wrap">
     {% block conteudo %}{% endblock %}
-  </main>
+  </div></main>
 
-  <footer>
-    <p>
-      Ferramenta de apoio. As correlações refletem o Anexo VIII da NFS-e nacional
-      (versão em evolução) e as tabelas oficiais do Portal da NF-e; o enquadramento
-      definitivo é responsabilidade do contribuinte.
-    </p>
-    <p class="assinatura">Desenvolvido por <strong>Diekson Bernardes</strong></p>
+  <footer class="foot">
+    <svg class="art" data-lines="22" data-step="9" viewBox="0 0 400 600" preserveAspectRatio="none" aria-hidden="true"></svg>
+    <div class="wrap">
+      <p class="ressalva">
+        Ferramenta de apoio. As correlações refletem o Anexo VIII da NFS-e nacional
+        (versão em evolução) e as tabelas oficiais do Portal da NF-e; o enquadramento
+        definitivo é responsabilidade do contribuinte.
+      </p>
+      <div class="creditos">
+        <span>© {{ ano }} <strong>NTW</strong> · Todos os direitos reservados</span>
+        <span class="by">Desenvolvido por <strong>Diekson Bernardes</strong></span>
+      </div>
+    </div>
   </footer>
+
+  <script src="{{ url_for('static', filename='ntw.js') }}"></script>
 </body>
 </html>
