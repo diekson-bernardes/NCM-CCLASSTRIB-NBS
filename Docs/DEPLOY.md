@@ -1,12 +1,12 @@
-# Publicação da ferramenta (Render)
+# Publicação da ferramenta (Render e Vercel)
 
 > Para publicar em máquina própria (VPS, servidor do escritório) em vez de um host
 > gerenciado, veja [`DOCKER.md`](DOCKER.md) — site e PostgreSQL em `docker compose`.
 
 O GitHub Pages não serve esta aplicação: ele publica só arquivos estáticos e aqui há
-Python no servidor (leitura do PDF do cartão CNPJ, geração das planilhas, cesta em
-memória). A publicação é feita em um host que executa Python — abaixo, o Render, com
-deploy automático a cada `git push`.
+Python no servidor (leitura do PDF do cartão CNPJ, geração das planilhas, montagem da
+cesta). A publicação é feita em um host que executa Python — abaixo, o Render e a Vercel,
+os dois com deploy automático a cada `git push`.
 
 ## O que já está no repositório
 
@@ -33,7 +33,8 @@ a pasta `KB` — sobe direto.
    formato `https://correlacao-rtc.onrender.com`.
 
 O banco é criado junto e a variável `DATABASE_URL` já entra no serviço apontando para ele —
-não há nada a digitar. A tabela usada (`rtc_estado`) é criada sozinha na primeira subida.
+não há nada a digitar. As tabelas usadas (`rtc_estado`, para o cadastro, e `rtc_trabalho`,
+para o trabalho em andamento) são criadas sozinhas na primeira subida.
 
 A partir daí, todo `git push` no branch `master` dispara um novo deploy.
 
@@ -43,12 +44,12 @@ A partir daí, todo `git push` no branch `master` dispara um novo deploy.
   cerca de 1 minuto para responder. Depois disso fica normal.
 - **Memória:** 512 MB. Os datasets carregados ocupam algo em torno de 150 MB — cabe, mas
   é o principal limite a observar.
-- **Estado em memória:** análises, consultas de NCM e a **cesta** vivem no processo. Cada
-  deploy ou hibernação zera a cesta. Se isso incomodar na rotina de trabalho, o caminho é
-  persistir em SQLite (ver "Próximos passos" no README).
-- **Um worker só:** o `startCommand` usa `--workers 1 --threads 4` justamente por causa
-  do estado em memória. Aumentar workers quebraria os downloads de forma intermitente
-  (o token cairia em outro processo). Para mais acessos simultâneos, aumente as threads.
+- **Trabalho em andamento:** análises, consultas de NCM, lotes e a **cesta** vão para a
+  tabela `rtc_trabalho`, com prazo de validade — sobrevivem a deploy e hibernação (veja a
+  seção abaixo).
+- **Um worker só:** o `startCommand` usa `--workers 1 --threads 4` por causa da memória
+  (cada worker carrega os datasets outra vez). Para mais acessos simultâneos, aumente as
+  threads, não os workers.
 
 ## Acesso
 
@@ -98,6 +99,61 @@ por variável de ambiente.
 > nesse caso basta colar a URL em **Environment**, no serviço web, e remover o bloco
 > `databases:` do `render.yaml`. URLs externas exigem TLS; a aplicação acrescenta
 > `sslmode=require` sozinha se a URL não trouxer.
+
+## Trabalho em andamento (análise, NCM, lote e cesta)
+
+O resultado de cada consulta precisa continuar disponível na requisição seguinte, que é a do
+download. Esse material tem destino próprio:
+
+| Ambiente | Destino | Outra instância enxerga? |
+|---|---|---|
+| Sem `DATABASE_URL`, ou com `RTC_ESTADO_EM_MEMORIA=1` | memória do processo | não |
+| Com `DATABASE_URL` | tabela `rtc_trabalho` | sim |
+
+Num processo só, a memória basta e é mais rápida. Em hospedagem sem servidor (Vercel) a
+requisição do download pode cair em outra instância, que nunca viu a consulta — o botão
+devolveria 404 de vez em quando. Por isso, havendo banco, o trabalho vai para lá.
+
+Nada fica guardado indefinidamente: cada coleção tem teto de itens e prazo em dias
+(`app/armazenamento.py`, `TRABALHO`) — **dois dias** para análise, consulta de NCM e lote,
+**trinta** para a cesta, o mesmo prazo do cookie que a identifica. A limpeza acontece na
+própria gravação, sem rotina agendada.
+
+Isso custa uma ida ao banco por requisição. Quem roda num processo só (Docker Compose, VPS,
+Render com um worker) pode dispensá-la com `RTC_ESTADO_EM_MEMORIA=1` — aceitando que a cesta
+se perca no deploy ou na hibernação. O painel **Usuários e uso** mostra o destino em vigor,
+com a etiqueta *compartilhado* ou *só nesta instância*.
+
+## Vercel
+
+A Vercel executa a aplicação pelo preset Flask, sem arquivo de configuração no repositório,
+e faz deploy a cada push na `master`. O modelo é sem servidor: **nada sobrevive na máquina**
+(o disco é somente leitura, fora de `/tmp`) e cada requisição pode cair numa instância nova.
+Por isso o banco não é opcional lá.
+
+No painel do projeto → **Settings → Environment Variables**, defina para *Production*:
+
+```
+DATABASE_URL      = <External Database URL do Postgres>
+RTC_SECRET_KEY    = <string aleatória longa>
+RTC_SENHA_ADMIN   = <senha forte>
+RTC_SENHA_CLIENTE = <senha forte>
+RTC_SENHA_TESTE   = <senha da demonstração>
+```
+
+Pontos de atenção:
+
+- A URL do banco tem de ser a **externa**. A que o `render.yaml` injeta no serviço do Render
+  é interna e só resolve dentro da rede do Render.
+- Não defina `RTC_ESTADO_EM_MEMORIA`: na Vercel o trabalho em andamento precisa do banco.
+- Sem `RTC_SECRET_KEY` cada instância gera uma chave própria e o login fica instável — a
+  sessão aberta numa instância não é reconhecida pela seguinte.
+- As variáveis valem a partir do deploy seguinte: depois de salvá-las, use **Redeploy**.
+- Apontar a Vercel para o mesmo banco do Render é seguro: a migração de arquivo para banco
+  nunca sobrescreve chave que já exista lá (`_migrar`), então o cadastro atual permanece.
+
+Depois do redeploy, confirme em `/usuarios` que a etiqueta do cadastro lê *permanente* e a do
+trabalho em andamento, *compartilhado*.
 
 ## Atualizações
 

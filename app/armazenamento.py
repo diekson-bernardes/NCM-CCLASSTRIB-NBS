@@ -18,6 +18,14 @@ Chaves gravadas:
 
     usuarios   {"atualizado_em": ..., "usuarios": {login: {...}}}
     uso        {"atualizado_em": ..., "consultas": {login: quantidade}}
+
+Ha ainda um segundo tipo de dado, com regra propria: o *trabalho em andamento*
+- a analise recem-feita, a consulta de NCM, o lote e a cesta. Ele existe para
+que o relatorio continue disponivel entre uma requisicao e a seguinte. Num
+processo so isso cabia na memoria; em hospedagem sem servidor (Vercel) a
+requisicao seguinte pode cair em outra instancia, que nao viu nada - e o
+download falha. Por isso, havendo banco, o trabalho vai para `rtc_trabalho`,
+com prazo de validade e teto por colecao (ver TRABALHO). Veja `trabalho()`.
 """
 
 from __future__ import annotations
@@ -25,13 +33,27 @@ from __future__ import annotations
 import json
 import os
 import threading
+from collections import OrderedDict
 from pathlib import Path
 
 RAIZ = Path(__file__).resolve().parents[1]
 
 CHAVES = ("usuarios", "uso")
 TABELA = "rtc_estado"
+TABELA_TRABALHO = "rtc_trabalho"
 ESPERA_CONEXAO = 10  # segundos; sem isso um banco fora do ar pendura a requisicao
+
+# Trabalho em andamento, por colecao: (quantos itens guardar, por quantos dias).
+# O teto e generoso porque o banco e compartilhado por todos os usuarios - um
+# teto baixo faria a consulta de um apagar o relatorio ainda nao baixado do
+# outro. O prazo e o que impede o acumulo: dado de contribuinte nao fica la
+# para sempre. A cesta acompanha os 30 dias do cookie que a identifica.
+TRABALHO = {
+    "analise": (300, 2),
+    "ncm": (300, 2),
+    "lote": (100, 2),
+    "cesta": (500, 30),
+}
 
 
 def _arquivos() -> dict[str, Path]:
@@ -127,12 +149,20 @@ class ArmazemPostgres:
         self.url = url
         self.erro = ""
         self._connect = _conectar()
-        self._executar(
-            f"CREATE TABLE IF NOT EXISTS {TABELA} ("
-            " chave TEXT PRIMARY KEY,"
-            " valor TEXT NOT NULL,"
-            " atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now())"
-        )
+        self._executar_varios([
+            (f"CREATE TABLE IF NOT EXISTS {TABELA} ("
+             " chave TEXT PRIMARY KEY,"
+             " valor TEXT NOT NULL,"
+             " atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now())", ()),
+            (f"CREATE TABLE IF NOT EXISTS {TABELA_TRABALHO} ("
+             " colecao TEXT NOT NULL,"
+             " chave TEXT NOT NULL,"
+             " valor TEXT NOT NULL,"
+             " atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now(),"
+             " PRIMARY KEY (colecao, chave))", ()),
+            (f"CREATE INDEX IF NOT EXISTS {TABELA_TRABALHO}_idade"
+             f" ON {TABELA_TRABALHO} (colecao, atualizado_em)", ()),
+        ])
 
     @property
     def detalhe(self) -> str:
@@ -161,6 +191,21 @@ class ArmazemPostgres:
                 linha = cursor.fetchone() if busca else None
             conexao.commit()
             return linha
+        finally:
+            conexao.close()
+
+    def _executar_varios(self, comandos: list[tuple[str, tuple]]) -> None:
+        """Varios comandos numa conexao so.
+
+        Abrir conexao com banco externo custa mais que a propria consulta
+        (ha TLS no caminho): gravar e limpar juntos e uma ida em vez de tres.
+        """
+        conexao = self._abrir()
+        try:
+            with conexao.cursor() as cursor:
+                for sql, parametros in comandos:
+                    cursor.execute(sql, parametros)
+            conexao.commit()
         finally:
             conexao.close()
 
@@ -194,11 +239,103 @@ class ArmazemPostgres:
         self.erro = ""
         return True
 
+    # ------------------------------------------------ trabalho em andamento
+
+    def ler_trabalho(self, colecao: str, chave: str) -> dict | None:
+        try:
+            linha = self._executar(
+                f"SELECT valor FROM {TABELA_TRABALHO}"
+                " WHERE colecao = %s AND chave = %s",
+                (colecao, chave), busca=True,
+            )
+        except Exception as exc:
+            self.erro = f"falha ao ler {colecao} no banco: {exc}"
+            return None
+        if not linha:
+            return None
+        try:
+            return json.loads(linha[0])
+        except ValueError:
+            return None
+
+    def gravar_trabalho(self, colecao: str, chave: str, dados: dict) -> bool:
+        limite, dias = TRABALHO[colecao]
+        try:
+            self._executar_varios([
+                (f"INSERT INTO {TABELA_TRABALHO} (colecao, chave, valor, atualizado_em)"
+                 " VALUES (%s, %s, %s, now())"
+                 " ON CONFLICT (colecao, chave) DO UPDATE SET"
+                 " valor = EXCLUDED.valor, atualizado_em = now()",
+                 (colecao, chave, json.dumps(dados, ensure_ascii=False))),
+                # o trabalho e transitorio: nada de contribuinte fica alem do prazo
+                (f"DELETE FROM {TABELA_TRABALHO} WHERE colecao = %s"
+                 " AND atualizado_em < now() - make_interval(days => %s)",
+                 (colecao, dias)),
+                (f"DELETE FROM {TABELA_TRABALHO} WHERE colecao = %s AND chave NOT IN"
+                 f" (SELECT chave FROM {TABELA_TRABALHO} WHERE colecao = %s"
+                 "  ORDER BY atualizado_em DESC LIMIT %s)",
+                 (colecao, colecao, limite)),
+            ])
+        except Exception as exc:
+            self.erro = f"falha ao gravar {colecao} no banco: {exc}"
+            return False
+        self.erro = ""
+        return True
+
+    def remover_trabalho(self, colecao: str, chave: str) -> None:
+        try:
+            self._executar(
+                f"DELETE FROM {TABELA_TRABALHO} WHERE colecao = %s AND chave = %s",
+                (colecao, chave),
+            )
+        except Exception as exc:
+            self.erro = f"falha ao remover {colecao} no banco: {exc}"
+
+
+# ------------------------------------------------------- trabalho em memoria
+
+
+class TrabalhoMemoria:
+    """Trabalho em andamento dentro do proprio processo.
+
+    Rapido e sem dependencia, mas some no reinicio e nenhuma outra instancia o
+    enxerga. E o destino certo para quem roda num processo so - uso local,
+    Docker Compose e Render com um worker.
+    """
+
+    persistente = False
+    destino = "memória do processo"
+
+    def __init__(self):
+        self.erro = ""
+        self._itens: dict[str, "OrderedDict[str, dict]"] = {
+            colecao: OrderedDict() for colecao in TRABALHO
+        }
+
+    @property
+    def detalhe(self) -> str:
+        return "some no reinício e não é visto por outra instância"
+
+    def ler_trabalho(self, colecao: str, chave: str) -> dict | None:
+        return self._itens[colecao].get(chave)
+
+    def gravar_trabalho(self, colecao: str, chave: str, dados: dict) -> bool:
+        itens = self._itens[colecao]
+        itens[chave] = dados
+        itens.move_to_end(chave)
+        while len(itens) > TRABALHO[colecao][0]:
+            itens.popitem(last=False)
+        return True
+
+    def remover_trabalho(self, colecao: str, chave: str) -> None:
+        self._itens[colecao].pop(chave, None)
+
 
 # -------------------------------------------------------------- escolha do destino
 
 _TRAVA = threading.Lock()
 _ARMAZEM = None
+_MEMORIA = None
 
 
 def _migrar(arquivos: dict[str, Path], banco: ArmazemPostgres) -> None:
@@ -240,19 +377,45 @@ def armazem():
     return _ARMAZEM
 
 
+def trabalho():
+    """Onde fica o trabalho em andamento (analise, consulta de NCM, lote, cesta).
+
+    Havendo banco, vai para la: e a unica forma de o download continuar
+    funcionando quando a requisicao seguinte cai em outra instancia, como
+    acontece em hospedagem sem servidor. Isso custa uma ida ao banco por
+    requisicao; quem roda num processo so pode dispensar essa garantia com
+    RTC_ESTADO_EM_MEMORIA=1 e ficar com o comportamento antigo.
+    """
+    global _MEMORIA
+    if os.environ.get("RTC_ESTADO_EM_MEMORIA", "0") == "0":
+        atual = armazem()
+        if atual.persistente:
+            return atual
+    if _MEMORIA is None:
+        with _TRAVA:
+            if _MEMORIA is None:
+                _MEMORIA = TrabalhoMemoria()
+    return _MEMORIA
+
+
 def redefinir(novo=None) -> None:
     """Troca o destino (testes) ou forca uma nova escolha na proxima leitura."""
-    global _ARMAZEM
+    global _ARMAZEM, _MEMORIA
     with _TRAVA:
         _ARMAZEM = novo
+        _MEMORIA = None
 
 
 def situacao() -> dict:
     """Resumo mostrado ao administrador: onde os dados estao e se sobrevivem."""
     atual = armazem()
+    emprego = trabalho()
     return {
         "destino": atual.destino,
         "detalhe": atual.detalhe,
         "persistente": atual.persistente,
         "erro": atual.erro,
+        "trabalho_destino": emprego.destino,
+        "trabalho_detalhe": emprego.detalhe,
+        "trabalho_compartilhado": emprego.persistente,
     }

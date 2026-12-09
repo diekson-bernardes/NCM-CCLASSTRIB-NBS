@@ -45,12 +45,17 @@ contêineres: sobrevivem a `restart`, a `down` e à troca da imagem. Para confer
 **Usuários e uso** no painel do administrador — a etiqueta deve estar em *permanente*,
 apontando `banco:5432/correlacao_rtc`.
 
-Já as análises em andamento, as consultas de NCM e a **cesta** vivem na memória do
-processo: reiniciar o site as descarta. É a mesma limitação do deploy no Render, e o
-motivo do **único worker** no `Dockerfile` — com mais de um, o navegador cairia ora em um
-processo, ora em outro, e os downloads falhariam de forma intermitente. Para atender mais
-gente ao mesmo tempo aumente `--threads`, não `--workers`, e **não** use
-`docker compose up --scale site=N`.
+As análises em andamento, as consultas de NCM, os lotes e a **cesta** também vão para o
+banco (tabela `rtc_trabalho`), com prazo de validade: dois dias para a consulta, trinta para
+a cesta. Assim o download continua funcionando depois de um `restart`. Quem preferir a
+memória do processo — mais rápido, mas a cesta se perde no reinício — define
+`RTC_ESTADO_EM_MEMORIA=1` no `.env`.
+
+O **único worker** do `Dockerfile` é por memória: cada worker carrega os datasets outra vez.
+Para atender mais gente ao mesmo tempo aumente `--threads`, não `--workers`. Com o trabalho
+em andamento no banco, mais de um processo deixa de quebrar os downloads — mas
+`docker compose up --scale site=N` continua esbarrando na porta publicada, que é uma só:
+replicar exige um proxy na frente distribuindo as conexões.
 
 ### Backup do cadastro
 

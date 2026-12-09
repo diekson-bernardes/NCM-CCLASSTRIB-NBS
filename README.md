@@ -78,8 +78,8 @@ Telas:
   relatório consolidado**: as duas origens são convertidas para o mesmo conjunto de colunas,
   com resumo por CST e cClassTrib, contagem de linhas por faixa de redução e destaque das
   linhas que exigem conferência. Exporta XLSX (abas *Consolidado*, *Resumo*, *Consultas* e
-  *Fontes*), CSV e JSON. A cesta fica em memória, ligada a um cookie — nada de contribuinte
-  é gravado em disco.
+  *Fontes*), CSV e JSON. A cesta é ligada a um cookie e fica onde o armazenamento decidir
+  (memória do processo ou banco), com prazo de validade — veja *Trabalho em andamento*.
 - **Fontes (KB)** — documentos usados, versão, data e SHA-256.
 - **Apresentação** (`/apresentacao`) — relatório para envio ao cliente: escopo, cobertura,
   exemplos reais, critérios de confiança e fontes. Os números vêm dos datasets
@@ -193,6 +193,28 @@ com banco, o que estiver nos arquivos é copiado para lá. O painel **Usuários 
 o destino em vigor, com a etiqueta *permanente* ou *temporário*. Detalhes em
 [`Docs/DEPLOY.md`](Docs/DEPLOY.md).
 
+### Trabalho em andamento
+
+Há um segundo tipo de dado, com regra própria: a análise recém-feita, a consulta de NCM, o
+lote e a cesta. Eles existem para que o relatório continue disponível entre a requisição que
+o calculou e a do download, que vem depois.
+
+| Situação | Destino |
+|---|---|
+| `DATABASE_URL` definida | tabela `rtc_trabalho`, com teto e prazo por coleção |
+| sem `DATABASE_URL`, ou `RTC_ESTADO_EM_MEMORIA=1` | memória do processo |
+
+Num processo só a memória basta. Em hospedagem sem servidor (Vercel) a requisição do
+download pode cair em outra instância, que nunca viu a consulta — e o botão devolve 404 de
+forma intermitente; por isso, havendo banco, esse material vai para lá. Quem roda num
+processo só e prefere evitar a ida ao banco por requisição pode definir
+`RTC_ESTADO_EM_MEMORIA=1`.
+
+Nada disso fica guardado para sempre: cada coleção tem um teto de itens e um prazo em dias
+(`armazenamento.TRABALHO`) — dois dias para análise, NCM e lote, trinta para a cesta, o mesmo
+prazo do cookie que a identifica. O painel **Usuários e uso** mostra o destino em vigor, com
+a etiqueta *compartilhado* ou *só nesta instância*.
+
 ## Publicação
 
 A ferramenta precisa de um host que execute Python — GitHub Pages não serve (só arquivos
@@ -212,14 +234,20 @@ Passo a passo, backup do banco e publicação atrás de proxy com TLS em
 **Render** — deploy automático a cada push, a partir do `render.yaml`, que já cria o banco
 junto: [`Docs/DEPLOY.md`](Docs/DEPLOY.md).
 
-Em servidor, use sempre **um worker**:
+**Vercel** — deploy automático a cada push na `master`, pelo preset Flask (sem arquivo de
+configuração no repositório). Exige `DATABASE_URL`: lá cada requisição pode cair numa
+instância que não viu as anteriores, e sem banco tanto o cadastro quanto os downloads
+falham. As variáveis são definidas no painel do projeto — veja
+[`Docs/DEPLOY.md`](Docs/DEPLOY.md).
+
+Em servidor com um processo só, o comando é:
 
 ```bash
 gunicorn wsgi:app --workers 1 --threads 4 --bind 0.0.0.0:$PORT
 ```
 
-As análises, as consultas de NCM e a cesta ficam na memória do processo; com vários
-workers os downloads falhariam de forma intermitente.
+Mais de um worker (ou mais de uma instância) exige `DATABASE_URL`, porque é o banco que
+guarda o trabalho em andamento; sem ele os downloads falhariam de forma intermitente.
 
 Defina `RTC_SECRET_KEY` no host para que as sessões de login sobrevivam a um reinício, e
 `RTC_SENHA_ADMIN` / `RTC_SENHA_CLIENTE` / `RTC_SENHA_TESTE` para publicar com senhas

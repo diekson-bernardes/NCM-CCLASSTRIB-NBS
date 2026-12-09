@@ -38,8 +38,13 @@ services:
       banco:
         condition: service_healthy
     environment:
-      # cadastro e cota no banco; a tabela rtc_estado e criada na primeira subida
+      # cadastro, cota e trabalho em andamento no banco; as tabelas rtc_estado e
+      # rtc_trabalho sao criadas na primeira subida
       DATABASE_URL: postgresql://${POSTGRES_USER:-rtc}:${POSTGRES_PASSWORD}@banco:5432/${POSTGRES_DB:-correlacao_rtc}
+      # 1 = analise, consulta de NCM, lote e cesta ficam na memoria do processo:
+      # mais rapido, mas a cesta se perde no reinicio. Rodando um processo so, e
+      # uma escolha valida; com mais de um, os downloads falhariam.
+      RTC_ESTADO_EM_MEMORIA: ${RTC_ESTADO_EM_MEMORIA:-0}
       # sessoes de login sobrevivem a um reinicio do container
       RTC_SECRET_KEY: ${RTC_SECRET_KEY:?defina RTC_SECRET_KEY no arquivo .env}
       # senhas dos usuarios de fabrica; em branco, valem as de desenvolvimento

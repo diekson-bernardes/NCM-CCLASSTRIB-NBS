@@ -5,22 +5,28 @@ adicionada a uma cesta. As linhas das duas origens sao convertidas para um mesmo
 conjunto de colunas, o que permite exportar tudo em uma planilha so - o entregavel
 do trabalho de enquadramento.
 
-A cesta vive em memoria e e identificada por um cookie; nao ha dado de contribuinte
-gravado em disco pela ferramenta.
+A cesta e identificada por um cookie e fica onde o `armazenamento` decidir: na
+memoria do processo quando a aplicacao roda sozinha, ou na tabela de trabalho
+em andamento quando ha banco - sem isso ela se perderia a cada requisicao que
+caisse em outra instancia. Em banco, a cesta e apagada depois de 30 dias, o
+mesmo prazo do cookie que a identifica.
+
+Como o destino pode ser externo, toda alteracao precisa ser gravada: nao basta
+mexer no dicionario devolvido por `obter`. As funcoes abaixo ja gravam.
 """
 
 from __future__ import annotations
 
 import secrets
-from collections import Counter, OrderedDict
+from collections import Counter
 from datetime import datetime
 
+from . import armazenamento
 from .correlacao import linhas_detalhe as linhas_cnae
 from .dados import base
 from .ncm import linhas_detalhe as linhas_ncm
 
-CESTAS: "OrderedDict[str, dict]" = OrderedDict()
-LIMITE_CESTAS = 50
+COLECAO = "cesta"
 LIMITE_ITENS = 60
 
 # a coluna "Regime / confianca" reune as duas origens; os rotulos abaixo evitam
@@ -53,22 +59,28 @@ def _reducoes(codigo: str) -> tuple[str, str, str]:
     return registro["p_red_ibs"], registro["p_red_cbs"], registro["lc214"]
 
 
+def _salvar(cesta: dict) -> None:
+    """Grava a cesta no destino em vigor. Toda alteracao passa por aqui."""
+    armazenamento.trabalho().gravar_trabalho(COLECAO, cesta["id"], cesta)
+
+
 def nova_cesta() -> tuple[str, dict]:
     ident = secrets.token_urlsafe(9)
     cesta = {"id": ident, "criada_em": _agora(), "itens": []}
-    CESTAS[ident] = cesta
-    while len(CESTAS) > LIMITE_CESTAS:
-        CESTAS.popitem(last=False)
+    _salvar(cesta)
     return ident, cesta
 
 
 def obter(ident: str | None) -> dict | None:
-    return CESTAS.get(ident) if ident else None
+    if not ident:
+        return None
+    return armazenamento.trabalho().ler_trabalho(COLECAO, ident)
 
 
 def _guarda_item(cesta: dict, item: dict) -> dict:
     cesta["itens"].append(item)
     del cesta["itens"][:-LIMITE_ITENS]
+    _salvar(cesta)
     return item
 
 
@@ -229,11 +241,15 @@ def adicionar_lote(cesta: dict, lote: dict, rotulo: str = "") -> dict:
 def remover(cesta: dict, item_id: str) -> bool:
     antes = len(cesta["itens"])
     cesta["itens"] = [i for i in cesta["itens"] if i["id"] != item_id]
-    return len(cesta["itens"]) < antes
+    saiu = len(cesta["itens"]) < antes
+    if saiu:
+        _salvar(cesta)
+    return saiu
 
 
 def limpar(cesta: dict) -> None:
     cesta["itens"] = []
+    _salvar(cesta)
 
 
 def linhas(cesta: dict) -> list[dict]:

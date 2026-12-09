@@ -157,6 +157,31 @@
     Os três usuários de fábrica vivem no código e nunca se perdem.
   </p>
 
+  <h3>Trabalho em andamento</h3>
+
+  <p class="armazenamento">
+    {% if armazenamento.trabalho_compartilhado %}
+      <span class="tag alta">compartilhado</span>
+    {% else %}
+      <span class="tag media">só nesta instância</span>
+    {% endif %}
+    {{ armazenamento.trabalho_destino }} — <code>{{ armazenamento.trabalho_detalhe }}</code>
+  </p>
+
+  <p class="ajuda">
+    A análise recém-feita, a consulta de NCM, o lote e a cesta ficam guardados até o
+    download, com prazo de validade.
+    {% if armazenamento.trabalho_compartilhado %}
+      Por estarem no banco, o download funciona mesmo que a requisição seguinte caia em
+      outra instância — o caso da hospedagem sem servidor. Rodando num processo só, a
+      variável <code>RTC_ESTADO_EM_MEMORIA=1</code> dispensa essa ida ao banco.
+    {% else %}
+      Estão na memória deste processo: somem no reinício e nenhuma outra instância os vê.
+      Em hospedagem sem servidor isso faz o download falhar de forma intermitente — defina
+      <code>DATABASE_URL</code> para que passem a ser compartilhados.
+    {% endif %}
+  </p>
+
   <h2>Como trocar as senhas em produção</h2>
   <p class="ajuda">
     As senhas dos usuários fixos ficam gravadas como hash no código. No servidor, defina as

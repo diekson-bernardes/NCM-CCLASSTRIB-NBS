@@ -25,7 +25,7 @@ from app import pgdas as mod_pgdas  # noqa: E402
 from app.cesta import COLUNAS  # noqa: E402
 from app.correlacao import correlacionar, linhas_detalhe, resumo  # noqa: E402
 from app.dados import base  # noqa: E402
-from app.main import app  # noqa: E402
+from app.main import COOKIE_CESTA, DIAS_CESTA, app  # noqa: E402
 from app.ncm import consultar as consultar_ncm  # noqa: E402
 from app.parser_cnpj import cnaes_de_texto_livre, ler_cartao  # noqa: E402
 
@@ -646,7 +646,14 @@ class TestGestaoDeUsuarios(unittest.TestCase):
 
 
 class ArmazemFalso:
-    """Destino de teste: guarda os documentos JSON so na memoria."""
+    """Destino de teste persistente: os documentos JSON ficam so na memoria.
+
+    Imita um destino externo (banco) tambem no trabalho em andamento: grava e
+    devolve passando por JSON, nunca o mesmo objeto. E isso que reproduz a
+    hospedagem sem servidor - a requisicao seguinte recebe uma copia vinda do
+    destino, e nao o dicionario que ficou na memoria da instancia anterior.
+    O teto e o prazo de cada colecao sao do banco (ver `CursorFalso`).
+    """
 
     persistente = True
     destino = "memória"
@@ -654,6 +661,7 @@ class ArmazemFalso:
 
     def __init__(self) -> None:
         self.dados: dict[str, dict] = {}
+        self.trabalho: dict[tuple[str, str], str] = {}
         self.erro = ""
 
     def ler(self, chave):
@@ -662,6 +670,18 @@ class ArmazemFalso:
     def gravar(self, chave, dados):
         self.dados[chave] = dados
         return True
+
+    def ler_trabalho(self, colecao, chave):
+        bruto = self.trabalho.get((colecao, chave))
+        return None if bruto is None else json.loads(bruto)
+
+    def gravar_trabalho(self, colecao, chave, dados):
+        assert colecao in armazenamento.TRABALHO, colecao  # teto e prazo definidos
+        self.trabalho[(colecao, chave)] = json.dumps(dados, ensure_ascii=False)
+        return True
+
+    def remover_trabalho(self, colecao, chave):
+        self.trabalho.pop((colecao, chave), None)
 
 
 class TestPGDAS(unittest.TestCase):
@@ -748,10 +768,17 @@ class TestPGDAS(unittest.TestCase):
 
 
 class CursorFalso:
-    """Executa, em memoria, os tres comandos usados pelo ArmazemPostgres."""
+    """Executa, em memoria, os comandos usados pelo ArmazemPostgres.
+
+    Sao duas tabelas: `rtc_estado` (cadastro e cota, uma linha por chave) e
+    `rtc_trabalho` (trabalho em andamento, uma linha por colecao + chave, com
+    teto e prazo). A ordem de insercao do dicionario faz o papel de
+    `atualizado_em`: o ultimo gravado e o mais novo.
+    """
 
     def __init__(self, banco: dict):
         self.banco = banco
+        banco.setdefault("trabalho", {})
         self._resposta = None
 
     def __enter__(self):
@@ -762,11 +789,36 @@ class CursorFalso:
 
     def execute(self, sql, parametros=()):
         self.banco["sql"].append(sql)
-        if sql.startswith("SELECT"):
+        if "rtc_trabalho" in sql:
+            self._trabalho(sql, parametros)
+        elif sql.startswith("SELECT"):
             valor = self.banco["linhas"].get(parametros[0])
             self._resposta = (valor,) if valor is not None else None
         elif sql.startswith("INSERT"):
             self.banco["linhas"][parametros[0]] = parametros[1]
+
+    def _trabalho(self, sql, parametros):
+        itens = self.banco["trabalho"]
+        if sql.startswith("CREATE"):
+            return
+        if sql.startswith("SELECT"):
+            valor = itens.get((parametros[0], parametros[1]))
+            self._resposta = (valor,) if valor is not None else None
+        elif sql.startswith("INSERT"):
+            colecao, chave, valor = parametros
+            itens.pop((colecao, chave), None)  # o upsert renova o atualizado_em
+            itens[(colecao, chave)] = valor
+        elif "chave = %s" in sql:
+            itens.pop((parametros[0], parametros[1]), None)
+        elif "atualizado_em <" in sql:
+            pass  # nada vence durante o teste: ele nao viaja no tempo
+        elif "chave NOT IN" in sql:
+            colecao, _, limite = parametros
+            da_colecao = [c for c in itens if c[0] == colecao]
+            for chave in da_colecao[: max(len(da_colecao) - limite, 0)]:
+                del itens[chave]
+        else:  # pragma: no cover - comando novo sem imitacao aqui
+            raise AssertionError(f"comando nao previsto no cursor falso: {sql}")
 
     def fetchone(self):
         return self._resposta
@@ -923,6 +975,172 @@ class TestArmazenamento(unittest.TestCase):
         banco.url = "postgresql://user:segredo@dpg-abc.oregon-postgres.render.com/base?sslmode=require"
         self.assertEqual(banco.detalhe, "dpg-abc.oregon-postgres.render.com/base")
         self.assertNotIn("segredo", banco.detalhe)
+
+
+class TestTrabalhoEmAndamento(unittest.TestCase):
+    """Analise, consulta de NCM, lote e cesta de uma requisicao para a seguinte.
+
+    Num processo so esse material cabia na memoria. Em hospedagem sem servidor
+    a requisicao do download pode cair em outra instancia, que nunca viu a
+    consulta - e o relatorio ja calculado volta 404. Por isso, havendo banco, o
+    trabalho em andamento vai para la (ver `armazenamento.trabalho`).
+    """
+
+    def setUp(self) -> None:
+        app.config["TESTING"] = True
+        self._variavel = os.environ.get("RTC_ESTADO_EM_MEMORIA")
+        armazenamento.redefinir()
+
+    def tearDown(self) -> None:
+        if self._variavel is None:
+            os.environ.pop("RTC_ESTADO_EM_MEMORIA", None)
+        else:
+            os.environ["RTC_ESTADO_EM_MEMORIA"] = self._variavel
+        armazenamento.redefinir()  # volta ao destino definido pelo ambiente
+        auth.recarregar()
+
+    def _com_banco(self) -> ArmazemFalso:
+        falso = ArmazemFalso()
+        armazenamento.redefinir(falso)
+        auth.recarregar()
+        return falso
+
+    def _token_ncm(self, cliente, codigo: str) -> str:
+        corpo = cliente.get(f"/ncm/{codigo}").get_data(as_text=True)
+        return corpo.split("/download-ncm/")[1].split("/")[0]
+
+    # ------------------------------------------------------------- destino
+
+    def test_sem_banco_o_trabalho_fica_na_memoria(self):
+        self.assertIsInstance(armazenamento.trabalho(), armazenamento.TrabalhoMemoria)
+        situacao = armazenamento.situacao()
+        self.assertEqual(situacao["trabalho_destino"], "memória do processo")
+        self.assertFalse(situacao["trabalho_compartilhado"])
+
+    def test_havendo_banco_o_trabalho_vai_para_o_banco(self):
+        falso = self._com_banco()
+        self.assertIs(armazenamento.trabalho(), falso)
+        self.assertTrue(armazenamento.situacao()["trabalho_compartilhado"])
+
+    def test_variavel_devolve_o_trabalho_a_memoria(self):
+        self._com_banco()
+        os.environ["RTC_ESTADO_EM_MEMORIA"] = "1"
+        # quem roda num processo so pode dispensar a ida ao banco
+        self.assertIsInstance(armazenamento.trabalho(), armazenamento.TrabalhoMemoria)
+
+    # --------------------------------------------- travessia entre instancias
+
+    def test_download_acha_o_relatorio_vindo_de_outra_instancia(self):
+        falso = self._com_banco()
+        cliente = cliente_logado()
+        pagina = cliente.post("/analisar", data={"cnaes": "8630-5/01"}).get_data(as_text=True)
+        token = pagina.split("/download/")[1].split("/")[0]
+
+        # a analise esta no destino compartilhado, e nada ficou na memoria
+        self.assertIn(("analise", token), falso.trabalho)
+        self.assertIsNone(armazenamento._MEMORIA)
+
+        # outro cliente, sem nenhum rastro da requisicao anterior, baixa igual
+        outro = cliente_logado()
+        resposta = outro.get(f"/download/{token}/json")
+        self.assertEqual(resposta.status_code, 200)
+        payload = json.loads(resposta.data)
+        self.assertEqual(
+            [c["cnae_formatado"] for c in payload["correlacoes"]], ["8630-5/01"]
+        )
+
+    def test_cesta_sobrevive_a_troca_de_instancia(self):
+        falso = self._com_banco()
+        cliente = cliente_logado()
+        cliente.post(
+            "/cesta/adicionar",
+            data={"tipo": "ncm", "token": self._token_ncm(cliente, "10064000")},
+            follow_redirects=True,
+        )
+        ident = cliente.get_cookie(COOKIE_CESTA).value
+        self.assertIn(("cesta", ident), falso.trabalho)
+
+        outro = cliente_logado()
+        outro.set_cookie(COOKIE_CESTA, ident)
+        payload = json.loads(outro.get("/cesta/download/json").data)
+        self.assertEqual(payload["resumo"]["consultas"], 1)
+
+        # e a remocao tambem precisa ser gravada: nao basta mexer no dicionario
+        pagina = outro.get("/cesta").get_data(as_text=True)
+        item = re.search(r"/cesta/remover/([\w-]+)", pagina).group(1)
+        outro.post(f"/cesta/remover/{item}", follow_redirects=True)
+        self.assertEqual(cliente.get("/cesta/download/json").status_code, 404)
+
+    def test_o_cookie_dura_o_mesmo_que_a_cesta_guardada(self):
+        self.assertEqual(DIAS_CESTA, armazenamento.TRABALHO["cesta"][1])
+        cliente = cliente_logado()
+        resposta = cliente.post(
+            "/cesta/adicionar",
+            data={"tipo": "ncm", "token": self._token_ncm(cliente, "10064000")},
+        )
+        cookie = next(
+            c for c in resposta.headers.getlist("Set-Cookie") if c.startswith(COOKIE_CESTA)
+        )
+        self.assertIn(f"Max-Age={60 * 60 * 24 * DIAS_CESTA}", cookie)
+
+    # ------------------------------------------------------- teto e prazo
+
+    def test_a_memoria_respeita_o_teto_de_cada_colecao(self):
+        memoria = armazenamento.TrabalhoMemoria()
+        teto = armazenamento.TRABALHO["lote"][0]
+        for i in range(teto + 5):
+            memoria.gravar_trabalho("lote", f"t{i}", {"i": i})
+
+        self.assertEqual(len(memoria._itens["lote"]), teto)
+        self.assertIsNone(memoria.ler_trabalho("lote", "t0"))  # o mais antigo saiu
+        self.assertEqual(memoria.ler_trabalho("lote", f"t{teto + 4}")["i"], teto + 4)
+
+        # uma colecao nao desaloja a outra
+        memoria.gravar_trabalho("cesta", "c1", {"itens": []})
+        self.assertEqual(memoria.ler_trabalho("cesta", "c1"), {"itens": []})
+
+    def test_o_banco_guarda_le_apaga_e_limita_o_trabalho(self):
+        banco = {"linhas": {}, "sql": [], "urls": [], "commits": 0, "fechadas": 0}
+        original = armazenamento._conectar
+        teto = armazenamento.TRABALHO["lote"]
+        armazenamento._conectar = lambda: (lambda url: ConexaoFalsa(banco, url))
+        armazenamento.TRABALHO["lote"] = (2, 1)  # teto baixo para caber no teste
+        try:
+            destino = armazenamento.ArmazemPostgres("postgresql://u:s@host/base")
+            for chave in ("t1", "t2", "t3"):
+                destino.gravar_trabalho("lote", chave, {"ncms": [chave]})
+
+            self.assertIsNone(destino.ler_trabalho("lote", "t1"))  # saiu pelo teto
+            self.assertEqual(destino.ler_trabalho("lote", "t3")["ncms"], ["t3"])
+
+            # gravar o item e limpar a colecao sao uma ida ao banco so
+            idas = len(banco["urls"])
+            destino.gravar_trabalho("lote", "t4", {"ncms": ["t4"]})
+            self.assertEqual(len(banco["urls"]) - idas, 1)
+
+            destino.remover_trabalho("lote", "t4")
+            self.assertIsNone(destino.ler_trabalho("lote", "t4"))
+            self.assertEqual(destino.erro, "")
+        finally:
+            armazenamento._conectar = original
+            armazenamento.TRABALHO["lote"] = teto
+
+        sql = "\n".join(banco["sql"])
+        self.assertIn("CREATE TABLE IF NOT EXISTS rtc_trabalho", sql)
+        self.assertIn("PRIMARY KEY (colecao, chave)", sql)
+        self.assertIn("ON CONFLICT (colecao, chave) DO UPDATE", sql)
+        self.assertIn("make_interval(days => %s)", sql)  # prazo de validade
+        self.assertIn("ORDER BY atualizado_em DESC LIMIT", sql)  # teto por colecao
+        self.assertEqual(banco["fechadas"], len(banco["urls"]))  # nada fica aberto
+
+    def test_toda_colecao_usada_tem_teto_e_prazo(self):
+        from app import cesta as mod_cesta
+
+        usadas = {mod_cesta.COLECAO, "analise", "ncm", "lote"}
+        self.assertEqual(set(armazenamento.TRABALHO), usadas)
+        for colecao, (limite, dias) in armazenamento.TRABALHO.items():
+            self.assertGreater(limite, 0, colecao)
+            self.assertGreater(dias, 0, colecao)
 
 
 def _planilha_de_ncms(linhas: list[list[str]]) -> io.BytesIO:

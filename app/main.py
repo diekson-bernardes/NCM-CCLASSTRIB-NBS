@@ -9,7 +9,6 @@ from __future__ import annotations
 import os
 import re
 import secrets
-from collections import OrderedDict
 from datetime import date
 
 from flask import (Flask, Response, abort, g, redirect, render_template, request,
@@ -33,6 +32,10 @@ app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
 
 COOKIE_CESTA = "rtc_cesta"
+# o cookie dura o mesmo que a cesta guardada: vencendo antes, o visitante perde
+# o acesso a um relatorio que ainda existe; vencendo depois, o cookie aponta
+# para uma cesta ja apagada
+DIAS_CESTA = armazenamento.TRABALHO["cesta"][1]
 
 # Hospedado (Render e afins), a aplicacao fica atras de um proxy que termina o
 # HTTPS: sem isso o Flask monta as URLs como http e marca o cookie da cesta como
@@ -299,40 +302,51 @@ def usuarios_zerar(login: str):
     auth.zerar(login)
     return redirect(url_for("usuarios"))
 
-# cache em memoria das ultimas analises (para download dos relatorios)
-ANALISES: "OrderedDict[str, dict]" = OrderedDict()
-CONSULTAS_NCM: "OrderedDict[str, dict]" = OrderedDict()
-LOTES: "OrderedDict[str, dict]" = OrderedDict()
-LIMITE_CACHE = 20
+# O resultado de cada consulta fica guardado sob um token para que o botao de
+# download, na requisicao seguinte, encontre o que ja foi calculado. Onde ele
+# fica - memoria ou banco - quem decide e o armazenamento: sem servidor, a
+# requisicao do download pode cair em outra instancia (ver armazenamento.trabalho).
+
+
+def _guardar(colecao: str, dados: dict) -> str:
+    token = secrets.token_urlsafe(9)
+    armazenamento.trabalho().gravar_trabalho(colecao, token, dados)
+    return token
+
+
+def _recuperar(colecao: str, token: str) -> dict | None:
+    return armazenamento.trabalho().ler_trabalho(colecao, token)
 
 
 def guardar(cartao: dict, resultados: list[dict]) -> str:
-    token = secrets.token_urlsafe(9)
-    ANALISES[token] = {"cartao": cartao, "resultados": resultados}
-    while len(ANALISES) > LIMITE_CACHE:
-        ANALISES.popitem(last=False)
-    return token
+    return _guardar("analise", {"cartao": cartao, "resultados": resultados})
 
 
 # --------------------------------------------------------------------- cesta
 
 
 def cesta_do_visitante(criar: bool = False) -> dict | None:
-    """Cesta ligada ao cookie do navegador; criada sob demanda."""
-    ident = getattr(g, "cesta_id", None) or request.cookies.get(COOKIE_CESTA)
-    cesta = mod_cesta.obter(ident)
-    if cesta is None and criar:
-        ident, cesta = mod_cesta.nova_cesta()
+    """Cesta ligada ao cookie do navegador; criada sob demanda.
+
+    Uma leitura por requisicao: o menu pede a contagem em toda tela e a rota
+    pede a cesta de novo. Com a cesta no banco, cada chamada seria uma ida a
+    mais - por isso o resultado fica em `g` ate o fim da requisicao.
+    """
+    if "cesta_atual" not in g:
+        ident = getattr(g, "cesta_id", None) or request.cookies.get(COOKIE_CESTA)
+        g.cesta_atual = mod_cesta.obter(ident)
+    if g.cesta_atual is None and criar:
+        ident, g.cesta_atual = mod_cesta.nova_cesta()
         g.cesta_id = ident
         g.cesta_nova = True
-    return cesta
+    return g.cesta_atual
 
 
 @app.after_request
 def _grava_cookie_da_cesta(resposta):
     if getattr(g, "cesta_nova", False):
         resposta.set_cookie(
-            COOKIE_CESTA, g.cesta_id, max_age=60 * 60 * 24 * 30,
+            COOKIE_CESTA, g.cesta_id, max_age=60 * 60 * 24 * DIAS_CESTA,
             httponly=True, samesite="Lax",
         )
     return resposta
@@ -422,10 +436,7 @@ def ncm_detalhe(codigo: str):
             "ncm_busca.html", termo=codigo, achados=[], total=0,
             erro=f"NCM {codigo} não localizado na tabela vigente.",
         ), 404
-    token = secrets.token_urlsafe(9)
-    CONSULTAS_NCM[token] = consulta
-    while len(CONSULTAS_NCM) > LIMITE_CACHE:
-        CONSULTAS_NCM.popitem(last=False)
+    token = _guardar("ncm", consulta)
     return render_template("ncm.html", c=consulta, token=token)
 
 
@@ -468,10 +479,7 @@ def ncm_lote():
     auth.registrar_consulta(g.usuario["login"], lote["consultas"])
     g.cobrar_consulta = False
 
-    token = secrets.token_urlsafe(9)
-    LOTES[token] = lote
-    while len(LOTES) > LIMITE_CACHE:
-        LOTES.popitem(last=False)
+    token = _guardar("lote", lote)
 
     return render_template(
         "ncm_lote.html",
@@ -516,7 +524,7 @@ def pgdas_registrar():
 
 @app.get("/download-lote/<token>/<formato>")
 def download_lote(token: str, formato: str):
-    lote = LOTES.get(token)
+    lote = _recuperar("lote", token)
     if not lote:
         abort(404, "Lote expirado. Refaça a consulta.")
     if formato == "xlsx":
@@ -537,7 +545,7 @@ def download_lote(token: str, formato: str):
 
 @app.get("/download-ncm/<token>/<formato>")
 def download_ncm(token: str, formato: str):
-    consulta = CONSULTAS_NCM.get(token)
+    consulta = _recuperar("ncm", token)
     if not consulta:
         abort(404, "Consulta expirada. Refaça a busca do NCM.")
     if formato == "xlsx":
@@ -560,7 +568,7 @@ def download_ncm(token: str, formato: str):
 
 @app.get("/download/<token>/<formato>")
 def download(token: str, formato: str):
-    analise = ANALISES.get(token)
+    analise = _recuperar("analise", token)
     if not analise:
         abort(404, "Analise expirada. Refaca o envio do cartao CNPJ.")
     cartao, resultados = analise["cartao"], analise["resultados"]
@@ -689,17 +697,17 @@ def cesta_adicionar():
     cesta = cesta_do_visitante(criar=True)
 
     if tipo == "cnae":
-        analise = ANALISES.get(token)
+        analise = _recuperar("analise", token)
         if not analise:
             abort(404, "Análise expirada. Refaça o envio do cartão CNPJ.")
         mod_cesta.adicionar_cnae(cesta, analise["cartao"], analise["resultados"])
     elif tipo == "ncm":
-        consulta = CONSULTAS_NCM.get(token)
+        consulta = _recuperar("ncm", token)
         if not consulta:
             abort(404, "Consulta expirada. Refaça a busca do NCM.")
         mod_cesta.adicionar_ncm(cesta, consulta)
     elif tipo == "lote":
-        lote = LOTES.get(token)
+        lote = _recuperar("lote", token)
         if not lote:
             abort(404, "Lote expirado. Refaça a consulta em lote.")
         mod_cesta.adicionar_lote(cesta, lote)
