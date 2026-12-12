@@ -31,17 +31,25 @@ e o usuário informa os CNAEs manualmente.
 
 Não há tabela nacional oficial. Duas camadas:
 
-1. **De-para municipal** (`data/cnae_lc116.json`, 1.237 vínculos, 570 CNAEs):
-   Portaria 463/2025 de Anápolis/GO (base principal, extraída das tabelas do PDF) e
-   tabela da SEFAZ Salvador/BA (complementar). Confiança **alta**; a origem de cada
+1. **De-para municipal** (`data/cnae_lc116.json`, 722 vínculos, 552 CNAEs):
+   **fonte única**: Relação CNAE × Subitem da Prefeitura de Santarém/PA (emitida em
+   10/09/2026; o PDF é convertido em `KB/cnae-lc116/Santarem_Relacao_CNAE_x_Subitem.md`
+   por `scripts/gerar_kb_markdown.py`, e o build lê o Markdown). Em 10/2026,
+   Santarém substituiu a Portaria 463/2025 de Anápolis/GO e as tabelas de
+   Salvador/BA e Braço do Norte/SC deixaram de ser usadas, para que nenhuma
+   análise misture enquadramentos de municípios diferentes. Dos 857 vínculos de Santarém, 54 ficam de fora por
+   apontarem para subitens que não existem na LC 116/03 (00.00 "serviços não
+   tributáveis", 01.10–01.12, 03.01, 08.03, 08.04, 09.04 — desdobramentos
+   municipais). Confiança **alta**; a origem de cada
    vínculo é registrada e exibida.
 2. **Similaridade textual** para CNAEs de serviço sem vínculo: TF-IDF sobre as
    descrições dos 200 subitens da lista, com remoção de acentos e stopwords do
    domínio. Score ≥ 0,35 → **média**; ≥ 0,18 → **baixa**; abaixo disso nada é
    sugerido e a trilha de bens é oferecida como alternativa. Máximo de 3 sugestões.
 
-Cobertura atual: dos 1.332 CNAEs, 570 têm vínculo oficial; os 762 restantes são
-majoritariamente indústria (325), comércio (197) e agropecuária (116) — ou seja,
+Cobertura atual: dos 1.332 CNAEs, 552 têm vínculo oficial (Santarém lista 579; os
+outros 27 apontam só para subitens sem correspondente na LC 116); os 780 restantes
+são majoritariamente indústria (329), comércio (198) e agropecuária (101) — ou seja,
 operações com bens, em que o item da LC 116 realmente não se aplica.
 
 **Como melhorar:** adicione a tabela do município do contribuinte em
@@ -156,7 +164,7 @@ NBS 2.0 têm nota.
 | `data/nbs.json` | 1.237 | NBS 2.0 (MDIC) |
 | `data/nebs.json` | 879 | notas explicativas (NEBS 2.0), extraídas do PDF |
 | `data/cnae.json` | 1.332 | API do IBGE |
-| `data/cnae_lc116.json` | 1.237 | tabelas municipais |
+| `data/cnae_lc116.json` | 722 | Santarém/PA |
 | `data/ncm.json` | 15.156 | NCM/SH do Portal Único Siscomex |
 | `data/lc214_anexos.json` | 351 | anexos da LC 214/2025 (542 refs de NCM) |
 | `data/manifesto.json` | — | catálogo + SHA-256 das fontes |

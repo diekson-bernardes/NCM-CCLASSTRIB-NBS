@@ -14,6 +14,8 @@ Data da coleta: **12/08/2026** (fontes de NCM em **13/08/2026**).
 | `nfse-rtc/AnexoVIII-CorrelacaoItemNBSIndOpCClassTrib_IBSCBS_V1.01.00.xlsx` | **Anexo VIII — Correlação item da LC 116/03 × NBS × indOP × cClassTrib** | 1.01.00 (NT 009) | https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexoviii-correlacaoitemnbsindopcclasstrib_ibscbs_v1-01-00.xlsx |
 | `nfse-rtc/AnexoVII-IndOp_IBSCBS_V1.02.00.xlsx` | **Anexo VII — Tabela de Indicadores da Operação (cIndOp)** | 1.02.00 (NT 009) | https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovii-indop_ibscbs_v1-02-00.xlsx |
 | `nfse-rtc/AnexoVI-LeiautesRN_RTC_IBSCBS-v1.04.00-NT009.xlsx` | Anexo VI — Leiautes e regras de negócio da NFS-e (RTC) | 1.04.00 (NT 009) | https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc/anexovi-leiautesrn_rtc_ibscbs-v1-04-00-2013-nt009.xlsx |
+| `nfse-rtc/anexo_b-nbs2-lista_servico_nacional-snnfse-v1-01-20260122.xlsx` | Anexo B — NBS 2.0 e Lista de Serviço Nacional (cTribNac) | 1.01 (22/01/2026) | https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica |
+| `nfse-rtc/AnexoB_Lista_Servico_Nacional_NBS2.md` | Base de conhecimento em Markdown do Anexo B (gerada por `scripts/gerar_kb_markdown.py`); ainda não usada pelo app | 1.01 | — |
 
 Página de origem: https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica/rtc
 
@@ -69,13 +71,12 @@ cClassTrib que citam esses anexos na tabela do Portal da NF-e. Ver
 
 | Arquivo | Documento | URL |
 |---|---|---|
-| `cnae-lc116/Anapolis_PORTARIA-463-25-ANEXO-UNICO-CNAE-x-Lista-Servicos.pdf` | **Portaria 463/2025 — Anexo Único (Anápolis/GO)**, base principal | https://www.anapolis.go.gov.br/wp-content/uploads/2025/06/PORTARIA-463-25-ANEXO-UNICO-Enquadramento-da-Lista-de-Servicos-com-os-CNAEs.pdf |
-| `cnae-lc116/Salvador_Cnae_X_Item_Lista_Servicos.pdf` | Tabela CNAE × Lista de Serviços (SEFAZ Salvador/BA) | https://nfse.sefaz.salvador.ba.gov.br/OnLine/Documentos/Cnae_X_Item_Lista_Servicos.pdf |
-| `cnae-lc116/BracoDoNorte_TABELA_CNAE_X_ISS.pdf` | Tabela CNAE × LC 116 (Braço do Norte/SC), conferência | https://bracodonorte.sc.gov.br/uploads/sites/297/2023/07/2199998_TABELA_CNAE_X_ISS_BN_pronta.pdf |
+| `cnae-lc116/Relação_Prefeitura_Santarem.pdf` | **Relação CNAE × Subitem (Prefeitura de Santarém/PA)**, fonte única — emitida em 10/09/2026 | obtida junto à prefeitura (sem URL pública) |
+| `cnae-lc116/Santarem_Relacao_CNAE_x_Subitem.md` | Base de conhecimento em Markdown do PDF acima, gerada por `scripts/gerar_kb_markdown.py` — **é o arquivo lido pelo build** | — |
 
-> Correlações municipais têm caráter indicativo. Se o município do contribuinte
-> publicar tabela própria, ela prevalece — adicione o PDF nesta pasta, cadastre em
-> `fontes.json` e crie o parser em `scripts/build_dataset.py`.
+> Correlações municipais têm caráter indicativo. A ferramenta usa só a tabela de
+> Santarém/PA; as de Anápolis/GO, Salvador/BA e Braço do Norte/SC foram retiradas
+> em 10/2026 (continuam no histórico do git).
 
 ## 7. Legislação
 

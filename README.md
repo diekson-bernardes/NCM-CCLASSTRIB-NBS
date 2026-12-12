@@ -151,9 +151,9 @@ precisa ser repetida nos dois lugares.
 | `média` / `baixa` | sugestão por similaridade textual entre a descrição do CNAE e a do item — **exige validação** |
 | operação com bens | CNAE das seções A, B, C ou G sem vínculo de serviço |
 
-Não existe tabela nacional oficial de CNAE × item da LC 116/03; o de-para usa a
-Portaria 463/2025 de Anápolis/GO e a tabela da SEFAZ Salvador/BA (1.237 vínculos,
-570 CNAEs). Veja [`Docs/METODOLOGIA.md`](Docs/METODOLOGIA.md).
+Não existe tabela nacional oficial de CNAE × item da LC 116/03; o de-para usa
+somente a Relação CNAE × Subitem da Prefeitura de Santarém/PA, lida da base em
+Markdown `KB/cnae-lc116/Santarem_Relacao_CNAE_x_Subitem.md` (722 vínculos, 552 CNAEs). Veja [`Docs/METODOLOGIA.md`](Docs/METODOLOGIA.md).
 
 ## Acesso
 

@@ -10,7 +10,7 @@ Entradas (KB/):
     nfe-rtc/Tabela_Codigos_Item_Lista_Servicos.xlsx
     nbs/NBS_2.0_tabela.csv
     cnae/ibge_cnae_subclasses.json
-    cnae-lc116/*.pdf                Tabelas municipais CNAE x item LC116
+    cnae-lc116/Santarem_*.md        Relacao CNAE x Subitem de Santarem-PA (KB Markdown)
 
 Saidas (data/):
     lc116.json, nbs.json, indop.json, cclasstrib.json, cst.json,
@@ -592,64 +592,37 @@ def _itens_de_texto(texto: str) -> list[str]:
     return achados
 
 
-def parse_anapolis(pdf) -> list[tuple[str, str]]:
-    """Portaria 463/2025 de Anapolis-GO: colunas CNAE mascara | CNAE | desc | item | ..."""
-    pares = []
-    for pagina in pdf.pages:
-        for tabela in pagina.extract_tables() or []:
-            for linha in tabela:
-                celulas = [_txt(c) for c in linha]
-                if len(celulas) < 5:
-                    continue
-                cnae = re.sub(r"\D", "", celulas[1])
-                if len(cnae) != 7:
-                    continue
-                item = _itens_de_texto(celulas[3])
-                if not item:
-                    item = _itens_de_texto(celulas[4])
-                if item:
-                    pares.append((cnae, item[0]))
-    return pares
+def parse_santarem_md(caminho: Path) -> list[tuple[str, str]]:
+    """Relacao CNAE x Subitem de Santarem-PA, ja convertida em Markdown.
 
-
-def parse_salvador(pdf) -> list[tuple[str, str]]:
-    """Tabela CNAE x Lista de Servicos de Salvador-BA (texto corrido)."""
+    Le a tabela '## Vinculos' de KB/cnae-lc116/Santarem_*.md (gerada por
+    scripts/gerar_kb_markdown.py): CNAE | desc | subitem municipal | item LC116 | desc.
+    """
     pares = []
-    padrao = re.compile(r"(\d{4}-\d/\d{2})\s+(\d{2}\.\d{2})")
-    for pagina in pdf.pages:
-        for m in padrao.finditer(pagina.extract_text() or ""):
-            pares.append((re.sub(r"\D", "", m.group(1)), m.group(2)))
+    for linha in caminho.read_text(encoding="utf-8").splitlines():
+        celulas = [c.strip() for c in linha.strip().strip("|").split("|")]
+        if len(celulas) < 5:
+            continue
+        cnae = re.sub(r"\D", "", celulas[0])
+        if len(cnae) != 7 or not re.fullmatch(r"\d{2}\.\d{2}", celulas[3]):
+            continue
+        pares.append((cnae, celulas[3]))
     return pares
 
 
 def build_cnae_lc116(itens_validos: set[str]) -> list[dict]:
-    import pdfplumber
-
-    fontes = [
-        ("Anapolis-GO (Portaria 463/2025)", "cnae-lc116/Anapolis_*.pdf", parse_anapolis),
-        ("Salvador-BA (SEFAZ, tabela CNAE x Lista)", "cnae-lc116/Salvador_*.pdf", parse_salvador),
-    ]
-    mapa: dict[tuple[str, str], set[str]] = {}
-    for rotulo, glob, parser in fontes:
-        try:
-            arq = _unico(glob)
-        except SystemExit:
-            print(f"  ! fonte ausente: {glob}")
+    """De-para CNAE x item LC 116 a partir apenas da base de Santarem-PA."""
+    rotulo = "Santarem-PA (SEMFIN, Relacao CNAE x Subitem)"
+    pares = parse_santarem_md(_unico("cnae-lc116/Santarem_*.md"))
+    mapa: set[tuple[str, str]] = set()
+    validos = 0
+    for cnae, item in pares:
+        if item not in itens_validos:
             continue
-        with pdfplumber.open(arq) as pdf:
-            pares = parser(pdf)
-        validos = 0
-        for cnae, item in pares:
-            if item not in itens_validos:
-                continue
-            mapa.setdefault((cnae, item), set()).add(rotulo)
-            validos += 1
-        print(f"  {rotulo}: {validos} vinculos aproveitados de {len(pares)} lidos")
-
-    saida = []
-    for (cnae, item), rotulos in sorted(mapa.items()):
-        saida.append({"cnae": cnae, "item": item, "fontes": sorted(rotulos)})
-    return saida
+        mapa.add((cnae, item))
+        validos += 1
+    print(f"  {rotulo}: {validos} vinculos aproveitados de {len(pares)} lidos")
+    return [{"cnae": cnae, "item": item, "fontes": [rotulo]} for cnae, item in sorted(mapa)]
 
 
 # ---------------------------------------------------------------------- main
@@ -696,9 +669,9 @@ def main() -> int:
 
     fontes = []
     for p in sorted(KB.rglob("*")):
-        if not p.is_file() or p.suffix.lower() not in {".xlsx", ".csv", ".pdf", ".json", ".html"}:
+        if not p.is_file() or p.suffix.lower() not in {".xlsx", ".csv", ".pdf", ".json", ".html", ".md"}:
             continue
-        if p.name == "fontes.json":
+        if p.name in {"fontes.json", "SOURCES.md"} or p.name.startswith("~$"):  # ~$: trava do Excel
             continue
         rel = str(p.relative_to(RAIZ)).replace("\\", "/")
         registro = dict(catalogo.get(rel, {"arquivo": rel}))
