@@ -16,6 +16,7 @@ from flask import (Flask, Response, abort, g, redirect, render_template, request
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import armazenamento, auth
+from . import catalogo as mod_catalogo
 from . import cesta as mod_cesta
 from . import lote as mod_lote
 from . import pgdas as mod_pgdas
@@ -23,10 +24,11 @@ from .correlacao import correlacionar, linhas_detalhe, resumo
 from .dados import base, normaliza
 from .ncm import consultar as consultar_ncm
 from .parser_cnpj import CartaoCNPJ, cnaes_de_texto_livre, ler_cartao, texto_do_pdf
-from .relatorio import (gerar_csv, gerar_csv_cesta, gerar_csv_lote, gerar_csv_ncm,
-                        gerar_json, gerar_json_cesta, gerar_json_lote,
-                        gerar_json_ncm, gerar_xlsx, gerar_xlsx_cesta,
-                        gerar_xlsx_lote, gerar_xlsx_ncm)
+from .relatorio import (gerar_csv, gerar_csv_catalogo, gerar_csv_cesta,
+                        gerar_csv_lote, gerar_csv_ncm, gerar_json,
+                        gerar_json_catalogo, gerar_json_cesta, gerar_json_lote,
+                        gerar_json_ncm, gerar_xlsx, gerar_xlsx_catalogo,
+                        gerar_xlsx_cesta, gerar_xlsx_lote, gerar_xlsx_ncm)
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
@@ -60,6 +62,9 @@ ROTINA_DO_ENDPOINT = {
     "download": "cartao",
     "ncm_busca": "ncm", "ncm_detalhe": "ncm", "download_ncm": "ncm",
     "ncm_lote": "lote", "download_lote": "lote",
+    "catalogo": "catalogo", "catalogo_salvar": "catalogo",
+    "catalogo_ajustar": "catalogo", "catalogo_ajustar_salvar": "catalogo",
+    "catalogo_validar": "catalogo", "download_catalogo": "catalogo",
     "pgdas": "pgdas", "pgdas_ferramenta": "pgdas", "pgdas_registrar": "pgdas",
     "cesta_ver": "cesta", "cesta_adicionar": "cesta", "cesta_remover": "cesta",
     "cesta_limpar": "cesta", "cesta_download": "cesta",
@@ -229,13 +234,15 @@ def usuarios_criar():
             limite=None if limite == "ilimitado" else limite,
             nome=request.form.get("nome", ""),
             rotinas=request.form.getlist("rotinas"),
+            supabase_user_id=request.form.get("supabase_user_id", ""),
         )
     except ValueError as exc:
         return _tela_usuarios(
             erro=str(exc),
             formulario={"login": login, "nome": request.form.get("nome", ""),
                         "limite": limite,
-                        "rotinas": request.form.getlist("rotinas")},
+                        "rotinas": request.form.getlist("rotinas"),
+                        "supabase_user_id": request.form.get("supabase_user_id", "")},
             status=400,
         )
     return redirect(url_for("usuarios", criado=novo["login"]))
@@ -271,12 +278,14 @@ def usuarios_salvar(login: str):
             senha=request.form.get("senha", ""),
             limite=None if limite == "ilimitado" else limite,
             rotinas=request.form.getlist("rotinas"),
+            supabase_user_id=request.form.get("supabase_user_id", ""),
         )
     except ValueError as exc:
         return render_template(
             "usuario_editar.html",
             alvo={**usuario, "nome": request.form.get("nome", usuario["nome"]),
-                  "limite": limite, "rotinas": request.form.getlist("rotinas")},
+                  "limite": limite, "rotinas": request.form.getlist("rotinas"),
+                  "supabase_user_id": request.form.get("supabase_user_id", "")},
             rotinas=auth.ROTINAS,
             opcoes=auth.opcoes_de_limite(),
             embutido=usuario["login"] in auth.EMBUTIDOS,
@@ -450,13 +459,18 @@ def ncm_lote():
     avisos: list[str] = []
     arquivo = request.files.get("planilha")
     texto = request.form.get("ncms", "").strip()
+    coluna_codigo = request.form.get("coluna_codigo", "").strip()
+    leitura: dict = {}
 
     if arquivo and arquivo.filename:
         try:
-            do_arquivo, avisos_arquivo = mod_lote.de_planilha(arquivo.filename, arquivo.read())
+            do_arquivo, avisos_arquivo, leitura = mod_lote.de_planilha(
+                arquivo.filename, arquivo.read(), coluna_codigo
+            )
         except Exception as exc:
             return render_template(
-                "ncm_lote.html", limite=mod_lote.LIMITE_ITENS, erro=str(exc)
+                "ncm_lote.html", limite=mod_lote.LIMITE_ITENS, erro=str(exc),
+                coluna_codigo=coluna_codigo
             ), 400
         itens += do_arquivo
         avisos += avisos_arquivo
@@ -469,6 +483,7 @@ def ncm_lote():
             limite=mod_lote.LIMITE_ITENS,
             erro="Nenhum NCM foi identificado. Cole os códigos no campo ou envie uma "
                  "planilha com uma coluna de NCM.",
+            coluna_codigo=coluna_codigo,
         ), 400
 
     # cada NCM consultado consome uma consulta: o lote e cortado no saldo do usuario
@@ -481,12 +496,196 @@ def ncm_lote():
 
     token = _guardar("lote", lote)
 
+    # a lista de clientes so e buscada quando ha produto para salvar: sem
+    # codigo na planilha, o botao do catalogo nem aparece e a ida ao banco da
+    # plataforma seria desperdicio em toda consulta em lote
+    clientes = []
+    erro_catalogo = ""
+    if lote["produtos"] and auth.pode_acessar(g.usuario, "catalogo") \
+            and mod_catalogo.disponivel() and _identidade():
+        try:
+            clientes = mod_catalogo.clientes(_identidade())
+        except mod_catalogo.ErroCatalogo as exc:
+            erro_catalogo = str(exc)
+
     return render_template(
         "ncm_lote.html",
         limite=mod_lote.LIMITE_ITENS,
         lote=lote,
         linhas=mod_lote.linhas_resumo(lote),
         token=token,
+        leitura=leitura,
+        coluna_codigo=coluna_codigo,
+        clientes=clientes,
+        erro_catalogo=erro_catalogo,
+    )
+
+
+# --------------------------------------------------- catalogo de produtos
+
+
+def _identidade():
+    """Uuid da conta na plataforma que o usuario desta requisicao representa."""
+    return auth.identidade(g.usuario["login"])
+
+
+def _tela_catalogo(**extra):
+    """Monta a tela do catalogo, degradando quando falta configuracao.
+
+    Tres estados fora do normal, todos com explicacao na tela em vez de erro:
+    catalogo nao configurado, usuario sem identidade na plataforma, e banco
+    recusando a conversa.
+    """
+    identidade = _identidade()
+    contexto = {
+        "situacao": mod_catalogo.situacao(),
+        "tem_identidade": bool(identidade),
+        "clientes": [],
+        "cliente": None,
+        "produtos": [],
+        "contagem": {},
+        "desatualizados": 0,
+        "versao": mod_catalogo.versao_das_tabelas(),
+        "status": request.args.get("status", ""),
+        "busca": request.args.get("busca", "").strip(),
+        "situacoes": mod_catalogo.SITUACAO,
+        **extra,
+    }
+    if not contexto["situacao"]["ligado"] or not identidade:
+        return render_template("catalogo.html", **contexto), 200
+
+    cliente_id = extra.get("cliente_id") or request.args.get("cliente", "")
+    try:
+        contexto["clientes"] = mod_catalogo.clientes(identidade)
+        escolhido = next((c for c in contexto["clientes"]
+                          if str(c["id"]) == cliente_id), None)
+        contexto["cliente"] = escolhido
+        if escolhido:
+            contexto["produtos"] = mod_catalogo.listar(
+                identidade, cliente_id, contexto["status"], contexto["busca"]
+            )
+            contexto["contagem"] = mod_catalogo.contar_por_status(identidade, cliente_id)
+            contexto["desatualizados"] = mod_catalogo.desatualizados(
+                identidade, cliente_id, contexto["versao"]
+            )
+    except mod_catalogo.ErroCatalogo as exc:
+        contexto["erro"] = contexto.get("erro") or str(exc)
+    return render_template("catalogo.html", **contexto), 200
+
+
+@app.get("/catalogo")
+def catalogo():
+    """De-para de produtos do cliente, guardado na plataforma do escritorio."""
+    return _tela_catalogo()
+
+
+@app.post("/catalogo/salvar")
+def catalogo_salvar():
+    """Salva no catalogo o resultado de uma consulta em lote."""
+    token = request.form.get("token", "")
+    cliente_id = request.form.get("cliente", "").strip()
+    lote = _recuperar("lote", token)
+    if not lote:
+        abort(404, "Lote expirado. Refaça a consulta.")
+    if not cliente_id:
+        return _tela_catalogo(erro="Escolha o cliente antes de salvar o lote.")
+
+    itens = mod_lote.itens_para_catalogo(lote)
+    if not itens:
+        return _tela_catalogo(
+            cliente_id=cliente_id,
+            erro="Este lote não tem código de produto: ele serve como consulta, "
+                 "mas não pode virar catálogo. Reenvie a planilha indicando a "
+                 "coluna do código.",
+        )
+    try:
+        resultado = mod_catalogo.gravar_lote(_identidade(), cliente_id, itens)
+    except mod_catalogo.ErroCatalogo as exc:
+        return _tela_catalogo(cliente_id=cliente_id, erro=str(exc))
+    return _tela_catalogo(cliente_id=cliente_id, gravacao=resultado)
+
+
+@app.get("/catalogo/ajustar/<cliente_id>/<path:codigo>")
+def catalogo_ajustar(cliente_id: str, codigo: str):
+    identidade = _identidade()
+    if not identidade:
+        return _tela_catalogo()
+    try:
+        produtos = mod_catalogo.listar(identidade, cliente_id, busca=codigo, limite=50)
+        historico = mod_catalogo.revisoes(identidade, cliente_id, codigo, limite=20)
+    except mod_catalogo.ErroCatalogo as exc:
+        return _tela_catalogo(cliente_id=cliente_id, erro=str(exc))
+    alvo = next((p for p in produtos if p["codigo"] == codigo), None)
+    if not alvo:
+        abort(404, "Produto não encontrado no catálogo deste cliente.")
+    return render_template("catalogo_ajustar.html", produto=alvo,
+                           cliente_id=cliente_id, revisoes=historico,
+                           situacoes=mod_catalogo.SITUACAO)
+
+
+@app.post("/catalogo/ajustar/<cliente_id>/<path:codigo>")
+def catalogo_ajustar_salvar(cliente_id: str, codigo: str):
+    mudancas = {campo: request.form.get(campo, "").strip()
+                for campo in mod_catalogo.AJUSTAVEIS
+                if request.form.get(campo) is not None}
+    try:
+        mod_catalogo.ajustar(_identidade(), cliente_id, codigo, mudancas,
+                             request.form.get("motivo", ""))
+    except mod_catalogo.ErroCatalogo as exc:
+        identidade = _identidade()
+        produtos = (mod_catalogo.listar(identidade, cliente_id, busca=codigo, limite=50)
+                    if identidade else [])
+        alvo = next((p for p in produtos if p["codigo"] == codigo), None)
+        if not alvo:
+            abort(404)
+        return render_template("catalogo_ajustar.html", produto={**alvo, **mudancas},
+                               cliente_id=cliente_id, erro=str(exc),
+                               revisoes=[], situacoes=mod_catalogo.SITUACAO), 400
+    return redirect(url_for("catalogo", cliente=cliente_id, ajustado=codigo))
+
+
+@app.post("/catalogo/validar")
+def catalogo_validar():
+    """Marca como conferidos os produtos marcados na lista."""
+    cliente_id = request.form.get("cliente", "").strip()
+    codigos = [c for c in request.form.getlist("codigos") if c]
+    if not codigos:
+        return _tela_catalogo(cliente_id=cliente_id,
+                              erro="Marque ao menos um produto para validar.")
+    try:
+        quantos = mod_catalogo.validar(_identidade(), cliente_id, codigos)
+    except mod_catalogo.ErroCatalogo as exc:
+        return _tela_catalogo(cliente_id=cliente_id, erro=str(exc))
+    return _tela_catalogo(cliente_id=cliente_id, validados=quantos)
+
+
+@app.get("/catalogo/download/<cliente_id>/<formato>")
+def download_catalogo(cliente_id: str, formato: str):
+    identidade = _identidade()
+    if not identidade:
+        abort(403, "Usuário sem identificador na plataforma.")
+    try:
+        produtos = mod_catalogo.listar(identidade, cliente_id,
+                                       request.args.get("status", ""),
+                                       request.args.get("busca", "").strip(),
+                                       limite=5000)
+        cliente = next((c for c in mod_catalogo.clientes(identidade)
+                        if str(c["id"]) == cliente_id), None)
+    except mod_catalogo.ErroCatalogo as exc:
+        abort(502, str(exc))
+    if formato == "xlsx":
+        conteudo = gerar_xlsx_catalogo(produtos, cliente)
+        tipo = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    elif formato == "csv":
+        conteudo, tipo = gerar_csv_catalogo(produtos, cliente), "text/csv; charset=utf-8"
+    elif formato == "json":
+        conteudo, tipo = gerar_json_catalogo(produtos, cliente), "application/json"
+    else:
+        abort(404)
+    return Response(
+        conteudo,
+        mimetype=tipo,
+        headers={"Content-Disposition": f'attachment; filename="catalogo.{formato}"'},
     )
 
 

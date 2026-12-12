@@ -51,6 +51,18 @@
       <small>A contagem já utilizada é mantida; use “zerar contagem” no painel se precisar.</small>
     </label>
 
+    <label class="campo">
+      <span>Identificador no Supabase</span>
+      <input type="text" name="supabase_user_id"
+             value="{{ alvo.supabase_user_id or '' }}"
+             maxlength="36" placeholder="00000000-0000-0000-0000-000000000000"
+             pattern="[0-9a-fA-F-]{36}">
+      <small>
+        Conta da plataforma que este usuário representa ao gravar no catálogo de
+        produtos. Apagando o campo, ele deixa de gravar no catálogo.
+      </small>
+    </label>
+
     <fieldset class="rotinas-campo">
       <legend>Rotinas liberadas</legend>
       {% for chave, r in rotinas.items() %}
