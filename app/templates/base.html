@@ -8,6 +8,7 @@
   'tabelas':     '<circle cx="11" cy="11" r="7"/><path d="M21 21l-4.3-4.3"/>',
   'fontes':      '<path d="M4 19.5A2.5 2.5 0 016.5 17H20"/><path d="M6.5 2H20v20H6.5A2.5 2.5 0 014 19.5v-15A2.5 2.5 0 016.5 2z"/>',
   'apresentacao':'<path d="M3 3h18M4 3v11a1 1 0 001 1h14a1 1 0 001-1V3M12 15v4M9 21h6"/>',
+  'catalogo':    '<path d="M4 4h16v16H4z"/><path d="M4 9h16M9 9v11"/>',
   'cesta':       '<path d="M3 8h18l-2 11H5L3 8z"/><path d="M8 8l2-5M16 8l-2-5"/>',
   'usuarios':    '<path d="M16 21v-2a4 4 0 00-4-4H6a4 4 0 00-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 00-3-3.87"/>'
 } %}
@@ -81,6 +82,7 @@
       {% if pode('ncm') %}{{ aba('ncm_busca', 'ncm', 'Consulta por NCM') }}{% endif %}
       {% if pode('lote') %}{{ aba('ncm_lote', 'lote', 'NCM em lote') }}{% endif %}
       {% if pode('pgdas') %}{{ aba('pgdas', 'pgdas', 'PGDAS-D') }}{% endif %}
+      {% if pode('catalogo') %}{{ aba('catalogo', 'catalogo', 'Catálogo') }}{% endif %}
       {% if pode('tabelas') %}{{ aba('consulta', 'tabelas', 'Consulta de tabelas') }}{% endif %}
       {% if pode('fontes') %}{{ aba('fontes', 'fontes', 'Fontes (KB)') }}{% endif %}
       {% if pode('apresentacao') %}{{ aba('apresentacao', 'apresentacao', 'Apresentação') }}{% endif %}

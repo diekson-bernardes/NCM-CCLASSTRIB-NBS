@@ -1,0 +1,121 @@
+{% extends "base.html" %}
+{% block titulo %}Ajustar produto{% endblock %}
+{% block conteudo %}
+
+{% if erro %}<div class="alerta erro">{{ erro }}</div>{% endif %}
+
+<section class="cartao">
+  <h1>Ajustar <code>{{ produto.codigo }}</code></h1>
+  <p class="ajuda">
+    {{ produto.descricao }} ·
+    situação atual <strong>{{ situacoes.get(produto.status, produto.status) }}</strong> ·
+    classificado com as tabelas de {{ produto.versao_tabela }}
+  </p>
+
+  <div class="alerta">
+    Ajustar troca a classificação à mão e marca o produto como <strong>ajustado</strong>:
+    ele deixa de ser substituído quando a planilha for reenviada, e a alteração entra na
+    trilha de revisão, que não pode ser apagada nem reescrita.
+  </div>
+
+  <form method="post"
+        action="{{ url_for('catalogo_ajustar_salvar', cliente_id=cliente_id, codigo=produto.codigo) }}"
+        class="form-usuario">
+    <label class="campo">
+      <span>Descrição</span>
+      <input type="text" name="descricao" value="{{ produto.descricao or '' }}" maxlength="2000">
+    </label>
+
+    <label class="campo">
+      <span>NCM</span>
+      <input type="text" name="ncm" value="{{ produto.ncm or '' }}" maxlength="12"
+             pattern="[0-9.]{8,12}" required>
+      <small>Oito dígitos, com ou sem pontos.</small>
+    </label>
+
+    <label class="campo">
+      <span>cClassTrib</span>
+      <input type="text" name="cclasstrib" value="{{ produto.cclasstrib or '' }}" maxlength="12">
+    </label>
+
+    <label class="campo">
+      <span>CST IBS/CBS</span>
+      <input type="text" name="cst" value="{{ produto.cst or '' }}" maxlength="6">
+    </label>
+
+    <label class="campo">
+      <span>Redução IBS (%)</span>
+      <input type="text" name="p_red_ibs"
+             value="{{ produto.p_red_ibs if produto.p_red_ibs is not none else '' }}"
+             inputmode="decimal">
+      <small>Em branco não é zero: zero é “sem redução”, vazio é “não se aplica”.</small>
+    </label>
+
+    <label class="campo">
+      <span>Redução CBS (%)</span>
+      <input type="text" name="p_red_cbs"
+             value="{{ produto.p_red_cbs if produto.p_red_cbs is not none else '' }}"
+             inputmode="decimal">
+    </label>
+
+    <label class="campo">
+      <span>Anexo da LC 214/2025</span>
+      <input type="text" name="anexo" value="{{ produto.anexo or '' }}" maxlength="20">
+    </label>
+
+    <label class="campo">
+      <span>Item do anexo</span>
+      <input type="text" name="item_anexo" value="{{ produto.item_anexo or '' }}" maxlength="20">
+    </label>
+
+    <label class="campo">
+      <span>Motivo do ajuste</span>
+      <textarea name="motivo" rows="3" required
+                placeholder="por que esta classificação muda">{{ produto.motivo or '' }}</textarea>
+      <small>
+        Obrigatório. Sem ele, daqui a seis meses ninguém sabe por que este produto saiu do
+        regime — e é o motivo que fica na trilha de revisão.
+      </small>
+    </label>
+
+    <div class="acao-criar">
+      <button type="submit">Salvar ajuste</button>
+      <a class="botao secundario" href="{{ url_for('catalogo', cliente=cliente_id) }}">Cancelar</a>
+    </div>
+  </form>
+</section>
+
+{% if revisoes %}
+<section class="cartao">
+  <h2>Trilha de revisão</h2>
+  <p class="ajuda">
+    Só cresce: uma correção entra como revisão nova, nunca reescrevendo a anterior.
+  </p>
+  <div class="rolagem">
+    <table>
+      <thead>
+        <tr><th>Quando</th><th>De</th><th>Para</th><th>Motivo</th></tr>
+      </thead>
+      <tbody>
+        {% for r in revisoes %}
+        <tr>
+          <td>{{ r.criado_em.strftime('%d/%m/%Y %H:%M') if r.criado_em else '' }}</td>
+          <td>
+            {% for campo, valor in (r.de or {}).items() %}
+            <small>{{ campo }}: {{ valor if valor is not none else '—' }}</small>
+            {% endfor %}
+          </td>
+          <td>
+            {% for campo, valor in (r.para or {}).items() %}
+            <small>{{ campo }}: {{ valor if valor is not none else '—' }}</small>
+            {% endfor %}
+          </td>
+          <td>{{ r.motivo }}</td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+{% endblock %}

@@ -23,6 +23,18 @@
     </label>
 
     <label class="campo">
+      <span>Coluna do código do produto (opcional)</span>
+      <input type="text" name="coluna_codigo" value="{{ coluna_codigo or '' }}"
+             maxlength="60" placeholder="ex.: Código interno, ou C">
+      <small>
+        Só é necessária para salvar o lote no catálogo de produtos do cliente — é a chave
+        que faz o próximo envio atualizar os produtos em vez de duplicá-los. Em branco, é
+        procurada pelo cabeçalho (código, SKU, referência). Aceita o título da coluna, a
+        letra do Excel ou o número.
+      </small>
+    </label>
+
+    <label class="campo">
       <span>Ou cole os códigos (um por linha)</span>
       <textarea name="ncms" rows="6" placeholder="1006.40.00 ARROZ TIPO 1&#10;04011010 LEITE INTEGRAL&#10;30049099&#10;8703.23.10 SEDAN 1.0"></textarea>
       <small>O texto após o código vira a referência daquele item. Até {{ limite }} códigos por lote.</small>
@@ -43,6 +55,42 @@
 {% if lote %}
 
   {% for aviso in lote.avisos %}<div class="alerta">{{ aviso }}</div>{% endfor %}
+
+  {% if leitura and leitura.coluna_codigo is not none %}
+  <div class="alerta">
+    Código do produto lido da coluna <strong>{{ leitura.titulo_codigo }}</strong> —
+    {{ leitura.com_codigo }} produto(s) prontos para o catálogo{% if leitura.sem_codigo %},
+    {{ leitura.sem_codigo }} sem código{% endif %}.
+  </div>
+  {% endif %}
+
+  {% if erro_catalogo %}<div class="alerta erro">{{ erro_catalogo }}</div>{% endif %}
+
+  {% if clientes %}
+  <section class="cartao">
+    <h2>Salvar no catálogo</h2>
+    <p class="ajuda">
+      Guarda os {{ lote.produtos|length }} produto(s) deste lote no de-para do cliente, na
+      plataforma do escritório. Produto que já existe é atualizado pelo código — exceto os
+      já validados ou ajustados à mão, que são preservados e listados para conferência.
+    </p>
+    <form method="post" action="{{ url_for('catalogo_salvar') }}" class="form-usuario">
+      <input type="hidden" name="token" value="{{ token }}">
+      <label class="campo">
+        <span>Cliente</span>
+        <select name="cliente" required>
+          <option value="">— escolha o cliente —</option>
+          {% for c in clientes %}
+          <option value="{{ c.id }}">{{ c.razao_social }}</option>
+          {% endfor %}
+        </select>
+      </label>
+      <div class="acao-criar">
+        <button type="submit">Salvar no catálogo</button>
+      </div>
+    </form>
+  </section>
+  {% endif %}
 
   <section class="cartao empresa">
     <div>

@@ -28,6 +28,9 @@
         <td>
           <strong>{{ l.login }}</strong>
           <small>{{ l.nome }}{% if l.criado_em %} · criado em {{ l.criado_em }}{% endif %}{% if l.alterado_em %} · alterado em {{ l.alterado_em }}{% endif %}</small>
+          {% if l.supabase_user_id %}
+          <small><span class="tag alta" title="{{ l.supabase_user_id }}">catálogo</span></small>
+          {% endif %}
         </td>
         <td>
           {% if l.papel == 'administrador' %}<span class="tag principal">administrador</span>
@@ -110,6 +113,19 @@
       </select>
     </label>
 
+    <label class="campo">
+      <span>Identificador no Supabase (opcional)</span>
+      <input type="text" name="supabase_user_id"
+             value="{{ formulario.supabase_user_id or '' }}"
+             maxlength="36" placeholder="00000000-0000-0000-0000-000000000000"
+             pattern="[0-9a-fA-F-]{36}">
+      <small>
+        Conta da plataforma que este usuário representa ao gravar no catálogo de
+        produtos. Em branco, ele usa a ferramenta normalmente, mas não grava nada
+        no catálogo.
+      </small>
+    </label>
+
     <fieldset class="rotinas-campo">
       <legend>Rotinas liberadas</legend>
       {% for chave, r in rotinas.items() %}
@@ -189,6 +205,17 @@
     <code>RTC_SENHA_TESTE</code> para substituí-las sem alterar o repositório — e
     <code>RTC_SECRET_KEY</code> para que as sessões sobrevivam a um reinício. As senhas dos
     usuários criados aqui também são guardadas apenas como hash.
+  </p>
+
+  <h2>Identificador no Supabase</h2>
+  <p class="ajuda">
+    É o uuid da conta na plataforma (<code>auth.users</code>) que o usuário representa ao
+    gravar no catálogo de produtos. Quem tem o identificador preenchido aparece com a
+    etiqueta <span class="tag alta">catálogo</span> na lista acima. Nos usuários fixos ele
+    vem das variáveis <code>RTC_SUPABASE_UID_ADMIN</code>,
+    <code>RTC_SUPABASE_UID_CLIENTE</code> e <code>RTC_SUPABASE_UID_TESTE</code>, para que o
+    uuid não entre no repositório. Ter o identificador não dá acesso a nada por si só: quem
+    decide o que cada conta enxerga é o vínculo dela com o cliente, no próprio Supabase.
   </p>
 </section>
 {% endblock %}
