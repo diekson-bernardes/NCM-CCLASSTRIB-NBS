@@ -52,6 +52,7 @@ TRABALHO = {
     "analise": (300, 2),
     "ncm": (300, 2),
     "lote": (100, 2),
+    "conciliacao": (100, 2),
     "cesta": (500, 30),
 }
 
