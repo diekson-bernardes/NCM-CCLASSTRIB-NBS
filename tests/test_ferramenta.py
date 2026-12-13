@@ -1251,7 +1251,8 @@ class TestTrabalhoEmAndamento(unittest.TestCase):
     def test_toda_colecao_usada_tem_teto_e_prazo(self):
         from app import cesta as mod_cesta
 
-        usadas = {mod_cesta.COLECAO, "analise", "ncm", "lote", "conciliacao"}
+        usadas = {mod_cesta.COLECAO, "analise", "ncm", "lote", "lote_fila",
+                  "lote_parte", "conciliacao"}
         self.assertEqual(set(armazenamento.TRABALHO), usadas)
         for colecao, (limite, dias) in armazenamento.TRABALHO.items():
             self.assertGreater(limite, 0, colecao)

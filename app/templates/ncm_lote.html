@@ -64,6 +64,79 @@
   </form>
 </section>
 
+{% if confirmar %}
+  <section class="cartao">
+    <h2>Confirmar o lote</h2>
+    {% for aviso in confirmar.avisos %}<div class="alerta">{{ aviso }}</div>{% endfor %}
+    <p>
+      A planilha tem <strong>{{ confirmar.total }}</strong> NCM distinto(s) a consultar.
+      {% if restante is not none %}
+        Isso debita {{ confirmar.total }} da sua cota, que tem
+        <strong>{{ restante }}</strong> consulta(s) restante(s).
+      {% else %}
+        Sua conta não tem limite de consultas.
+      {% endif %}
+    </p>
+    <p class="ajuda">
+      Nada foi consultado nem debitado ainda. A conferência acontece em partes, com o
+      andamento na tela; dá para acompanhar sem fechar esta aba.
+    </p>
+    <form method="post" action="{{ url_for('ncm_lote_confirmar') }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <button type="submit">Conferir os {{ confirmar.total }} códigos</button>
+    </form>
+  </section>
+{% endif %}
+
+{% if progresso %}
+  <section class="cartao" id="progresso"
+           data-parte="{{ url_for('ncm_lote_parte', token=token) }}">
+    <h2>Conferindo os códigos</h2>
+    <progress id="barra" max="{{ progresso.total }}" value="{{ progresso.feitos }}"></progress>
+    <p id="andamento">{{ progresso.feitos }} de {{ progresso.total }} conferido(s).</p>
+    <p class="ajuda" id="aviso-espera">
+      Pode deixar esta aba aberta. O trabalho fica guardado: se a aba fechar, envie a
+      planilha de novo.
+    </p>
+    <form method="post" action="{{ url_for('ncm_lote_parte', token=token) }}"
+          id="continuar-sem-script">
+      <button type="submit">Continuar</button>
+    </form>
+  </section>
+
+  <script>
+  (function () {
+    var secao = document.getElementById("progresso");
+    if (!secao) { return; }
+    // Com script o botao nao serve: ele existe para quem esta sem.
+    document.getElementById("continuar-sem-script").hidden = true;
+    var barra = document.getElementById("barra");
+    var andamento = document.getElementById("andamento");
+
+    function proxima() {
+      fetch(secao.dataset.parte, {
+        method: "POST",
+        headers: {"X-Requested-With": "fetch"},
+      }).then(function (r) {
+        if (!r.ok) { throw new Error(r.status); }
+        return r.json();
+      }).then(function (d) {
+        barra.max = d.total;
+        barra.value = d.feitos;
+        andamento.textContent = d.feitos + " de " + d.total + " conferido(s).";
+        if (d.pronto) { window.location = d.destino; } else { proxima(); }
+      }).catch(function () {
+        // Sem rede ou sessao vencida: devolve o botao em vez de travar a barra.
+        document.getElementById("continuar-sem-script").hidden = false;
+        document.getElementById("aviso-espera").textContent =
+          "A conferência parou. Use Continuar para retomar de onde parou.";
+      });
+    }
+    proxima();
+  })();
+  </script>
+{% endif %}
+
 {% if lote %}
 
   {% for aviso in lote.avisos %}<div class="alerta">{{ aviso }}</div>{% endfor %}
@@ -186,7 +259,7 @@
           </tr>
         </thead>
         <tbody>
-          {% for r in lote.resultados %}
+          {% for r in itens_pagina %}
           <tr>
             <td>
               {% if r.encontrado %}
@@ -218,6 +291,24 @@
         </tbody>
       </table>
     </div>
+
+    {% if paginas > 1 %}
+    <nav class="paginas">
+      <span>Mostrando {{ inicio + 1 }}–{{ inicio + itens_pagina|length }} de {{ total_itens }}</span>
+      <span class="botoes">
+        {% if pagina > 1 %}
+          <a href="{{ url_for('ncm_lote_resultado', token=token, pagina=pagina - 1) }}">Anterior</a>
+        {% endif %}
+        <strong>página {{ pagina }} de {{ paginas }}</strong>
+        {% if pagina < paginas %}
+          <a href="{{ url_for('ncm_lote_resultado', token=token, pagina=pagina + 1) }}">Próxima</a>
+        {% endif %}
+      </span>
+    </nav>
+    <p class="ajuda">A paginação é só desta tela: o arquivo exportado e o envio ao
+      catálogo levam os {{ total_itens }} códigos.</p>
+    {% endif %}
+
     <p class="ajuda">
       O XLSX traz esta visão na aba <em>Resumo por NCM</em> e o detalhamento completo
       (uma linha por cClassTrib, com o texto do anexo) na aba <em>Detalhado</em>.

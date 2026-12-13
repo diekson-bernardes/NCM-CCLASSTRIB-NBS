@@ -52,6 +52,12 @@ TRABALHO = {
     "analise": (300, 2),
     "ncm": (300, 2),
     "lote": (100, 2),
+    # Lote grande nao e gravado inteiro a cada pedaco: isso reescreveria uma
+    # linha cada vez maior a cada chamada. A fila fica numa chave e cada parte
+    # na sua, e a montagem acontece no fim - escrita linear. Prazo de 1 dia
+    # porque fila e parte sao andaime: o que sobrevive e o lote montado.
+    "lote_fila": (200, 1),
+    "lote_parte": (2000, 1),
     "conciliacao": (100, 2),
     "cesta": (500, 30),
 }

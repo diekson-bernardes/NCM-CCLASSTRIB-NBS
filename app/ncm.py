@@ -16,6 +16,7 @@ que nao tem cClassTrib proprio - vira alerta na consulta.
 from __future__ import annotations
 
 import re
+from functools import lru_cache
 
 from .dados import base
 
@@ -67,6 +68,17 @@ def _regimes_do_ncm(digitos: str) -> list[dict]:
     return regimes
 
 
+# O dataset e carregado uma vez so (`dados.base` tambem e lru_cache), entao o
+# resultado de um codigo nao muda durante o processo. O cache existe para a
+# consulta em lote: o lote guarda o resultado enxuto e a exportacao detalhada
+# remonta o que precisa chamando aqui de novo - sem cache isso custaria ~7 s
+# para 5000 itens, com cache quente custa ~0,001 s. Teto de 5000 porque e o
+# teto do lote; o cache inteiro dos 5000 ocupa ~5,4 MB, ja que o retorno aponta
+# para as estruturas compartilhadas do dataset em vez de copia-las.
+#
+# Quem chama trata o retorno como somente leitura: alterar o dicionario
+# devolvido mudaria o de todo mundo. Ha teste fixando isso.
+@lru_cache(maxsize=5000)
 def consultar(codigo: str) -> dict | None:
     """Monta o resultado da consulta para um codigo NCM (com ou sem mascara)."""
     b = base()
