@@ -66,6 +66,14 @@
 {% endif %}
 {% endif %}
 
+{% if apagado %}
+<div class="alerta">
+  <strong>Catálogo apagado.</strong> {{ apagado.apagados }} produto(s) saíram.
+  {% if apagado.revisoes %}A trilha de revisões continua com {{ apagado.revisoes }}
+  registro(s): o histórico de ajustes não foi apagado junto.{% endif %}
+</div>
+{% endif %}
+
 {% if validados is defined %}
 <div class="alerta">{{ validados }} produto(s) marcados como validados.</div>
 {% endif %}
@@ -237,5 +245,37 @@
     </form>
     {% endif %}
   </section>
+
+  {% if contagem.values()|sum %}
+  <section class="cartao">
+    <h2>Apagar o catálogo deste cliente</h2>
+    <p class="ajuda">
+      Tira os {{ contagem.values()|sum }} produto(s) de
+      <strong>{{ cliente.razao_social }}</strong>, inclusive os
+      {{ contagem.get('validado', 0) + contagem.get('ajustado', 0) }} que já têm decisão
+      humana. <strong>A trilha de revisões permanece:</strong> o que foi ajustado, por quem
+      e por quê continua registrado mesmo sem o produto. Serve para catálogo montado no
+      cliente errado ou a partir da planilha errada.
+    </p>
+    <details>
+      <summary>Apagar o catálogo</summary>
+      <form method="post" action="{{ url_for('catalogo_apagar') }}">
+        <input type="hidden" name="cliente" value="{{ cliente.id }}">
+        <label class="campo">
+          <span>Escreva a razão social para confirmar</span>
+          <input type="text" name="razao_social" autocomplete="off"
+                 placeholder="{{ cliente.razao_social }}" required>
+          <small>
+            Não é formalidade: escrever o nome obriga a olhar em qual catálogo se está
+            mexendo. Isto não tem desfazer.
+          </small>
+        </label>
+        <button class="botao" type="submit">
+          Apagar os {{ contagem.values()|sum }} produto(s)
+        </button>
+      </form>
+    </details>
+  </section>
+  {% endif %}
 {% endif %}
 {% endblock %}

@@ -1574,6 +1574,12 @@ class BancoCatalogoFalso:
         if limpo.startswith("set local role"):
             self.papeis.append(limpo.split()[-1])
             return
+        if limpo.startswith("delete from public.produtos"):
+            return self._apagar(parametros)
+        if "count(*)" in limpo and "produtos_revisoes" in limpo:
+            self.resposta = [{"quantos": sum(
+                1 for r in self.revisoes if r["cliente_id"] == parametros[0])}]
+            return
         if limpo.startswith("insert into public.produtos_revisoes"):
             return self._revisao(parametros)
         if limpo.startswith("insert into public.produtos"):
@@ -1680,6 +1686,17 @@ class BancoCatalogoFalso:
         linha["status"] = "ajustado"
         linha["motivo"] = motivo
         self.resposta = [dict(linha)]
+
+    def _apagar(self, parametros):
+        cliente = parametros[0]
+        chaves = [k for k in self.produtos if k[0] == cliente]
+        for chave in chaves:
+            del self.produtos[chave]
+        # ON DELETE SET NULL: a revisao sobrevive, so perde o vinculo
+        for revisao in self.revisoes:
+            if revisao["cliente_id"] == cliente:
+                revisao["produto_id"] = None
+        self.ultimo_rowcount = len(chaves)
 
     def _validar(self, parametros):
         cliente, codigos = parametros
@@ -2251,6 +2268,140 @@ class TestCatalogoDeProdutos(unittest.TestCase):
         detalhe = catalogo.situacao()["detalhe"]
         self.assertNotIn("SENHA_SECRETA", detalhe)
         self.assertIn("pooler.exemplo.com", detalhe)
+
+
+class TestApagarOCatalogo(unittest.TestCase):
+    """Exclusao total do catalogo de um cliente, com a trilha sobrevivendo."""
+
+    UUID = "3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+    CLIENTE = "cli-1"
+    RAZAO = "Cliente Um"   # o que o banco falso devolve em public.clientes
+
+    def setUp(self) -> None:
+        self.banco = BancoCatalogoFalso()
+        self._abrir = catalogo._abrir
+        catalogo._abrir = lambda: ConexaoCatalogoFalsa(self.banco)
+        self._ambiente = {v: os.environ.get(v) for v in
+                          ("RTC_CATALOGO_URL", "RTC_SUPABASE_UID_ADMIN")}
+        os.environ["RTC_CATALOGO_URL"] = "postgresql://classificador@exemplo/postgres"
+        os.environ["RTC_SUPABASE_UID_ADMIN"] = self.UUID
+        self.cliente = cliente_logado()
+
+    def tearDown(self) -> None:
+        catalogo._abrir = self._abrir
+        for variavel, valor in self._ambiente.items():
+            if valor is None:
+                os.environ.pop(variavel, None)
+            else:
+                os.environ[variavel] = valor
+
+    def _semear(self, quantos=3, status="sugerido"):
+        for n in range(1, quantos + 1):
+            codigo = f"P-00{n}"
+            self.banco.produtos[(self.CLIENTE, codigo)] = {
+                "id": f"id-{n}", "cliente_id": self.CLIENTE, "codigo": codigo,
+                "descricao": f"Produto {n}", "ncm": "10064000", "cclasstrib": "000001",
+                "cst": "000", "status": status, "motivo": "", "versao_tabela": "1.0",
+            }
+
+    def _revisao(self, codigo="P-001"):
+        self.banco.revisoes.append({
+            "produto_id": "id-1", "cliente_id": self.CLIENTE, "codigo": codigo,
+            "de": {"ncm": "10064000"}, "para": {"ncm": "04011010"},
+            "motivo": "cliente confirmou o NCM por nota fiscal",
+        })
+
+    def _apagar(self, razao):
+        return self.cliente.post("/catalogo/apagar",
+                                 data={"cliente": self.CLIENTE, "razao_social": razao})
+
+    # --------------------------------------------------------- o modulo
+
+    def test_apaga_os_produtos_e_devolve_quantos_sairam(self):
+        self._semear(3)
+        resultado = catalogo.apagar_catalogo(self.UUID, self.CLIENTE)
+        self.assertEqual(resultado["apagados"], 3)
+        self.assertEqual(self.banco.produtos, {})
+
+    def test_a_trilha_de_revisoes_sobrevive_ao_apagamento(self):
+        """O ponto da decisão: o catálogo some, a prova do que foi conferido fica."""
+        self._semear(1)
+        self._revisao()
+        resultado = catalogo.apagar_catalogo(self.UUID, self.CLIENTE)
+
+        self.assertEqual(resultado["revisoes"], 1)
+        sobrou = self.banco.revisoes[0]
+        self.assertIsNone(sobrou["produto_id"])          # ON DELETE SET NULL
+        self.assertEqual(sobrou["codigo"], "P-001")      # mas o resto continua
+        self.assertIn("nota fiscal", sobrou["motivo"])
+
+    def test_validado_e_ajustado_tambem_saem(self):
+        """Quem apaga o catálogo inteiro quer o catálogo inteiro fora."""
+        self._semear(2, status="validado")
+        self.banco.produtos[(self.CLIENTE, "P-003")] = {
+            "id": "id-3", "cliente_id": self.CLIENTE, "codigo": "P-003",
+            "descricao": "x", "ncm": "10064000", "cclasstrib": None, "cst": None,
+            "status": "ajustado", "motivo": "motivo qualquer", "versao_tabela": "1.0",
+        }
+        self.assertEqual(catalogo.apagar_catalogo(self.UUID, self.CLIENTE)["apagados"], 3)
+
+    def test_apagar_catalogo_vazio_nao_quebra(self):
+        self.assertEqual(catalogo.apagar_catalogo(self.UUID, self.CLIENTE)["apagados"], 0)
+
+    def test_a_exclusao_passa_pela_impersonacao(self):
+        self._semear(1)
+        catalogo.apagar_catalogo(self.UUID, self.CLIENTE)
+        self.assertIn(self.UUID, self.banco.claims[0])
+        self.assertEqual(self.banco.papeis[0], "authenticated")
+
+    # ----------------------------------------------------------- a rota
+
+    def test_razao_social_errada_nao_apaga_nada(self):
+        self._semear(3)
+        corpo = self._apagar("Cliente Dois").get_data(as_text=True)
+        self.assertEqual(len(self.banco.produtos), 3)
+        self.assertIn("Nada foi apagado", corpo)
+        self.assertIn(self.RAZAO, corpo)  # diz qual é o nome certo
+
+    def test_razao_social_em_branco_nao_apaga_nada(self):
+        self._semear(2)
+        self._apagar("")
+        self.assertEqual(len(self.banco.produtos), 2)
+
+    def test_razao_social_certa_apaga_e_relata(self):
+        self._semear(2)
+        self._revisao()
+        corpo = self._apagar(self.RAZAO).get_data(as_text=True)
+        self.assertEqual(self.banco.produtos, {})
+        self.assertIn("Catálogo apagado", corpo)
+        self.assertIn("2 produto(s) saíram", corpo)
+        self.assertIn("trilha de revisões continua", corpo)
+
+    def test_caixa_e_espaco_repetido_nao_impedem_a_confirmacao(self):
+        self._semear(1)
+        self._apagar("  cliente   um  ")
+        self.assertEqual(self.banco.produtos, {})
+
+    def test_cliente_de_outra_conta_responde_404(self):
+        resposta = self.cliente.post("/catalogo/apagar",
+                                    data={"cliente": "cli-de-outro", "razao_social": "x"})
+        self.assertEqual(resposta.status_code, 404)
+
+    def test_sem_cliente_escolhido_pede_o_cliente(self):
+        corpo = self.cliente.post("/catalogo/apagar",
+                                 data={"razao_social": self.RAZAO}).get_data(as_text=True)
+        self.assertIn("Escolha o cliente", corpo)
+
+    # ------------------------------------------------------------ tela
+
+    def test_o_bloco_de_apagar_so_aparece_com_catalogo_cheio(self):
+        vazio = self.cliente.get(f"/catalogo?cliente={self.CLIENTE}").get_data(as_text=True)
+        self.assertNotIn("Apagar o catálogo deste cliente", vazio)
+
+        self._semear(2)
+        cheio = self.cliente.get(f"/catalogo?cliente={self.CLIENTE}").get_data(as_text=True)
+        self.assertIn("Apagar o catálogo deste cliente", cheio)
+        self.assertIn("A trilha de revisões permanece", cheio)
 
 
 class TestTelasDoCatalogo(unittest.TestCase):
