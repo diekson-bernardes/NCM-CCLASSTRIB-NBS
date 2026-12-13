@@ -35,8 +35,10 @@
         <td>
           {% if l.papel == 'administrador' %}<span class="tag principal">administrador</span>
           {% elif l.papel == 'cliente' %}<span class="tag alta">cliente</span>
+          {% elif l.papel == 'plataforma' %}<span class="tag alta">plataforma</span>
           {% else %}<span class="tag media">teste</span>{% endif %}
-          {% if not l.embutido %}<small>criado no painel</small>{% endif %}
+          {% if l.origem == 'supabase' %}<small>conta da plataforma — senha no Supabase</small>
+          {% elif not l.embutido %}<small>criado no painel</small>{% endif %}
         </td>
         <td class="rotinas-lista">
           {% if l.todas_rotinas %}<span class="tag alta">todas</span>

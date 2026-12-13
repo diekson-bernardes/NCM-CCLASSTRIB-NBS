@@ -17,6 +17,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import armazenamento, auth
 from . import catalogo as mod_catalogo
+from . import supabase_auth as mod_supabase_auth
 from . import cesta as mod_cesta
 from . import lote as mod_lote
 from . import pgdas as mod_pgdas
@@ -82,6 +83,11 @@ def primeira_tela(usuario: dict) -> str:
     return url_for(auth.ROTINAS[liberadas[0]]["rota"])
 
 
+def _modo_de_acesso() -> str:
+    """Por onde se entra agora: pelo Supabase ou pelos usuarios de fabrica."""
+    return "supabase" if mod_supabase_auth.configurado() else "local"
+
+
 @app.before_request
 def _exige_login():
     endpoint = request.endpoint or ""
@@ -89,6 +95,13 @@ def _exige_login():
         return None
 
     usuario = auth.obter(session.get("login", ""))
+    if usuario and session.get("modo") != _modo_de_acesso():
+        # A forma de entrar mudou depois que esta sessao nasceu. Como a
+        # RTC_SECRET_KEY e fixa de proposito, o cookie sobrevive ao deploy -
+        # sem esta checagem, um admin de fabrica ja logado continuaria dentro
+        # depois de o Supabase assumir, que e justamente o que ligar o
+        # Supabase deveria impedir.
+        usuario = None
     if not usuario:
         session.clear()
         if request.method == "POST" or endpoint.startswith("download"):
@@ -164,22 +177,43 @@ def _injeta_usuario():
 
 @app.route("/entrar", methods=["GET", "POST"])
 def entrar():
+    # Com o Supabase Auth ligado, quem entra se identifica por e-mail; sem ele,
+    # pelos logins de fabrica. O rotulo do campo acompanha.
+    por_email = mod_supabase_auth.configurado()
     if request.method == "GET":
-        if auth.obter(session.get("login", "")):
+        if (auth.obter(session.get("login", ""))
+                and session.get("modo") == _modo_de_acesso()):
             return redirect(url_for("inicio"))
-        return render_template("login.html", proxima=request.args.get("proxima", ""))
+        return render_template("login.html", proxima=request.args.get("proxima", ""),
+                               por_email=por_email)
 
-    usuario = auth.autenticar(request.form.get("login", ""), request.form.get("senha", ""))
+    try:
+        usuario = auth.autenticar(request.form.get("login", ""),
+                                  request.form.get("senha", ""))
+    except mod_supabase_auth.ServicoIndisponivel:
+        # Nao e senha errada: dizer que e mandaria todo mundo trocar a senha a
+        # toa quando o problema e a plataforma ou a configuracao.
+        return render_template(
+            "login.html",
+            erro="A plataforma não respondeu agora. Tente de novo em instantes; "
+                 "se persistir, avise o administrador.",
+            login=request.form.get("login", ""),
+            proxima=request.form.get("proxima", ""),
+            por_email=por_email,
+        ), 503
     if not usuario:
         return render_template(
             "login.html",
-            erro="Usuário ou senha inválidos.",
+            erro="E-mail ou senha inválidos." if por_email
+                 else "Usuário ou senha inválidos.",
             login=request.form.get("login", ""),
             proxima=request.form.get("proxima", ""),
+            por_email=por_email,
         ), 401
 
     session.clear()
     session["login"] = usuario["login"]
+    session["modo"] = _modo_de_acesso()
     session.permanent = False
 
     destino = request.form.get("proxima", "")

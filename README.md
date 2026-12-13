@@ -157,7 +157,32 @@ Markdown `KB/cnae-lc116/Santarem_Relacao_CNAE_x_Subitem.md` (722 vínculos, 552 
 
 ## Acesso
 
-Todas as telas exigem login ([`app/auth.py`](app/auth.py)):
+Todas as telas exigem login ([`app/auth.py`](app/auth.py)). Há **dois modos**, e quem decide
+é a configuração do servidor:
+
+| | Quando vale | Quem entra | Onde está a senha |
+|---|---|---|---|
+| **Local** | sem `RTC_SUPABASE_URL` | os três usuários de fábrica | hash no código, ou variável de ambiente |
+| **Plataforma** | com `RTC_SUPABASE_URL` e `RTC_SUPABASE_ANON_KEY` | contas do Supabase Auth, por e-mail | no Supabase |
+
+No modo plataforma o Supabase é a **única** autoridade: os usuários de fábrica deixam de
+entrar, e o serviço fora do ar recusa o login em vez de cair para a senha local — senão
+bastaria derrubar a rede para rebaixar a autenticação. A saída de emergência é remover a
+variável e publicar de novo.
+
+A vantagem do modo plataforma é que o uuid da conta **vem junto com o login**. Deixa de
+existir o mapeamento manual (`RTC_SUPABASE_UID_*`) que o catálogo de produtos exige, e com
+ele a tela “Seu usuário não tem identificador na plataforma”.
+
+Quem entra pela primeira vez por esse caminho chega **sem rotina nenhuma liberada** — ter
+conta na plataforma não entrega a ferramenta inteira. O administrador abre o que for o caso
+em `/usuarios`. Para que exista um administrador logo de início, liste o e-mail dele em
+`RTC_ADMIN_SUPABASE` (vários separados por vírgula). Essa lista manda **nos dois sentidos**:
+tirar um e-mail dela rebaixa a conta no login seguinte, de volta a sem rotina liberada. Por
+isso, esvaziar a variável sem querer custa o acesso de administração — confira antes de
+publicar.
+
+No modo local valem os três usuários de fábrica:
 
 | Usuário | Perfil | Limite |
 |---|---|---|

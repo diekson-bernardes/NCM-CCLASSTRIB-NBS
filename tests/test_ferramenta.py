@@ -21,6 +21,7 @@ os.environ.setdefault("RTC_ARQUIVO_USO", str(_TEMP / "uso_teste.json"))
 os.environ.setdefault("RTC_ARQUIVO_USUARIOS", str(_TEMP / "usuarios_teste.json"))
 
 from app import armazenamento, auth, catalogo, lote  # noqa: E402
+from app import supabase_auth  # noqa: E402
 from app import pgdas as mod_pgdas  # noqa: E402
 from app.cesta import COLUNAS  # noqa: E402
 from app.correlacao import correlacionar, linhas_detalhe, resumo  # noqa: E402
@@ -2322,6 +2323,291 @@ class TestTelasDoCatalogo(unittest.TestCase):
         self.assertEqual(
             self.cliente.get(f"/catalogo/download/{self.CLIENTE}/csv").status_code, 403
         )
+
+
+class RespostaFalsa:
+    """Resposta de mentira no formato que o urlopen devolve."""
+
+    def __init__(self, corpo: dict):
+        self._corpo = json.dumps(corpo).encode("utf-8")
+
+    def read(self):
+        return self._corpo
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *_):
+        return False
+
+
+def _erro_http(codigo: int, corpo: dict):
+    """HTTPError com corpo legivel, como o GoTrue devolve."""
+    import urllib.error
+
+    return urllib.error.HTTPError(
+        "https://exemplo.supabase.co/auth/v1/token", codigo, "erro", {},
+        io.BytesIO(json.dumps(corpo).encode("utf-8")),
+    )
+
+
+class TestClienteDoSupabaseAuth(unittest.TestCase):
+    """O cliente do GoTrue: o que e recusa de senha e o que e defeito.
+
+    Os formatos abaixo foram conferidos contra o projeto real: recusa vem em
+    400 com "error_code"; apikey errada vem em 401 com "message" e "hint".
+    """
+
+    UUID = "7c9e1b2a-4d3f-4a85-9b61-0e2d5c8f4a17"
+
+    def setUp(self) -> None:
+        self._abrir = supabase_auth._abrir
+        self._ambiente = {v: os.environ.get(v) for v in
+                          ("RTC_SUPABASE_URL", "RTC_SUPABASE_ANON_KEY")}
+        os.environ["RTC_SUPABASE_URL"] = "https://exemplo.supabase.co"
+        os.environ["RTC_SUPABASE_ANON_KEY"] = "sb_publishable_qualquer"
+
+    def tearDown(self) -> None:
+        supabase_auth._abrir = self._abrir
+        for variavel, valor in self._ambiente.items():
+            if valor is None:
+                os.environ.pop(variavel, None)
+            else:
+                os.environ[variavel] = valor
+
+    def test_sem_as_duas_variaveis_nao_esta_configurado(self):
+        os.environ.pop("RTC_SUPABASE_ANON_KEY", None)
+        self.assertFalse(supabase_auth.configurado())
+
+    def test_credencial_boa_devolve_uuid_e_email(self):
+        supabase_auth._abrir = lambda _: RespostaFalsa(
+            {"access_token": "jwt", "user": {"id": self.UUID, "email": "Fulano@Exemplo.com"}}
+        )
+        conta = supabase_auth.entrar("fulano@exemplo.com", "senha")
+        self.assertEqual(conta, {"uuid": self.UUID, "email": "fulano@exemplo.com"})
+
+    def test_senha_errada_devolve_none(self):
+        def recusa(_):
+            raise _erro_http(400, {"code": 400, "error_code": "invalid_credentials",
+                                   "msg": "Invalid login credentials"})
+
+        supabase_auth._abrir = recusa
+        self.assertIsNone(supabase_auth.entrar("fulano@exemplo.com", "errada"))
+
+    def test_apikey_invalida_nao_vira_senha_errada(self):
+        def chave_ruim(_):
+            raise _erro_http(401, {"message": "Invalid API key",
+                                   "hint": "Double check your API key."})
+
+        supabase_auth._abrir = chave_ruim
+        with self.assertRaises(supabase_auth.ServicoIndisponivel):
+            supabase_auth.entrar("fulano@exemplo.com", "senha")
+
+    def test_rede_fora_do_ar_levanta_indisponivel(self):
+        def cai(_):
+            raise OSError("sem rota para o host")
+
+        supabase_auth._abrir = cai
+        with self.assertRaises(supabase_auth.ServicoIndisponivel):
+            supabase_auth.entrar("fulano@exemplo.com", "senha")
+
+    def test_resposta_sem_conta_nao_deixa_entrar(self):
+        supabase_auth._abrir = lambda _: RespostaFalsa({"access_token": "jwt"})
+        with self.assertRaises(supabase_auth.ServicoIndisponivel):
+            supabase_auth.entrar("fulano@exemplo.com", "senha")
+
+
+class TestLoginPeloSupabase(unittest.TestCase):
+    """auth.autenticar com o Supabase no comando, e o caminho local preservado."""
+
+    UUID = "7c9e1b2a-4d3f-4a85-9b61-0e2d5c8f4a17"
+    EMAIL = "fulano@exemplo.com"
+
+    def setUp(self) -> None:
+        self._entrar = supabase_auth.entrar
+        self._ambiente = {v: os.environ.get(v) for v in
+                          ("RTC_SUPABASE_URL", "RTC_SUPABASE_ANON_KEY",
+                           "RTC_ADMIN_SUPABASE")}
+        os.environ["RTC_SUPABASE_URL"] = "https://exemplo.supabase.co"
+        os.environ["RTC_SUPABASE_ANON_KEY"] = "sb_publishable_qualquer"
+        os.environ.pop("RTC_ADMIN_SUPABASE", None)
+
+    def tearDown(self) -> None:
+        supabase_auth.entrar = self._entrar
+        for variavel, valor in self._ambiente.items():
+            if valor is None:
+                os.environ.pop(variavel, None)
+            else:
+                os.environ[variavel] = valor
+        for login in list(auth.USUARIOS):
+            if login not in auth.EMBUTIDOS:
+                auth.USUARIOS.pop(login, None)
+        auth._grava_usuarios()
+        auth.zerar()
+
+    def _aceita(self, email=None, uuid=None):
+        supabase_auth.entrar = lambda e, s: {"uuid": uuid or self.UUID,
+                                             "email": email or self.EMAIL}
+
+    # ------------------------------------------------- caminho local intacto
+
+    def test_sem_configuracao_o_login_continua_local(self):
+        os.environ.pop("RTC_SUPABASE_URL", None)
+
+        def nao_deveria(*_):
+            raise AssertionError("o Supabase nao devia ser consultado")
+
+        supabase_auth.entrar = nao_deveria
+        self.assertIsNotNone(auth.autenticar("admin", "2026"))
+
+    # ------------------------------------------------- entrada pelo Supabase
+
+    def test_entrada_cria_o_usuario_ja_com_o_uuid(self):
+        self._aceita()
+        usuario = auth.autenticar(self.EMAIL, "qualquer")
+        self.assertEqual(usuario["login"], self.EMAIL)
+        self.assertEqual(usuario["supabase_user_id"], self.UUID)
+        self.assertEqual(usuario["origem"], "supabase")
+
+    def test_quem_nao_e_administrador_entra_sem_rotina_nenhuma(self):
+        self._aceita()
+        usuario = auth.autenticar(self.EMAIL, "qualquer")
+        self.assertEqual(usuario["papel"], "plataforma")
+        self.assertEqual(auth.rotinas_do_usuario(usuario), [])
+        self.assertFalse(auth.pode_acessar(usuario, "catalogo"))
+
+    def test_email_listado_entra_como_administrador(self):
+        os.environ["RTC_ADMIN_SUPABASE"] = f"outro@exemplo.com, {self.EMAIL.upper()}"
+        self._aceita()
+        usuario = auth.autenticar(self.EMAIL, "qualquer")
+        self.assertEqual(usuario["papel"], "administrador")
+        self.assertTrue(auth.pode_acessar(usuario, "catalogo"))
+
+    def test_segunda_entrada_nao_duplica_e_atualiza_o_uuid(self):
+        self._aceita()
+        auth.autenticar(self.EMAIL, "qualquer")
+        outro = "11111111-2222-3333-4444-555555555555"
+        self._aceita(uuid=outro)
+        usuario = auth.autenticar(self.EMAIL.upper(), "qualquer")
+        self.assertEqual(usuario["supabase_user_id"], outro)
+        self.assertEqual(
+            len([u for u in auth.USUARIOS if u not in auth.EMBUTIDOS]), 1
+        )
+
+    # ------------------------------------------------- falha fechada
+
+    def test_senha_recusada_nao_cai_para_o_hash_local(self):
+        supabase_auth.entrar = lambda e, s: None
+        self.assertIsNone(auth.autenticar("admin", "2026"))
+
+    def test_servico_fora_do_ar_nao_deixa_entrar(self):
+        def cai(*_):
+            raise supabase_auth.ServicoIndisponivel("fora do ar")
+
+        supabase_auth.entrar = cai
+        with self.assertRaises(supabase_auth.ServicoIndisponivel):
+            auth.autenticar("admin", "2026")
+
+    def test_conta_do_supabase_nao_entra_pela_senha_local(self):
+        self._aceita()
+        auth.autenticar(self.EMAIL, "qualquer")
+        os.environ.pop("RTC_SUPABASE_URL", None)  # volta ao modo local
+        self.assertIsNone(auth.autenticar(self.EMAIL, "qualquer"))
+
+    def test_a_origem_sobrevive_ao_reinicio(self):
+        self._aceita()
+        auth.autenticar(self.EMAIL, "qualquer")
+        auth.recarregar()  # equivale a subir o processo de novo
+        # pela API publica, que e quem dispara a leitura preguicosa
+        relido = auth.obter(self.EMAIL)
+        self.assertEqual(relido["origem"], "supabase")
+        self.assertEqual(relido["supabase_user_id"], self.UUID)
+
+    # ------------------------------------------------- achados da revisao
+
+    def test_sessao_local_nao_sobrevive_a_ligar_o_supabase(self):
+        """Cookie antigo nao pode virar passe livre.
+
+        A RTC_SECRET_KEY e fixa de proposito, entao o cookie sobrevive ao
+        deploy. Sem carimbar o modo na sessao, um admin de fabrica ja logado
+        continuaria dentro depois de o Supabase assumir - exatamente o que
+        ligar o Supabase deveria impedir.
+        """
+        url = os.environ.pop("RTC_SUPABASE_URL")
+        cliente = app.test_client()
+        cliente.post("/entrar", data={"login": "admin", "senha": "2026"})
+        self.assertEqual(cliente.get("/usuarios").status_code, 200)
+
+        os.environ["RTC_SUPABASE_URL"] = url  # o Supabase assume
+        resposta = cliente.get("/usuarios")
+        self.assertEqual(resposta.status_code, 302)
+        self.assertIn("/entrar", resposta.headers["Location"])
+
+    def test_sair_da_lista_rebaixa_no_login_seguinte(self):
+        """So promover deixaria o papel de administrador grudado para sempre."""
+        os.environ["RTC_ADMIN_SUPABASE"] = self.EMAIL
+        self._aceita()
+        self.assertEqual(auth.autenticar(self.EMAIL, "x")["papel"], "administrador")
+
+        os.environ.pop("RTC_ADMIN_SUPABASE")
+        usuario = auth.autenticar(self.EMAIL, "x")
+        self.assertEqual(usuario["papel"], "plataforma")
+        self.assertEqual(auth.rotinas_do_usuario(usuario), [])
+        self.assertFalse(auth.pode_acessar(usuario, "catalogo"))
+
+    # ------------------------------------------------- o ganho da mudanca
+
+    def test_entrar_pelo_supabase_dispensa_o_RTC_SUPABASE_UID(self):
+        """O motivo de existir desta mudanca, de ponta a ponta.
+
+        Sem nenhuma variavel de identidade configurada, quem entra pelo
+        Supabase chega ao catalogo ja identificado - era exatamente isso que
+        antes exigia casar o uuid a mao e produzia a tela de "sem identificador".
+        """
+        for variavel in ("RTC_SUPABASE_UID_ADMIN", "RTC_SUPABASE_UID_CLIENTE",
+                         "RTC_SUPABASE_UID_TESTE"):
+            self.assertIsNone(os.environ.get(variavel))
+
+        banco = BancoCatalogoFalso()
+        antigo = catalogo._abrir
+        catalogo._abrir = lambda: ConexaoCatalogoFalsa(banco)
+        url_antiga = os.environ.get("RTC_CATALOGO_URL")
+        os.environ["RTC_CATALOGO_URL"] = "postgresql://classificador@exemplo/postgres"
+        os.environ["RTC_ADMIN_SUPABASE"] = self.EMAIL
+        self._aceita()
+        try:
+            cliente = app.test_client()
+            cliente.post("/entrar", data={"login": self.EMAIL, "senha": "qualquer"})
+            corpo = cliente.get("/catalogo").get_data(as_text=True)
+            self.assertNotIn("não tem identificador", corpo)
+            self.assertIn("Catálogo de produtos", corpo)
+            # e o uuid que foi ao banco e o que veio do login
+            self.assertEqual(auth.identidade(self.EMAIL), self.UUID)
+        finally:
+            catalogo._abrir = antigo
+            if url_antiga is None:
+                os.environ.pop("RTC_CATALOGO_URL", None)
+            else:
+                os.environ["RTC_CATALOGO_URL"] = url_antiga
+
+    # ------------------------------------------------- tela de login
+
+    def test_a_tela_pede_email_quando_o_supabase_manda(self):
+        corpo = app.test_client().get("/entrar").get_data(as_text=True)
+        self.assertIn("E-mail", corpo)
+
+    def test_servico_fora_do_ar_responde_503_e_nao_fala_em_senha(self):
+        def cai(*_):
+            raise supabase_auth.ServicoIndisponivel("fora do ar")
+
+        supabase_auth.entrar = cai
+        resposta = app.test_client().post(
+            "/entrar", data={"login": self.EMAIL, "senha": "qualquer"}
+        )
+        self.assertEqual(resposta.status_code, 503)
+        corpo = resposta.get_data(as_text=True)
+        self.assertIn("não respondeu", corpo)
+        self.assertNotIn("inválidos", corpo)
 
 
 if __name__ == "__main__":

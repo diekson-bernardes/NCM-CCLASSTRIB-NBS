@@ -16,7 +16,10 @@ auth.users da plataforma (DataLakeNFSe) que o Classificador impersona ao gravar
 no catalogo de produtos. Sem ele nao ha identidade para impersonar, e o RLS do
 Supabase nao devolve nem aceita nada. Nos usuarios de fabrica o uuid vem de
 variavel de ambiente (RTC_SUPABASE_UID_ADMIN, _CLIENTE, _TESTE); nos criados no
-painel, do proprio cadastro.
+painel, do proprio cadastro. Com o Supabase Auth ligado
+(RTC_SUPABASE_URL + RTC_SUPABASE_ANON_KEY) o uuid deixa de ser configuracao: ele
+vem junto com o login, e as variaveis RTC_SUPABASE_UID_* passam a valer so para
+os usuarios de fabrica, no modo local.
 
 Os usuarios criados no painel e a contagem de consultas vao para o destino
 escolhido em `armazenamento` (banco PostgreSQL quando ha DATABASE_URL, arquivos
@@ -37,6 +40,7 @@ from datetime import datetime
 from werkzeug.security import check_password_hash, generate_password_hash
 
 from . import armazenamento
+from . import supabase_auth
 
 LIMITE_TESTE = 10
 MULTIPLO_CONSULTAS = 50  # cotas criadas pelo administrador vao de 50 em 50
@@ -158,6 +162,9 @@ def _carrega_usuarios() -> None:
             "env": "",
             "supabase_user_id": registro.get("supabase_user_id", ""),
             "env_uid": "",
+            # sem isto a origem se perderia no reinicio, e com ela a guarda que
+            # impede uma conta do Supabase de ser conferida pela senha local
+            "origem": registro.get("origem", ""),
             "criado_em": registro.get("criado_em", ""),
             "alterado_em": registro.get("alterado_em", ""),
         }
@@ -348,11 +355,92 @@ def remover_usuario(login: str) -> None:
     zerar(nome)
 
 
+def _administradores_do_supabase() -> set[str]:
+    """E-mails que entram como administrador, de RTC_ADMIN_SUPABASE."""
+    bruto = os.environ.get("RTC_ADMIN_SUPABASE", "")
+    return {parte.strip().casefold() for parte in bruto.split(",") if parte.strip()}
+
+
+def registrar_do_supabase(email: str, identificador: str) -> dict | None:
+    """Acha ou cria o registro local da conta que acabou de entrar.
+
+    Nao passa por criar_usuario de proposito: aquela exige senha e limita o
+    login a 40 caracteres, e aqui nao ha senha para guardar - ela mora no
+    Supabase.
+    """
+    email = (email or "").strip()
+    if not email:
+        return None
+    existente = _busca_login(email)
+    administrador = email.casefold() in _administradores_do_supabase()
+
+    with _TRAVA:
+        if existente:
+            usuario = USUARIOS[existente]
+            mudou = False
+            if usuario.get("supabase_user_id") != identificador:
+                usuario["supabase_user_id"] = identificador
+                mudou = True
+            # A lista manda nos dois sentidos. So promover deixaria quem
+            # saiu dela administrador para sempre, porque o papel fica
+            # gravado no cadastro.
+            if administrador and usuario.get("papel") != "administrador":
+                usuario["papel"] = "administrador"
+                usuario["rotinas"] = None
+                mudou = True
+            elif not administrador and usuario.get("papel") == "administrador":
+                usuario["papel"] = "plataforma"
+                usuario["rotinas"] = []  # volta ao estado de primeiro acesso
+                mudou = True
+            if usuario.get("origem") != "supabase":
+                usuario["origem"] = "supabase"
+                mudou = True
+            if mudou:
+                _grava_usuarios()
+            nome = existente
+        else:
+            nome = email
+            USUARIOS[email] = {
+                "nome": email.split("@")[0],
+                "papel": "administrador" if administrador else "plataforma",
+                "limite": None,
+                # Sem rotina liberada de proposito: ter conta na plataforma nao
+                # entrega a ferramenta inteira. O administrador abre o que for o
+                # caso em /usuarios.
+                "rotinas": None if administrador else [],
+                "hash": "",
+                "env": "",
+                "supabase_user_id": identificador,
+                "env_uid": "",
+                "origem": "supabase",
+                "criado_em": datetime.now().strftime("%d/%m/%Y %H:%M"),
+            }
+            _grava_usuarios()
+    return obter(nome)
+
+
 def autenticar(login: str, senha: str) -> dict | None:
+    """Confere a credencial. None quando nao confere.
+
+    Com o Supabase Auth configurado ele e a unica autoridade: nao ha queda para
+    o hash local, senao bastaria derrubar a rede para rebaixar a autenticacao.
+    Servico fora do ar levanta supabase_auth.ServicoIndisponivel, que a rota de
+    login traduz numa mensagem diferente de "senha invalida".
+    """
+    if supabase_auth.configurado():
+        conta = supabase_auth.entrar(login, senha)
+        if not conta:
+            return None
+        return registrar_do_supabase(conta["email"], conta["uuid"])
+
     nome = _busca_login(login)
     if not nome:
         return None
     usuario = USUARIOS[nome]
+    if usuario.get("origem") == "supabase":
+        # conta do Supabase nunca confere pela senha local, mesmo que alguem
+        # grave um hash nela: a senha dela mora la
+        return None
 
     senha_ambiente = os.environ.get(usuario["env"], "")
     if senha_ambiente:
@@ -500,6 +588,7 @@ def painel() -> list[dict]:
                 "restante": None if usuario["limite"] is None
                             else max(0, usuario["limite"] - usadas),
                 "embutido": login in EMBUTIDOS,
+                "origem": usuario.get("origem", ""),
                 "supabase_user_id": identidade(login),
                 "criado_em": usuario.get("criado_em", ""),
                 "alterado_em": usuario.get("alterado_em", ""),
