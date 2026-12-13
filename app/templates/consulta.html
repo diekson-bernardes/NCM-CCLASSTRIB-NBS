@@ -12,6 +12,7 @@
       <option value="ncm" {% if tipo=='ncm' %}selected{% endif %}>NCM (bens)</option>
       <option value="cclasstrib" {% if tipo=='cclasstrib' %}selected{% endif %}>cClassTrib (IBS/CBS)</option>
       <option value="indop" {% if tipo=='indop' %}selected{% endif %}>indOP</option>
+      <option value="ctribnac" {% if tipo=='ctribnac' %}selected{% endif %}>cTribNac e código municipal</option>
     </select>
     <input type="search" name="q" value="{{ termo }}" placeholder="código ou texto">
     <button type="submit">Buscar</button>

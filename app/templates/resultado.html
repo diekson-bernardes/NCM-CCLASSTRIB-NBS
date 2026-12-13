@@ -64,6 +64,55 @@
       </h3>
       <small class="origem">{{ item.origem }}{% if item.fontes %} — {{ item.fontes|join('; ') }}{% endif %}</small>
 
+      {% if item.codigos %}
+      {% set muitos = item.codigos|length > 5 %}
+      <details class="codigos"{% if not muitos %} open{% endif %}>
+        <summary>
+          Códigos da nota — {{ item.codigos|length }} código(s) nacional(is)
+          {%- if municipio %}, municipais de {{ municipio.nome }}/{{ municipio.uf }}{% endif %}
+        </summary>
+        <div class="rolagem">
+          <table>
+            <thead>
+              <tr>
+                <th>cTribNac</th><th>Descrição do desdobro nacional</th>
+                <th>Código municipal</th><th>Alíquota ISS</th>
+              </tr>
+            </thead>
+            <tbody>
+            {% for c in item.codigos %}
+              <tr>
+                <td><code>{{ c.ctribnac }}</code></td>
+                <td><small>{{ c.descricao }}</small></td>
+                <td>
+                  {% if c.municipais %}
+                    {% for m in c.municipais %}<code>{{ m.codigo }}</code>{% if not loop.last %} {% endif %}{% endfor %}
+                  {% else %}
+                    <small class="ausente">
+                      {% if municipio %}não administrado por {{ municipio.nome }}{% else %}—{% endif %}
+                    </small>
+                  {% endif %}
+                </td>
+                <td>
+                  {% for a in c.municipais|map(attribute='aliquota')|unique %}{{ a }}%{% if not loop.last %} · {% endif %}{% endfor %}
+                </td>
+              </tr>
+            {% endfor %}
+            </tbody>
+          </table>
+        </div>
+        <small class="origem">
+          cTribNac: Anexo B da NFS-e nacional.
+          {%- if municipio %}
+            Código municipal e alíquota: {{ municipio.nome }}/{{ municipio.uf }},
+            tabela de {{ municipio.emissao }}. Confira a vigência antes de emitir.
+          {%- else %}
+            Nenhuma tabela municipal carregada — só o código nacional.
+          {%- endif %}
+        </small>
+      </details>
+      {% endif %}
+
       {% if item.variantes %}
       <table>
         <thead>

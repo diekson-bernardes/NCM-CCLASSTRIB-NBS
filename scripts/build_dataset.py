@@ -11,10 +11,14 @@ Entradas (KB/):
     nbs/NBS_2.0_tabela.csv
     cnae/ibge_cnae_subclasses.json
     cnae-lc116/Santarem_*.md        Relacao CNAE x Subitem de Santarem-PA (KB Markdown)
+    nfse-rtc/anexo_b-*.xlsx         Lista de Servico Nacional (cTribNac) do Anexo B
+    cnae-lc116/servicos_*.xlsx      Tabela de servicos de uma prefeitura (cTribNac x
+                                    codigo municipal x aliquota)
 
 Saidas (data/):
     lc116.json, nbs.json, indop.json, cclasstrib.json, cst.json,
-    anexo_viii.json, cnae.json, cnae_lc116.json, manifesto.json
+    anexo_viii.json, cnae.json, cnae_lc116.json, ctribnac.json,
+    municipios_servicos.json, manifesto.json
 """
 
 from __future__ import annotations
@@ -628,6 +632,124 @@ def build_cnae_lc116(itens_validos: set[str]) -> list[dict]:
 # ---------------------------------------------------------------------- main
 
 
+# ------------------------------------- cTribNac e tabelas municipais de servico
+
+
+# Nome e UF por codigo IBGE. Municipio novo entra aqui junto com a planilha dele:
+# e so o que o build nao consegue deduzir do arquivo.
+MUNICIPIOS = {
+    "1506807": ("Santarém", "PA"),
+}
+
+# servicos_stm-producao-1506807-2026-12-04.xlsx -> ("1506807", "2026-12-04")
+RE_PLANILHA_MUNICIPAL = re.compile(r"-(\d{7})-(\d{4}-\d{2}-\d{2})\.xlsx$", re.I)
+
+
+def build_ctribnac(itens_validos: set[str]) -> list[dict]:
+    """Codigos de tributacao nacional (cTribNac) da aba LISTA.SERV.NAC. do Anexo B.
+
+    So as linhas de desdobro tem codigo; as de item e subitem sao agrupadores. O
+    codigo e montado a partir das colunas ITEM/SUBITEM/DESDOBRO, e nao lido da
+    coluna do codigo, porque la o zero a esquerda ja se perdeu: a celula vem como
+    numero e 010101 chega como 10101.
+    """
+    arq = _unico("nfse-rtc/anexo_b-*.xlsx")
+    wb = openpyxl.load_workbook(arq, read_only=True, data_only=True)
+    aba = next((w for w in wb.worksheets if "serv" in w.title.lower()), None)
+    if aba is None:
+        raise SystemExit(f"Aba da lista de servico nacional nao encontrada em {arq.name}")
+
+    registros, vistos = [], set()
+    for linha in aba.iter_rows(min_row=2, values_only=True):
+        c = (list(linha) + [""] * 5)[:5]
+        item, subitem, desdobro, descricao = _txt(c[1]), _txt(c[2]), _txt(c[3]), _txt(c[4])
+        if not (item.isdigit() and subitem.isdigit() and desdobro.isdigit()):
+            continue
+        if int(desdobro) == 0:  # agrupador, nao tem cTribNac
+            continue
+        codigo = f"{int(item):02d}{int(subitem):02d}{int(desdobro):02d}"
+        item_lc116 = f"{int(item):02d}.{int(subitem):02d}"
+        if len(codigo) != 6:
+            raise SystemExit(f"cTribNac fora do formato de 6 digitos: {codigo}")
+        if codigo in vistos:
+            continue
+        vistos.add(codigo)
+        registros.append(
+            {
+                "ctribnac": codigo,
+                "item": item_lc116,
+                "descricao": descricao,
+                # 990101 ("servicos sem a incidencia de ISSQN e ICMS") e nacional
+                # mas nao tem item na LC 116 - por definicao. Marcar em vez de
+                # recusar: e a correlacao por CNAE que nunca deve alcanca-lo.
+                "na_lc116": item_lc116 in itens_validos,
+            }
+        )
+    if not registros:
+        raise SystemExit(f"Nenhum cTribNac lido de {arq.name}")
+    fora = [r["ctribnac"] for r in registros if not r["na_lc116"]]
+    if fora:
+        print(f"    {len(fora)} cTribNac sem item na LC 116: {', '.join(sorted(fora))}")
+    return registros
+
+
+def build_municipios_servicos(ctribnac_validos: set[str]) -> dict:
+    """Tabelas de servico das prefeituras: cTribNac -> codigo municipal e aliquota.
+
+    A relacao e muitos-para-muitos nos dois sentidos: um codigo nacional pode ter
+    varios municipais e vice-versa, entao nada aqui e indexado como se fosse unico.
+    """
+    municipios: dict[str, dict] = {}
+    for arq in sorted(KB.glob("cnae-lc116/servicos_*.xlsx")):
+        achado = RE_PLANILHA_MUNICIPAL.search(arq.name)
+        if not achado:
+            raise SystemExit(
+                f"{arq.name}: o nome precisa terminar em -<ibge 7 digitos>-<AAAA-MM-DD>.xlsx"
+            )
+        ibge, emissao = achado.group(1), achado.group(2)
+        if ibge not in MUNICIPIOS:
+            raise SystemExit(f"Municipio {ibge} desconhecido: acrescente-o em MUNICIPIOS")
+        nome, uf = MUNICIPIOS[ibge]
+
+        wb = openpyxl.load_workbook(arq, read_only=True, data_only=True)
+        servicos, orfaos = [], []
+        for linha in wb.active.iter_rows(min_row=2, values_only=True):
+            c = (list(linha) + [""] * 6)[:6]
+            nacional, municipal, descricao = _txt(c[0]), _txt(c[1]), _txt(c[2])
+            situacao, aliquota = _txt(c[3]), _txt(c[4])
+            if not nacional or not municipal:
+                continue
+            nacional = nacional.zfill(6)
+            if nacional not in ctribnac_validos:
+                orfaos.append(nacional)
+                continue
+            servicos.append(
+                {
+                    "ctribnac": nacional,
+                    "codigo_municipal": municipal,
+                    "descricao": descricao,
+                    "aliquota": aliquota,
+                    "situacao": situacao,
+                }
+            )
+        if orfaos:
+            # Divergencia entre a tabela do municipio e a nacional: nao e para
+            # adivinhar qual esta certa, e sim para alguem olhar.
+            raise SystemExit(
+                f"{arq.name}: {len(orfaos)} codigo(s) nacional(is) fora do Anexo B, "
+                f"por exemplo {sorted(set(orfaos))[:5]}"
+            )
+        municipios[ibge] = {
+            "ibge": ibge,
+            "nome": nome,
+            "uf": uf,
+            "emissao": emissao,
+            "arquivo": str(arq.relative_to(RAIZ)).replace("\\", "/"),
+            "servicos": servicos,
+        }
+    return municipios
+
+
 def gravar(nome: str, dados) -> None:
     DATA.mkdir(parents=True, exist_ok=True)
     caminho = DATA / nome
@@ -660,6 +782,13 @@ def main() -> int:
 
     print("Lendo tabelas municipais CNAE x LC 116 ...")
     gravar("cnae_lc116.json", build_cnae_lc116({i["item"] for i in lc116}))
+
+    ctribnac = build_ctribnac({i["item"] for i in lc116})
+    gravar("ctribnac.json", ctribnac)
+    municipios = build_municipios_servicos({c["ctribnac"] for c in ctribnac})
+    gravar("municipios_servicos.json", municipios)
+    for ibge, dados in municipios.items():
+        print(f"    {dados['nome']}/{dados['uf']} ({ibge}): {len(dados['servicos'])} servicos")
 
     catalogo = {}
     catalogo_arq = KB / "fontes.json"

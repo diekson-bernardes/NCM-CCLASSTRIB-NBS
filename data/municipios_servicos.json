@@ -1,0 +1,3084 @@
+{
+ "1506807": {
+  "ibge": "1506807",
+  "nome": "Santarém",
+  "uf": "PA",
+  "emissao": "2026-12-04",
+  "arquivo": "KB/cnae-lc116/servicos_stm-producao-1506807-2026-12-04.xlsx",
+  "servicos": [
+   {
+    "ctribnac": "010101",
+    "codigo_municipal": "001",
+    "descricao": "ANÁLISE E DESENVOLVIMENTO DE SISTEMAS OU SOFTWARE.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "010201",
+    "codigo_municipal": "002",
+    "descricao": "PROGRAMAÇÃO.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "010301",
+    "codigo_municipal": "003",
+    "descricao": "PROCESSAMENTO, ARMAZENAMENTO OU HOSPEDAGEM DE DADOS, TEXTOS, IMAGENS, VÍDEOS, PÁGINAS ELETRÔNICAS, APLICATIVOS E SISTEMAS DE INFORMAÇÃO .",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "010302",
+    "codigo_municipal": "003",
+    "descricao": "PROCESSAMENTO, ARMAZENAMENTO OU HOSPEDAGEM DE DADOS, TEXTOS, IMAGENS, VÍDEOS, PÁGINAS ELETRÔNICAS, APLICATIVOS E SISTEMAS DE INFORMAÇÃO .",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "010302",
+    "codigo_municipal": "010",
+    "descricao": "PROVEDOR DE INTERNET.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "010302",
+    "codigo_municipal": "011",
+    "descricao": "HOSPEDAGEM DE SITE.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "010302",
+    "codigo_municipal": "012",
+    "descricao": "EDITORAÇÃO ELETRÔNICA.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "010401",
+    "codigo_municipal": "004",
+    "descricao": "ELABORAÇÃO DE PROGRAMAS DE COMPUTADORES, INCLUSIVE DE JOGOS ELETRÔNICOS, INDEPENDENTEMENTE DA ARQUITETURA CONSTRUTIVA DA MÁQUINA EM QUE O PROGRAMA SERÁ EXECUTADO, INCLUINDO TABLETS E SMARTPHONES.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "010501",
+    "codigo_municipal": "005",
+    "descricao": "LICENCIAMENTO OU CESSÃO DE DIREITO DE USO DE PROGRAMAS DE COMPUTAÇÃO.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "010601",
+    "codigo_municipal": "006",
+    "descricao": "ASSESSORIA E CONSULTORIA EM INFORMÁTICA.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "010701",
+    "codigo_municipal": "007",
+    "descricao": "SUPORTE TÉCNICO EM INFORMÁTICA, INCLUSIVE INSTALAÇÃO, CONFIGURAÇÃO E MANUTENÇÃO DE PROGRAMAS DE COMPUTAÇÃO E BANCOS DE DADOS.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "010801",
+    "codigo_municipal": "008",
+    "descricao": "PLANEJAMENTO, CONFECÇÃO, MANUTENÇÃO E ATUALIZAÇÃO DE PÁGINAS ELETRÔNICAS.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "010901",
+    "codigo_municipal": "009",
+    "descricao": "DISPONIBILIZAÇÃO, SEM CESSÃO DEFINITIVA, DE CONTEÚDOS DE ÁUDIO, VÍDEO, IMAGEM E TEXTO POR MEIO DA INTERNET.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "010902",
+    "codigo_municipal": "009",
+    "descricao": "DISPONIBILIZAÇÃO, SEM CESSÃO DEFINITIVA, DE CONTEÚDOS DE ÁUDIO, VÍDEO, IMAGEM E TEXTO POR MEIO DA INTERNET.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "020101",
+    "codigo_municipal": "013",
+    "descricao": "SERVIÇOS DE PESQUISAS E DESENVOLVIMENTO DE QUALQUER NATUREZA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030201",
+    "codigo_municipal": "018",
+    "descricao": "CESSÃO DE DIREITO DE USO DE MARCAS E DE SINAIS DE PROPAGANDA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030301",
+    "codigo_municipal": "019",
+    "descricao": "EXPLORAÇÃO DE SALÕES DE FESTAS, CENTRO DE CONVENÇÕES, ESCRITÓRIOS VIRTUAIS, STANDS, QUADRAS ESPORTIVAS, ESTÁDIOS, GINÁSIOS, AUDITÓRIOS, CASAS DE ESPETÁCULOS, PARQUES DE DIVERSÕES E CANCHAS, PARA REALIZAÇÃO DE EVENTOS OU NEGÓCIOS DE QUALQUER NATUREZA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030302",
+    "codigo_municipal": "019",
+    "descricao": "EXPLORAÇÃO DE SALÕES DE FESTAS, CENTRO DE CONVENÇÕES, ESCRITÓRIOS VIRTUAIS, STANDS, QUADRAS ESPORTIVAS, ESTÁDIOS, GINÁSIOS, AUDITÓRIOS, CASAS DE ESPETÁCULOS, PARQUES DE DIVERSÕES E CANCHAS, PARA REALIZAÇÃO DE EVENTOS OU NEGÓCIOS DE QUALQUER NATUREZA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030303",
+    "codigo_municipal": "019",
+    "descricao": "EXPLORAÇÃO DE SALÕES DE FESTAS, CENTRO DE CONVENÇÕES, ESCRITÓRIOS VIRTUAIS, STANDS, QUADRAS ESPORTIVAS, ESTÁDIOS, GINÁSIOS, AUDITÓRIOS, CASAS DE ESPETÁCULOS, PARQUES DE DIVERSÕES E CANCHAS, PARA REALIZAÇÃO DE EVENTOS OU NEGÓCIOS DE QUALQUER NATUREZA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030304",
+    "codigo_municipal": "019",
+    "descricao": "EXPLORAÇÃO DE SALÕES DE FESTAS, CENTRO DE CONVENÇÕES, ESCRITÓRIOS VIRTUAIS, STANDS, QUADRAS ESPORTIVAS, ESTÁDIOS, GINÁSIOS, AUDITÓRIOS, CASAS DE ESPETÁCULOS, PARQUES DE DIVERSÕES E CANCHAS, PARA REALIZAÇÃO DE EVENTOS OU NEGÓCIOS DE QUALQUER NATUREZA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030305",
+    "codigo_municipal": "019",
+    "descricao": "EXPLORAÇÃO DE SALÕES DE FESTAS, CENTRO DE CONVENÇÕES, ESCRITÓRIOS VIRTUAIS, STANDS, QUADRAS ESPORTIVAS, ESTÁDIOS, GINÁSIOS, AUDITÓRIOS, CASAS DE ESPETÁCULOS, PARQUES DE DIVERSÕES E CANCHAS, PARA REALIZAÇÃO DE EVENTOS OU NEGÓCIOS DE QUALQUER NATUREZA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030401",
+    "codigo_municipal": "020",
+    "descricao": "LOCAÇÃO, SUBLOCAÇÃO, ARRENDAMENTO, DIREITO DE PASSAGEM OU PERMISSÃO DE USO, COMPARTILHADO OU NÃO, DE FERROVIA, RODOVIA, POSTES, CABOS, DUTOS E CONDUTOS DE QUALQUER NATUREZA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030402",
+    "codigo_municipal": "020",
+    "descricao": "LOCAÇÃO, SUBLOCAÇÃO, ARRENDAMENTO, DIREITO DE PASSAGEM OU PERMISSÃO DE USO, COMPARTILHADO OU NÃO, DE FERROVIA, RODOVIA, POSTES, CABOS, DUTOS E CONDUTOS DE QUALQUER NATUREZA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030403",
+    "codigo_municipal": "020",
+    "descricao": "LOCAÇÃO, SUBLOCAÇÃO, ARRENDAMENTO, DIREITO DE PASSAGEM OU PERMISSÃO DE USO, COMPARTILHADO OU NÃO, DE FERROVIA, RODOVIA, POSTES, CABOS, DUTOS E CONDUTOS DE QUALQUER NATUREZA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030501",
+    "codigo_municipal": "014",
+    "descricao": "LOCAÇÃO DE GUINDASTES, COM OPERADOR.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030501",
+    "codigo_municipal": "015",
+    "descricao": "LOCAÇÃO DE ROÇADEIRAS, COM OPERADOR.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030501",
+    "codigo_municipal": "016",
+    "descricao": "LOCAÇÃO DE MÁQUINAS AGRÍCOLAS, COM OPERADOR.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030501",
+    "codigo_municipal": "017",
+    "descricao": "LOCAÇÃO DE OUTROS EQUIPAMENTOS NÃO ESPECIFICADOS NESTE SUBITEM, COM OPERADOR.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030501",
+    "codigo_municipal": "021",
+    "descricao": "CESSÃO DE ANDAIMES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030501",
+    "codigo_municipal": "022",
+    "descricao": "CESSÃO DE PALCOS, COBERTURAS E CAMARINS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "030501",
+    "codigo_municipal": "023",
+    "descricao": "CESSÃO DE OUTRAS ESTRUTURAS DE USO TEMPORÁRIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040101",
+    "codigo_municipal": "024",
+    "descricao": "MEDICINA E BIOMEDICINA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040102",
+    "codigo_municipal": "024",
+    "descricao": "MEDICINA E BIOMEDICINA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040201",
+    "codigo_municipal": "025",
+    "descricao": "ANÁLISES CLÍNICAS, PATOLOGIA, ELETRICIDADE MÉDICA, ULTRA-SONOGRAFIA E RADIOLOGIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040202",
+    "codigo_municipal": "025",
+    "descricao": "ANÁLISES CLÍNICAS, PATOLOGIA, ELETRICIDADE MÉDICA, ULTRA-SONOGRAFIA E RADIOLOGIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040203",
+    "codigo_municipal": "025",
+    "descricao": "ANÁLISES CLÍNICAS, PATOLOGIA, ELETRICIDADE MÉDICA, ULTRA-SONOGRAFIA E RADIOLOGIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040204",
+    "codigo_municipal": "026",
+    "descricao": "RADIOTERAPIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040204",
+    "codigo_municipal": "027",
+    "descricao": "QUIMIOTERAPIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040205",
+    "codigo_municipal": "028",
+    "descricao": "RESSONÂNCIA MAGNÉTICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040205",
+    "codigo_municipal": "029",
+    "descricao": "TOMOGRAFIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040301",
+    "codigo_municipal": "030",
+    "descricao": "HOSPITAIS, SANATÓRIOS, MANICÔMIOS E CASAS DE SAÚDE.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040302",
+    "codigo_municipal": "031",
+    "descricao": "CLÍNICAS E LABORATÓRIOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040303",
+    "codigo_municipal": "031",
+    "descricao": "CLÍNICAS E LABORATÓRIOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040303",
+    "codigo_municipal": "032",
+    "descricao": "PRONTOS-SOCORROS E AMBULATÓRIOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040401",
+    "codigo_municipal": "033",
+    "descricao": "INSTRUMENTAÇÃO CIRÚRGICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040501",
+    "codigo_municipal": "034",
+    "descricao": "ACUPUNTURA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040601",
+    "codigo_municipal": "035",
+    "descricao": "ENFERMAGEM, INCLUSIVE SERVIÇOS AUXILIARES.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040701",
+    "codigo_municipal": "036",
+    "descricao": "SERVIÇOS FARMACÊUTICOS E MANIPULAÇÃO DE FÓRMULAS SOB ENCOMENDA.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040801",
+    "codigo_municipal": "037",
+    "descricao": "TERAPIA OCUPACIONAL.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040802",
+    "codigo_municipal": "038",
+    "descricao": "FISIOTERAPIA.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040803",
+    "codigo_municipal": "039",
+    "descricao": "FONOAUDIOLOGIA.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "040901",
+    "codigo_municipal": "040",
+    "descricao": "TERAPIAS DE QUALQUER ESPÉCIE DESTINADAS AO TRATAMENTO FÍSICO, ORGÂNICO E MENTAL.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041001",
+    "codigo_municipal": "041",
+    "descricao": "NUTRIÇÃO.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041101",
+    "codigo_municipal": "042",
+    "descricao": "OBSTETRÍCIA.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041201",
+    "codigo_municipal": "043",
+    "descricao": "ODONTOLOGIA.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041301",
+    "codigo_municipal": "044",
+    "descricao": "ORTÓPTICA.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041401",
+    "codigo_municipal": "045",
+    "descricao": "PRÓTESES SOB ENCOMENDA.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041501",
+    "codigo_municipal": "046",
+    "descricao": "PSICANÁLISE.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041601",
+    "codigo_municipal": "047",
+    "descricao": "PSICOLOGIA.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041701",
+    "codigo_municipal": "048",
+    "descricao": "CASAS DE REPOUSO E DE RECUPERAÇÃO E CENTROS DE APOIO ASSISTENCIAL.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041702",
+    "codigo_municipal": "048",
+    "descricao": "CASAS DE REPOUSO E DE RECUPERAÇÃO E CENTROS DE APOIO ASSISTENCIAL.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041703",
+    "codigo_municipal": "049",
+    "descricao": "CRECHES.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041704",
+    "codigo_municipal": "050",
+    "descricao": "ASILOS.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041801",
+    "codigo_municipal": "051",
+    "descricao": "INSEMINAÇÃO ARTIFICIAL E FERTILIZAÇÃO IN VITRO.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041901",
+    "codigo_municipal": "052",
+    "descricao": "BANCOS DE LEITE.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "041901",
+    "codigo_municipal": "053",
+    "descricao": "BANCOS DE SANGUE, PELE, OLHOS, ÓVULOS E SÊMEN.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "042001",
+    "codigo_municipal": "054",
+    "descricao": "COLETA DE SANGUE, LEITE, TECIDOS, SÊMEN, ÓRGÃOS E MATERIAIS BIOLÓGICOS DE QUALQUER ESPÉCIE.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "042101",
+    "codigo_municipal": "055",
+    "descricao": "UNIDADE DE ATENDIMENTO, ASSISTÊNCIA OU TRATAMENTO MÓVEL.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "042201",
+    "codigo_municipal": "056",
+    "descricao": "PLANOS DE MEDICINA DE GRUPO OU INDIVIDUAL E CONVÊNIOS PARA PRESTAÇÃO DE ASSISTÊNCIA MÉDICA, HOSPITALAR E ODONTOLÓGICA.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "042301",
+    "codigo_municipal": "057",
+    "descricao": "OUTROS PLANOS DE SAÚDE QUE SE CUMPRAM ATRAVÉS DE SERVIÇOS DE TERCEIROS CONTRATADOS, CREDENCIADOS, COOPERADOS OU APENAS PAGOS PELO OPERADOR DO PLANO MEDIANTE INDICAÇÃO DO BENEFICIÁRIO.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "050101",
+    "codigo_municipal": "058",
+    "descricao": "MEDICINA VETERINÁRIA E ZOOTECNIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "050102",
+    "codigo_municipal": "058",
+    "descricao": "MEDICINA VETERINÁRIA E ZOOTECNIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "050201",
+    "codigo_municipal": "059",
+    "descricao": "HOSPITAIS, CLÍNICAS, AMBULATÓRIOS, PRONTOS-SOCORROS E CONGÊNERES, NA ÁREA VETERINÁRIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "050202",
+    "codigo_municipal": "059",
+    "descricao": "HOSPITAIS, CLÍNICAS, AMBULATÓRIOS, PRONTOS-SOCORROS E CONGÊNERES, NA ÁREA VETERINÁRIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "050301",
+    "codigo_municipal": "060",
+    "descricao": "LABORATÓRIOS DE ANÁLISE NA ÁREA VETERINÁRIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "050401",
+    "codigo_municipal": "061",
+    "descricao": "INSEMINAÇÃO ARTIFICIAL E FERTILIZAÇÃO IN VITRONA ÁREA VETERINÁRIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "050501",
+    "codigo_municipal": "062",
+    "descricao": "BANCOS DE SANGUE E DE ÓRGÃOS NA ÁREA VETERINÁRIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "050601",
+    "codigo_municipal": "063",
+    "descricao": "COLETA DE SANGUE, LEITE, TECIDOS, SÊMEN, ÓRGÃOS E MATERIASIS BIOLÓGICOS DE QUALQUER ESPÉCIE NA ÁREA VETERINÁRIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "050701",
+    "codigo_municipal": "064",
+    "descricao": "UNIDADE DE ATENDIMENTO, ASSISTÊNCIA OU TRATAMENTO MÓVEL VETERINÁRIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "050801",
+    "codigo_municipal": "065",
+    "descricao": "GUARDA E ALOJAMENTO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "050801",
+    "codigo_municipal": "066",
+    "descricao": "TRATAMENTO VETERINÁRIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "050801",
+    "codigo_municipal": "067",
+    "descricao": "AMESTRAMENTO DE ANIMAIS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "050901",
+    "codigo_municipal": "068",
+    "descricao": "PLANOS DE ATENDIMENTO E ASSISTÊNCIA MÉDICO-VETERINÁRIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "060101",
+    "codigo_municipal": "069",
+    "descricao": "BARBEARIA, CABELEIREIROS, MANICUROS E PEDICUROS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "060201",
+    "codigo_municipal": "070",
+    "descricao": "ESTETICISTAS, TRATAMENTO DE PELE E DEPILAÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "060301",
+    "codigo_municipal": "071",
+    "descricao": "BANHOS, DUCHAS, SAUNA E MASSAGENS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "060401",
+    "codigo_municipal": "072",
+    "descricao": "GINÁSTICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "060401",
+    "codigo_municipal": "073",
+    "descricao": "NATAÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "060401",
+    "codigo_municipal": "074",
+    "descricao": "ARTES MARCIAIS, KARATÊ, JUDÔ E JUIJITSU.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "060401",
+    "codigo_municipal": "075",
+    "descricao": "ACADEMIA E PERSONAL TRAINER.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "060401",
+    "codigo_municipal": "076",
+    "descricao": "FUTEBOL, TÊNIS, BASQUETE E VÔLEI.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "060401",
+    "codigo_municipal": "077",
+    "descricao": "DANÇA E ZUMBA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "060401",
+    "codigo_municipal": "078",
+    "descricao": "OUTROS ESPORTES E DEMAIS ATIVIDADES FÍSICAS NÃO ESPECIFICADAS ANTERIORMENTE.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "060501",
+    "codigo_municipal": "079",
+    "descricao": "CENTROS DE EMAGRECIMENTO E SPA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "060601",
+    "codigo_municipal": "080",
+    "descricao": "APLICAÇÃO DE TATUAGENS E PIERCINGS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070101",
+    "codigo_municipal": "081",
+    "descricao": "ENGENHARIA CIVIL",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070101",
+    "codigo_municipal": "082",
+    "descricao": "ENGENHARIA ELÉTRICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070101",
+    "codigo_municipal": "083",
+    "descricao": "ENGENHARIA MECÂNICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070101",
+    "codigo_municipal": "084",
+    "descricao": "ENGENHARIA HIDRÁULICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070101",
+    "codigo_municipal": "085",
+    "descricao": "OUTROS SERVIÇOS DE ENGENHARIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070102",
+    "codigo_municipal": "086",
+    "descricao": "AGRONOMIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070103",
+    "codigo_municipal": "085",
+    "descricao": "OUTROS SERVIÇOS DE ENGENHARIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070104",
+    "codigo_municipal": "087",
+    "descricao": "ARQUITETURA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070104",
+    "codigo_municipal": "089",
+    "descricao": "URBANISMO E PAISAGISMO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070105",
+    "codigo_municipal": "088",
+    "descricao": "GEOLOGIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070106",
+    "codigo_municipal": "089",
+    "descricao": "URBANISMO E PAISAGISMO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070201",
+    "codigo_municipal": "090",
+    "descricao": "EXECUÇÃO, POR ADMINISTRAÇÃO, DE OBRAS DE CONSTRUÇÃO CIVIL, HIDRÁULICA, ELÉTRICA E DE OUTRAS OBRAS SEMELHANTES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070201",
+    "codigo_municipal": "093",
+    "descricao": "SONDAGEM E ESCAVAÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070201",
+    "codigo_municipal": "094",
+    "descricao": "PERFURAÇÃO DE POÇOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070201",
+    "codigo_municipal": "095",
+    "descricao": "DRENAGEM E IRRIGAÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070201",
+    "codigo_municipal": "096",
+    "descricao": "TERRAPLANAGEM E PAVIMENTAÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070201",
+    "codigo_municipal": "097",
+    "descricao": "CONCRETAGEM.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070201",
+    "codigo_municipal": "098",
+    "descricao": "INSTALAÇÃO E MONTAGEM DE PRODUTOS, PEÇAS OU EQUIPAMENTOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070201",
+    "codigo_municipal": "099",
+    "descricao": "OUTROS SERVIÇOS RELACIONADOS À CONSTRUÇÃO CIVIL NÃO ESPECIFICADAS ANTERIORMENTE.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070202",
+    "codigo_municipal": "091",
+    "descricao": "EXECUÇÃO, POR EMPREITADA, DE OBRAS DE CONSTRUÇÃO CIVIL, HIDRÁULICA, ELÉTRICA E DE OUTRAS OBRAS SEMELHANTES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070202",
+    "codigo_municipal": "092",
+    "descricao": "EXECUÇÃO, POR SUBEMPREITADA, DE OBRAS DE CONSTRUÇÃO CIVIL, HIDRÁULICA, ELÉTRICA E DE OUTRAS OBRAS SEMELHANTES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070202",
+    "codigo_municipal": "093",
+    "descricao": "SONDAGEM E ESCAVAÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070202",
+    "codigo_municipal": "094",
+    "descricao": "PERFURAÇÃO DE POÇOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070202",
+    "codigo_municipal": "095",
+    "descricao": "DRENAGEM E IRRIGAÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070202",
+    "codigo_municipal": "096",
+    "descricao": "TERRAPLANAGEM E PAVIMENTAÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070202",
+    "codigo_municipal": "097",
+    "descricao": "CONCRETAGEM.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070202",
+    "codigo_municipal": "098",
+    "descricao": "INSTALAÇÃO E MONTAGEM DE PRODUTOS, PEÇAS OU EQUIPAMENTOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070202",
+    "codigo_municipal": "099",
+    "descricao": "OUTROS SERVIÇOS RELACIONADOS À CONSTRUÇÃO CIVIL NÃO ESPECIFICADAS ANTERIORMENTE.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070301",
+    "codigo_municipal": "100",
+    "descricao": "ELABORAÇÃO DE PLANOS DIRETORES, ESTUDOS DE VIABILIDADE, ESTUDOS ORGANIZACIONAIS E OUTROS, RELACIONADOS COM OBRAS E SERVIÇOS DE ENGENHARIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070302",
+    "codigo_municipal": "101",
+    "descricao": "ELABORAÇÃO ANTEPROJETOS, PROJETOS BÁSICOS E PROJETOS EXECUTIVOS PARA TRABALHOS DE ENGENHARIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070401",
+    "codigo_municipal": "102",
+    "descricao": "DEMOLIÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070501",
+    "codigo_municipal": "103",
+    "descricao": "REPARAÇÃO, CONSERVAÇÃO E REFORMA DE EDIFÍCIOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070502",
+    "codigo_municipal": "104",
+    "descricao": "REPARAÇÃO, CONSERVAÇÃO E REFORMA DE ESTRADAS E PONTES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070502",
+    "codigo_municipal": "105",
+    "descricao": "REPARAÇÃO, CONSERVAÇÃO E REFORMA DE PORTOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070502",
+    "codigo_municipal": "106",
+    "descricao": "REPARAÇÃO, CONSERVAÇÃO E REFORMA DE OUTRAS OBRAS DE INFRAESTRUTURA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070601",
+    "codigo_municipal": "107",
+    "descricao": "COLOCAÇÃO E INSTALAÇÃO DE TAPETES, CARPETES, ASSOALHOS E CORTINAS, COM MATERIAL FORNECIDO PELO TOMADOR DO SERVIÇO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070602",
+    "codigo_municipal": "107",
+    "descricao": "COLOCAÇÃO E INSTALAÇÃO DE TAPETES, CARPETES, ASSOALHOS E CORTINAS, COM MATERIAL FORNECIDO PELO TOMADOR DO SERVIÇO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070602",
+    "codigo_municipal": "108",
+    "descricao": "COLOCAÇÃO E INSTALAÇÃO DE REVESTIMENTOS DE PAREDE E PEDRAS ESPECIAIS, COM MATERIAL FORNECIDO PELO TOMADOR DO SERVIÇO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070602",
+    "codigo_municipal": "109",
+    "descricao": "COLOCAÇÃO E INSTALAÇÃO DE VIDROS E DIVISÓRIAS, COM MATERIAL FORNECIDO PELO TOMADOR DO SERVIÇO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070602",
+    "codigo_municipal": "110",
+    "descricao": "COLOCAÇÃO E INSTALAÇÃO PLACAS DE GESSO, COM MATERIAL FORNECIDO PELO TOMADOR DO SERVIÇO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070701",
+    "codigo_municipal": "111",
+    "descricao": "RECUPERAÇÃO, RASPAGEM, POLIMENTO E LUSTRAÇÃO DE PISOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070801",
+    "codigo_municipal": "112",
+    "descricao": "CALAFETAÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070901",
+    "codigo_municipal": "113",
+    "descricao": "VARRIÇÃO, COLETA, REMOÇÃO, INCINERAÇÃO, TRATAMENTO, COMPOSTAGEM, RECICLAGEM, RECUPERAÇÃO, SEPARAÇÃO E DESTINAÇÃO FINAL DE LIXO, REJEITOS E OUTROS RESÍDUOS QUAISQUER.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "070902",
+    "codigo_municipal": "113",
+    "descricao": "VARRIÇÃO, COLETA, REMOÇÃO, INCINERAÇÃO, TRATAMENTO, COMPOSTAGEM, RECICLAGEM, RECUPERAÇÃO, SEPARAÇÃO E DESTINAÇÃO FINAL DE LIXO, REJEITOS E OUTROS RESÍDUOS QUAISQUER.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "071001",
+    "codigo_municipal": "114",
+    "descricao": "LIMPEZA, MANUTENÇÃO E CONSERVAÇÃO DE VIAS E LOGRADOUROS PÚBLICOS, PARQUES E JARDINS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "071002",
+    "codigo_municipal": "115",
+    "descricao": "LIMPEZA, MANUTENÇÃO E CONSERVAÇÃO DE IMÓVEIS, CHAMINÉS E PISCINAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "071101",
+    "codigo_municipal": "116",
+    "descricao": "DECORAÇÃO E JARDINAGEM, INCLUSIVE CORTE E PODA DE ÁRVORES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "071102",
+    "codigo_municipal": "116",
+    "descricao": "DECORAÇÃO E JARDINAGEM, INCLUSIVE CORTE E PODA DE ÁRVORES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "071201",
+    "codigo_municipal": "117",
+    "descricao": "CONTROLE E TRATAMENTO DE EFLUENTES DE QUALQUER NATUREZA E DE AGENTES FÍSICOS, QUÍMICOS E BIOLÓGICOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "071301",
+    "codigo_municipal": "118",
+    "descricao": "DEDETIZAÇÃO, DESINFECÇÃO, DESINSETIZAÇÃO, IMUNIZAÇÃO, HIGIENIZAÇÃO, DESRATIZAÇÃO E PULVERIZAÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "071601",
+    "codigo_municipal": "119",
+    "descricao": "FLORESTAMENTO, REFLORESTAMENTO, SEMEADURA, ADUBAÇÃO, REPARAÇÃO DE SOLO, PLANTIO, SILAGEM, COLHEITA, CORTE E DESCASCAMENTO DE ÁRVORES, SILVICULTURA, EXPLORAÇÃO FLORESTAL E DOS SERVIÇOS CONGÊNERES INDISSOCIÁVEI DA FORMAÇÃO, MANUTENÇÃO E COLHEITA DE FLORESTAS, PARA QUAISQUER FINS E POR QUAISQUER MEIOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "071701",
+    "codigo_municipal": "120",
+    "descricao": "ESCORAMENTO E CONTENÇÃO DE ENCOSTAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "071801",
+    "codigo_municipal": "121",
+    "descricao": "LIMPEZA E DRAGAGEM DE RIOS, PORTOS, CANAIS, BAÍAS, LAGOS, LAGOAS, REPRESAS E AÇUDES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "071901",
+    "codigo_municipal": "122",
+    "descricao": "ACOMPANHAMENTO E FISCALIZAÇÃO DA EXECUÇÃO DE OBRAS DE ENGENHARIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "071901",
+    "codigo_municipal": "123",
+    "descricao": "ACOMPANHAMENTO E FISCALIZAÇÃO DA EXECUÇÃO DE OBRAS DE ARQUITETURA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "071901",
+    "codigo_municipal": "124",
+    "descricao": "ACOMPANHAMENTO E FISCALIZAÇÃO DA EXECUÇÃO DE OBRAS DE URBANISMO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "072001",
+    "codigo_municipal": "125",
+    "descricao": "AEROFOTOGRAMETRIA, INCLUSIVE INTERPRETAÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "072002",
+    "codigo_municipal": "126",
+    "descricao": "SERVIÇOS DE CARTOGRAFIA, MAPEAMENTO, LEVANTAMENTOS TOPOGRÁFICOS, BATIMÉTRICOS, GEOGRÁFICOS E GEODÉSICOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "072002",
+    "codigo_municipal": "127",
+    "descricao": "SERVIÇOS GEOLÓGICOS OU GEOFÍSICOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "072003",
+    "codigo_municipal": "126",
+    "descricao": "SERVIÇOS DE CARTOGRAFIA, MAPEAMENTO, LEVANTAMENTOS TOPOGRÁFICOS, BATIMÉTRICOS, GEOGRÁFICOS E GEODÉSICOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "072101",
+    "codigo_municipal": "128",
+    "descricao": "PESQUISA, PERFURAÇÃO, CIMENTAÇÃO, MERGULHO, PERFILAGEM, CONCRETAÇÃO, TESTEMUNHAGEM, PESCARIA, ESTIMULAÇÃO E OUTROS SERVIÇOS RELACIONADOS COM A EXPLORAÇÃO E EXPLOTAÇÃO DE PETRÓLEO, GÁS NATURAL E DE OUTROS RECURSOS MINERAIS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "072201",
+    "codigo_municipal": "129",
+    "descricao": "NUCLEAÇÃO E BOMBARDEAMENTO DE NUVENS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "080101",
+    "codigo_municipal": "130",
+    "descricao": "ENSINO PRÉ-ESCOLAR.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "080101",
+    "codigo_municipal": "131",
+    "descricao": "ENSINO FUNDAMENTAL.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "080101",
+    "codigo_municipal": "132",
+    "descricao": "ENSINO MÉDIO.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "080102",
+    "codigo_municipal": "133",
+    "descricao": "ENSINO SUPERIOR – GRADUAÇÃO.",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "080102",
+    "codigo_municipal": "134",
+    "descricao": "ENSINO SUPERIOR – ESPECIALIZAÇÃO, MESTRADO, DOUTORADO E PÓS-DOUTORADO",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "080201",
+    "codigo_municipal": "135",
+    "descricao": "INSTRUÇÃO, TREINAMENTO, ORIENTAÇÃO PEDAGÓGICA E EDUCACIONAL E AVALIAÇÃO DE CONHECIMENTOS DE QUALQUER NATUREZA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "080201",
+    "codigo_municipal": "136",
+    "descricao": "ENSINO PROFISSIONALIZANTE DE IDIOMAS.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "080201",
+    "codigo_municipal": "137",
+    "descricao": "ENSINO PROFISSIONALIZANTE DE ARTES.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "080201",
+    "codigo_municipal": "138",
+    "descricao": "ENSINO ENSINO PROFISSIONALIZANTE DE MÚSICAS",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "080201",
+    "codigo_municipal": "139",
+    "descricao": "ENSINO PROFISSIONALIZANTE DE COMPUTAÇÃO",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "080201",
+    "codigo_municipal": "140",
+    "descricao": "ENSINO TÉCNICO DE QUALQUER NATUREZA, NÃO ESPECIFICADO ANTERIORMENTE",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "080201",
+    "codigo_municipal": "141",
+    "descricao": "CURSOS PREPARATÓRIOS PARA VESTIBULARES E CONCURSOS",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090101",
+    "codigo_municipal": "142",
+    "descricao": "HOTÉIS",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090101",
+    "codigo_municipal": "145",
+    "descricao": "HOTELARIA MARÍTIMA",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090102",
+    "codigo_municipal": "144",
+    "descricao": "PENSÕES",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090102",
+    "codigo_municipal": "147",
+    "descricao": "OCUPAÇÃO POR TEMPORADA COM FORNECIMENTO DE SERVIÇO",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090103",
+    "codigo_municipal": "152",
+    "descricao": "MOTEL",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090104",
+    "codigo_municipal": "143",
+    "descricao": "APART-HOTÉIS",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090104",
+    "codigo_municipal": "146",
+    "descricao": "HOTEL RESIDÊNCIA, SUÍTE SERVISSE, FLAT, RESIDENCE-SERVICE, APART-SERVICE CONDOMINIAIS E CONGÊNERES",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090201",
+    "codigo_municipal": "148",
+    "descricao": "AGENCIAMENTO, ORGANIZAÇÃO, PROMOÇÃO, INTERMEDIAÇÃO E EXECUÇÃO DE PROGRAMAS DE TURISMO, HOSPEDAGEM E CONGÊNERES",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090201",
+    "codigo_municipal": "149",
+    "descricao": "AGENCIAMENTO, ORGANIZAÇÃO, PROMOÇÃO, INTERMEDIAÇÃO E EXECUÇÃO DE PASSEIOS TURÍSTICOS E EXCURSÕES",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090201",
+    "codigo_municipal": "150",
+    "descricao": "AGENCIAMENTO, ORGANIZAÇÃO, PROMOÇÃO, INTERMEDIAÇÃO E EXECUÇÃO DE VIAGENS",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090202",
+    "codigo_municipal": "148",
+    "descricao": "AGENCIAMENTO, ORGANIZAÇÃO, PROMOÇÃO, INTERMEDIAÇÃO E EXECUÇÃO DE PROGRAMAS DE TURISMO, HOSPEDAGEM E CONGÊNERES",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090202",
+    "codigo_municipal": "149",
+    "descricao": "AGENCIAMENTO, ORGANIZAÇÃO, PROMOÇÃO, INTERMEDIAÇÃO E EXECUÇÃO DE PASSEIOS TURÍSTICOS E EXCURSÕES.",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090202",
+    "codigo_municipal": "150",
+    "descricao": "AGENCIAMENTO, ORGANIZAÇÃO, PROMOÇÃO, INTERMEDIAÇÃO E EXECUÇÃO DE VIAGENS.",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "090301",
+    "codigo_municipal": "151",
+    "descricao": "GUIAS DE TURISMO",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100101",
+    "codigo_municipal": "153",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE CÂMBIO",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100102",
+    "codigo_municipal": "154",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE SEGUROS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100103",
+    "codigo_municipal": "155",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE CARTÕES DE CRÉDITOS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100104",
+    "codigo_municipal": "156",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE PLANOS DE SAÚDE",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100105",
+    "codigo_municipal": "157",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE PLANOS DE PREVIDÊNCIA PRIVADA",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100201",
+    "codigo_municipal": "158",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE TÍTULOS EM GERAL, VALORES MOBILIÁRIOS E CONTRATOS QUAISQUER",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100202",
+    "codigo_municipal": "158",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE TÍTULOS EM GERAL, VALORES MOBILIÁRIOS E CONTRATOS QUAISQUER",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100301",
+    "codigo_municipal": "159",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE DIREITOS DE PROPRIEDADE INDUSTRIAL",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100301",
+    "codigo_municipal": "160",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE DIREITOS DE PROPRIEDADE ARTÍSTICA OU LITERÁRIA",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100401",
+    "codigo_municipal": "161",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE CONTRATOS DE ARRENDAMENTO MERCANTIL (LEASING)",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100402",
+    "codigo_municipal": "162",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE CONTRATOS DE FRANQUIA (FRANCHISING)",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100403",
+    "codigo_municipal": "163",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE CONTRATOS DE FATURIZAÇÃO (FACTORING)",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100501",
+    "codigo_municipal": "164",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE BENS MÓVEIS NÃO ABRANGIDOS EM OUTROS SUBITENS, INCLUSIVE AQUELES REALIZADOS NO ÂMBITO DE BOLSAS DE MERCADORIAS E FUTUROS, POR QUAISQUER MEIOS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100501",
+    "codigo_municipal": "165",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE BENS IMÓVEIS NÃO ABRANGIDOS EM OUTROS SUBITENS, INCLUSIVE AQUELES REALIZADOS NO ÂMBITO DE BOLSAS DE MERCADORIAS E FUTUROS, POR QUAISQUER MEIOS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100502",
+    "codigo_municipal": "164",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE BENS MÓVEIS NÃO ABRANGIDOS EM OUTROS SUBITENS, INCLUSIVE AQUELES REALIZADOS NO ÂMBITO DE BOLSAS DE MERCADORIAS E FUTUROS, POR QUAISQUER MEIOS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100502",
+    "codigo_municipal": "165",
+    "descricao": "AGENCIAMENTO, CORRETAGEM OU INTERMEDIAÇÃO DE BENS IMÓVEIS NÃO ABRANGIDOS EM OUTROS SUBITENS, INCLUSIVE AQUELES REALIZADOS NO ÂMBITO DE BOLSAS DE MERCADORIAS E FUTUROS, POR QUAISQUER MEIOS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100601",
+    "codigo_municipal": "166",
+    "descricao": "AGENCIAMENTO MARÍTIMO",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100701",
+    "codigo_municipal": "167",
+    "descricao": "AGENCIAMENTO DE NOTÍCIAS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100801",
+    "codigo_municipal": "168",
+    "descricao": "AGENCIAMENTO DE PUBLICIDADE E PROPAGANDA, INCLUSIVE O AGENCIAMENTO DE VEICULAÇÃO POR QUAISQUER MEIOS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "100901",
+    "codigo_municipal": "169",
+    "descricao": "REPRESENTAÇÃO DE QUALQUER NATUREZA, INCLUSIVE COMERCIAL",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "101001",
+    "codigo_municipal": "170",
+    "descricao": "DISTRIBUIÇÃO DE BENS DE TERCEIROS",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "110101",
+    "codigo_municipal": "171",
+    "descricao": "GUARDA E ESTACIONAMENTO DE VEÍCULOS TERRESTRES AUTOMOTORES",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "110102",
+    "codigo_municipal": "172",
+    "descricao": "GUARDA E ESTACIONAMENTO DE AERONAVES",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "110102",
+    "codigo_municipal": "173",
+    "descricao": "GUARDA E ESTACIONAMENTO DE EMBARCAÇÕES",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "110201",
+    "codigo_municipal": "174",
+    "descricao": "VIGILÂNCIA, SEGURANÇA OU MONITORAMENTO DE BENS, PESSOAS E SEMOVENTES",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "110301",
+    "codigo_municipal": "175",
+    "descricao": "ESCOLTA, INCLUSIVE DE VEÍCULOS E CARGAS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "110401",
+    "codigo_municipal": "176",
+    "descricao": "ARMAZENAMENTO, DEPÓSITO, CARGA, DESCARGA, ARRUMAÇÃO E GUARDA DE BENS DE QUALQUER ESPÉCIE",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "110402",
+    "codigo_municipal": "176",
+    "descricao": "ARMAZENAMENTO, DEPÓSITO, CARGA, DESCARGA, ARRUMAÇÃO E GUARDA DE BENS DE QUALQUER ESPÉCIE",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "110501",
+    "codigo_municipal": "351",
+    "descricao": "Serviços relacionados ao monitoramento e rastreamento a distância, em qualquer via ou local, de veículos, cargas, pessoas e semoventes em circulação ou movimento, realizados por meio de telefonia móvel, transmissão de satélites, rádio ou qualquer outro meio, inclusive pelas empresas de Tecnologia da Informação Veicular, independentemente de o prestador de serviços ser proprietário ou não da infraestrutura de telecomunicações que utiliza.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "120101",
+    "codigo_municipal": "177",
+    "descricao": "ESPETÁCULOS TEATRAIS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "120201",
+    "codigo_municipal": "178",
+    "descricao": "EXIBIÇÕES CINEMATOGRÁFICAS",
+    "aliquota": "3",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "120301",
+    "codigo_municipal": "179",
+    "descricao": "ESPETÁCULOS CIRCENSES",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "120401",
+    "codigo_municipal": "180",
+    "descricao": "PROGRAMAS DE AUDITÓRIO",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "120501",
+    "codigo_municipal": "181",
+    "descricao": "PARQUES DE DIVERSÕES E CENTROS DE LAZER",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "120601",
+    "codigo_municipal": "182",
+    "descricao": "BOATES E TAXI-DANCING",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "120701",
+    "codigo_municipal": "183",
+    "descricao": "SHOWS, BALLET, DANÇAS, DESFILE, BAILES, ÓPERAS, CONCERTOS, RECITAIS E FESTIVAIS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "120801",
+    "codigo_municipal": "184",
+    "descricao": "FEIRAS, EXPOSIÇÕES E CONGRESSOS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "120901",
+    "codigo_municipal": "185",
+    "descricao": "BILHARES",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "120902",
+    "codigo_municipal": "186",
+    "descricao": "BOLICHES",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "120903",
+    "codigo_municipal": "187",
+    "descricao": "DIVERSÕES ELETRÔNICAS OU NÃO",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121001",
+    "codigo_municipal": "188",
+    "descricao": "CORRIDAS E COMPETIÇÕES DE ANIMAIS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121101",
+    "codigo_municipal": "189",
+    "descricao": "COMPETIÇÕES ESPORTIVAS OU DE DESTREZA FÍSICA OU INTELECTUAL, COM OU SEM A PARTICIPAÇÃO DO ESPECTADOR",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121201",
+    "codigo_municipal": "190",
+    "descricao": "EXECUÇÃO DE MÚSICA",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121301",
+    "codigo_municipal": "191",
+    "descricao": "PRODUÇÃO DE EVENTOS, ESPETÁCULOS, ENTREVISTAS, SHOWS, BALLET, DESFILES, BAILES, ÓPERAS, CONCERTOS, RECITAIS E FESTIVAIS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121301",
+    "codigo_municipal": "192",
+    "descricao": "PRODUÇÃO DE DANÇAS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121301",
+    "codigo_municipal": "193",
+    "descricao": "PRODUÇÃO TEATRAL",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121401",
+    "codigo_municipal": "194",
+    "descricao": "FORNECIMENTO DE MÚSICA PARA AMBIENTES FECHADOS OU NÃO, MEDIANTE TRANSMISSÃO POR QUALQUER PROCESSO",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121501",
+    "codigo_municipal": "195",
+    "descricao": "DESFILES DE BLOCOS CARNAVALESCOS OU FOLCLÓRICOS E TRIOS ELÉTRICOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121601",
+    "codigo_municipal": "196",
+    "descricao": "EXIBIÇÃO DE FILMES",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121601",
+    "codigo_municipal": "197",
+    "descricao": "EXIBIÇÃO DE MUSICAIS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121601",
+    "codigo_municipal": "198",
+    "descricao": "EXIBIÇÃO DE ENTREVISTAS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121601",
+    "codigo_municipal": "199",
+    "descricao": "EXIBIÇÃO DE ESPETÁCULOS, SHOWS, CONCERTOS, DESFILES OU ÓPERAS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121601",
+    "codigo_municipal": "200",
+    "descricao": "EXIBIÇÃO DE COMPETIÇÕES ESPORTIVAS E DE DESTREZA INTELECTUAL",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "121701",
+    "codigo_municipal": "201",
+    "descricao": "RECREAÇÃO E ANIMAÇÃO, INCLUSIVE EM FESTAS E EVENTOS DE QUALQUER NATUREZA",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "130201",
+    "codigo_municipal": "202",
+    "descricao": "FONOGRAFIA OU GRAVAÇÃO DE SONS, INCLUSIVE TRUCAGEM, DUBLAGEM E MIXAGEM",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "130301",
+    "codigo_municipal": "203",
+    "descricao": "FOTOGRAFIA, INCLUSIVE REVELAÇÃO, AMPLIAÇÃO, CÓPIA, REPRODUÇÃO E TRUCAGEM",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "130301",
+    "codigo_municipal": "204",
+    "descricao": "CINEMATOGRAFIA",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "130401",
+    "codigo_municipal": "205",
+    "descricao": "REPROGRAFIA E DIGITALIZAÇÃO",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "130401",
+    "codigo_municipal": "206",
+    "descricao": "MICROFILMAGEM",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "130501",
+    "codigo_municipal": "207",
+    "descricao": "COMPOSIÇÃO GRÁFICA, INCLUSIVE CONFECÇÃO DE IMPRESSOS GRÁFICOS, FOTOCOMPOSIÇÃO, CLICHERIA, ZINCOGRAFIA, LITOGRAFIA E FOTOLITOGRAFIA",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "140101",
+    "codigo_municipal": "208",
+    "descricao": "LUBRIFICAÇÃO, LIMPEZA, LUSTRAÇÃO, REVISÃO, CARGA E RECARGA, CONSERTO, RESTAURAÇÃO, BLINDAGEM, MANUTENÇÃO E CONSERVAÇÃO DE VEÍCULOS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "140101",
+    "codigo_municipal": "209",
+    "descricao": "LUBRIFICAÇÃO, LIMPEZA, LUSTRAÇÃO, REVISÃO, CARGA E RECARGA, CONSERTO, RESTAURAÇÃO, BLINDAGEM, MANUTENÇÃO E CONSERVAÇÃO DE MÁQUINAS, APARELHOS, EQUIPAMENTOS E MOTORES",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "140101",
+    "codigo_municipal": "210",
+    "descricao": "LUBRIFICAÇÃO, LIMPEZA, LUSTRAÇÃO, REVISÃO, CARGA E RECARGA, CONSERTO, RESTAURAÇÃO, BLINDAGEM, MANUTENÇÃO E CONSERVAÇÃO DE ELEVADORES, ESCADAS E ESTEIRAS ROLANTES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "140101",
+    "codigo_municipal": "211",
+    "descricao": "LUBRIFICAÇÃO, LIMPEZA, LUSTRAÇÃO, REVISÃO, CARGA E RECARGA, CONSERTO, RESTAURAÇÃO, BLINDAGEM, MANUTENÇÃO E CONSERVAÇÃO DE OUTROS OBJETOS NÃO ESPECIFICADOS ANTERIORMENTE.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "140201",
+    "codigo_municipal": "212",
+    "descricao": "ASSISTÊNCIA TÉCNICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "140301",
+    "codigo_municipal": "213",
+    "descricao": "RECONDICIONAMENTO DE MOTORES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "140401",
+    "codigo_municipal": "214",
+    "descricao": "RECAUCHUTAGEM OU REGENERAÇÃO DE PNEUS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "140501",
+    "codigo_municipal": "215",
+    "descricao": "RESTAURAÇÃO, RECONDICIONAMENTO, ACONDICIONAMENTO, PINTURA, BENEFICIAMENTO, LAVAGEM, SECAGEM, TINGIMENTO, GALVANOPLASTIA, ANODIZAÇÃO, CORTE, RECORTE, PLASTIFICAÇÃO, COSTURA, ACABAMENTO E POLIMENTO DE OBJETOS QUAISQUER..",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "140601",
+    "codigo_municipal": "216",
+    "descricao": "INSTALAÇÃO E MONTAGEM DE APARELHOS, MÁQUINAS E EQUIPAMENTOS, INCLUSIVE MONTAGEM INDUSTRIAL, PRESTADOS AO USUÁRIO FINAL, EXCLUSIVAMENTE COM MATERIAL POR ELE FORNECIDO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "140701",
+    "codigo_municipal": "217",
+    "descricao": "COLOCAÇÃO DE MOLDURAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "140801",
+    "codigo_municipal": "218",
+    "descricao": "ENCADERNAÇÃO DE LIVROS, REVISTAS E SIMILARES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "140801",
+    "codigo_municipal": "219",
+    "descricao": "GRAVAÇÃO E DOURAÇÃO DE LIVROS, REVISTAS E SIMILARES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "140901",
+    "codigo_municipal": "220",
+    "descricao": "ALFAIATARIA E COSTURA, QUANDO O MATERIAL FOR FORNECIDO PELO USUÁRIO FINAL, EXCETO AVIAMENTO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "141001",
+    "codigo_municipal": "221",
+    "descricao": "TINTURARIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "141001",
+    "codigo_municipal": "222",
+    "descricao": "LAVANDERIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "141101",
+    "codigo_municipal": "223",
+    "descricao": "TAPEÇARIA E REFORMA DE ESTOFAMENTOS EM GERAL",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "141201",
+    "codigo_municipal": "224",
+    "descricao": "FUNILARIA E LANTERNAGEM.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "141301",
+    "codigo_municipal": "225",
+    "descricao": "CARPINTARIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "141302",
+    "codigo_municipal": "226",
+    "descricao": "SERRALHERIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "141401",
+    "codigo_municipal": "227",
+    "descricao": "GUINCHO INTRAMUNICIPAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "141402",
+    "codigo_municipal": "228",
+    "descricao": "GUINDASTE E IÇAMENTO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150101",
+    "codigo_municipal": "229",
+    "descricao": "ADMINISTRAÇÃO DE FUNDOS QUAISQUER.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150102",
+    "codigo_municipal": "230",
+    "descricao": "ADMINISTRAÇÃO DE CONSÓRCIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150103",
+    "codigo_municipal": "231",
+    "descricao": "ADMINISTRADORAS, OPERADORAS E CREDENCIADORAS DE CARTÃO DE CRÉDITO OU DÉBITO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150104",
+    "codigo_municipal": "232",
+    "descricao": "ADMINISTRADORAS, OPERADORAS E CREDENCIADORAS DE CARTÃO DE CRÉDITO OU DÉBITO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150105",
+    "codigo_municipal": "352",
+    "descricao": "Administração de cheques pré-datados e congêneres",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150201",
+    "codigo_municipal": "233",
+    "descricao": "ABERTURA DE CONTAS EM GERAL, INCLUSIVE CONTA-CORRENTE, CONTA DE INVESTIMENTOS E APLICAÇÃO E CADERNETA DE POUPANÇA, NO PAÍS E NO EXTERIOR, BEM COMO A MANUTENÇÃO DAS REFERIDAS CONTAS ATIVAS E INATIVAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150202",
+    "codigo_municipal": "233",
+    "descricao": "ABERTURA DE CONTAS EM GERAL, INCLUSIVE CONTA-CORRENTE, CONTA DE INVESTIMENTOS E APLICAÇÃO E CADERNETA DE POUPANÇA, NO PAÍS E NO EXTERIOR, BEM COMO A MANUTENÇÃO DAS REFERIDAS CONTAS ATIVAS E INATIVAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150203",
+    "codigo_municipal": "233",
+    "descricao": "ABERTURA DE CONTAS EM GERAL, INCLUSIVE CONTA-CORRENTE, CONTA DE INVESTIMENTOS E APLICAÇÃO E CADERNETA DE POUPANÇA, NO PAÍS E NO EXTERIOR, BEM COMO A MANUTENÇÃO DAS REFERIDAS CONTAS ATIVAS E INATIVAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150204",
+    "codigo_municipal": "233",
+    "descricao": "ABERTURA DE CONTAS EM GERAL, INCLUSIVE CONTA-CORRENTE, CONTA DE INVESTIMENTOS E APLICAÇÃO E CADERNETA DE POUPANÇA, NO PAÍS E NO EXTERIOR, BEM COMO A MANUTENÇÃO DAS REFERIDAS CONTAS ATIVAS E INATIVAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150205",
+    "codigo_municipal": "233",
+    "descricao": "ABERTURA DE CONTAS EM GERAL, INCLUSIVE CONTA-CORRENTE, CONTA DE INVESTIMENTOS E APLICAÇÃO E CADERNETA DE POUPANÇA, NO PAÍS E NO EXTERIOR, BEM COMO A MANUTENÇÃO DAS REFERIDAS CONTAS ATIVAS E INATIVAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150206",
+    "codigo_municipal": "233",
+    "descricao": "ABERTURA DE CONTAS EM GERAL, INCLUSIVE CONTA-CORRENTE, CONTA DE INVESTIMENTOS E APLICAÇÃO E CADERNETA DE POUPANÇA, NO PAÍS E NO EXTERIOR, BEM COMO A MANUTENÇÃO DAS REFERIDAS CONTAS ATIVAS E INATIVAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150207",
+    "codigo_municipal": "233",
+    "descricao": "ABERTURA DE CONTAS EM GERAL, INCLUSIVE CONTA-CORRENTE, CONTA DE INVESTIMENTOS E APLICAÇÃO E CADERNETA DE POUPANÇA, NO PAÍS E NO EXTERIOR, BEM COMO A MANUTENÇÃO DAS REFERIDAS CONTAS ATIVAS E INATIVAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150208",
+    "codigo_municipal": "233",
+    "descricao": "ABERTURA DE CONTAS EM GERAL, INCLUSIVE CONTA-CORRENTE, CONTA DE INVESTIMENTOS E APLICAÇÃO E CADERNETA DE POUPANÇA, NO PAÍS E NO EXTERIOR, BEM COMO A MANUTENÇÃO DAS REFERIDAS CONTAS ATIVAS E INATIVAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150301",
+    "codigo_municipal": "234",
+    "descricao": "LOCAÇÃO E MANUTENÇÃO DE COFRES PARTICULARES, DE TERMINAIS ELETRÔNICOS, DE TERMINAIS DE ATENDIMENTO E DE BENS E EQUIPAMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150302",
+    "codigo_municipal": "234",
+    "descricao": "LOCAÇÃO E MANUTENÇÃO DE COFRES PARTICULARES, DE TERMINAIS ELETRÔNICOS, DE TERMINAIS DE ATENDIMENTO E DE BENS E EQUIPAMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150303",
+    "codigo_municipal": "234",
+    "descricao": "LOCAÇÃO E MANUTENÇÃO DE COFRES PARTICULARES, DE TERMINAIS ELETRÔNICOS, DE TERMINAIS DE ATENDIMENTO E DE BENS E EQUIPAMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150304",
+    "codigo_municipal": "234",
+    "descricao": "LOCAÇÃO E MANUTENÇÃO DE COFRES PARTICULARES, DE TERMINAIS ELETRÔNICOS, DE TERMINAIS DE ATENDIMENTO E DE BENS E EQUIPAMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150305",
+    "codigo_municipal": "234",
+    "descricao": "LOCAÇÃO E MANUTENÇÃO DE COFRES PARTICULARES, DE TERMINAIS ELETRÔNICOS, DE TERMINAIS DE ATENDIMENTO E DE BENS E EQUIPAMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150306",
+    "codigo_municipal": "234",
+    "descricao": "LOCAÇÃO E MANUTENÇÃO DE COFRES PARTICULARES, DE TERMINAIS ELETRÔNICOS, DE TERMINAIS DE ATENDIMENTO E DE BENS E EQUIPAMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150307",
+    "codigo_municipal": "234",
+    "descricao": "LOCAÇÃO E MANUTENÇÃO DE COFRES PARTICULARES, DE TERMINAIS ELETRÔNICOS, DE TERMINAIS DE ATENDIMENTO E DE BENS E EQUIPAMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150308",
+    "codigo_municipal": "234",
+    "descricao": "LOCAÇÃO E MANUTENÇÃO DE COFRES PARTICULARES, DE TERMINAIS ELETRÔNICOS, DE TERMINAIS DE ATENDIMENTO E DE BENS E EQUIPAMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150401",
+    "codigo_municipal": "235",
+    "descricao": "FORNECIMENTO OU EMISSÃO DE ATESTADOS EM GERAL, INCLUSIVE ATESTADO DE IDONEIDADE E ATESTADO DE CAPACIDADE FINANCEIRA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150501",
+    "codigo_municipal": "236",
+    "descricao": "CADASTRO, ELABORAÇÃO DE FICHA CADASTRAL, RENOVAÇÃO CADASTRAL E CONGÊNERES, INCLUSÃO OU EXCLUSÃO NO CADASTRO DE EMITENTES DE CHEQUES SEM FUNDOS – CCF OU EM QUAISQUER OUTROS BANCOS CADASTRAIS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150502",
+    "codigo_municipal": "236",
+    "descricao": "CADASTRO, ELABORAÇÃO DE FICHA CADASTRAL, RENOVAÇÃO CADASTRAL E CONGÊNERES, INCLUSÃO OU EXCLUSÃO NO CADASTRO DE EMITENTES DE CHEQUES SEM FUNDOS – CCF OU EM QUAISQUER OUTROS BANCOS CADASTRAIS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150503",
+    "codigo_municipal": "236",
+    "descricao": "CADASTRO, ELABORAÇÃO DE FICHA CADASTRAL, RENOVAÇÃO CADASTRAL E CONGÊNERES, INCLUSÃO OU EXCLUSÃO NO CADASTRO DE EMITENTES DE CHEQUES SEM FUNDOS – CCF OU EM QUAISQUER OUTROS BANCOS CADASTRAIS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150504",
+    "codigo_municipal": "236",
+    "descricao": "CADASTRO, ELABORAÇÃO DE FICHA CADASTRAL, RENOVAÇÃO CADASTRAL E CONGÊNERES, INCLUSÃO OU EXCLUSÃO NO CADASTRO DE EMITENTES DE CHEQUES SEM FUNDOS – CCF OU EM QUAISQUER OUTROS BANCOS CADASTRAIS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150505",
+    "codigo_municipal": "236",
+    "descricao": "CADASTRO, ELABORAÇÃO DE FICHA CADASTRAL, RENOVAÇÃO CADASTRAL E CONGÊNERES, INCLUSÃO OU EXCLUSÃO NO CADASTRO DE EMITENTES DE CHEQUES SEM FUNDOS – CCF OU EM QUAISQUER OUTROS BANCOS CADASTRAIS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150601",
+    "codigo_municipal": "237",
+    "descricao": "EMISSÃO, REEMISSÃO E FORNECIMENTO DE AVISOS, COMPROVANTES E DOCUMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150602",
+    "codigo_municipal": "238",
+    "descricao": "ABONO DE FIRMAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150603",
+    "codigo_municipal": "239",
+    "descricao": "COLETA E ENTREGA DE DOCUMENTOS, BENS E VALORES RELACIONADOS AO SETOR BANCÁRIO OU FINANCEIRO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150604",
+    "codigo_municipal": "240",
+    "descricao": "COMUNICAÇÃO COM OUTRA AGÊNCIA OU COM A ADMINISTRAÇÃO CENTRAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150605",
+    "codigo_municipal": "241",
+    "descricao": "LICENCIAMENTO ELETRÔNICO DE VEÍCULOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150606",
+    "codigo_municipal": "242",
+    "descricao": "TRANSFERÊNCIA DE VEÍCULOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150607",
+    "codigo_municipal": "243",
+    "descricao": "AGENCIAMENTO FIDUCIÁRIO OU DEPOSITÁRIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150608",
+    "codigo_municipal": "244",
+    "descricao": "DEVOLUÇÃO DE BENS EM CUSTÓDIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150701",
+    "codigo_municipal": "245",
+    "descricao": "ACESSO, MOVIMENTAÇÃO, ATENDIMENTO E CONSULTA A CONTAS EM GERAL, POR QUALQUER MEIO OU PROCESSO, INCLUSIVE POR TELEFONE, FAC-SÍMILE, INTERNET E TELEX, ACESSO A TERMINAIS DE ATENDIMENTO, INCLUSIVE VINTE E QUATRO HORAS; ACESSO A OUTRO BANCO E A REDE COMPARTILHADA; FORNECIMENTO DE SALDO, EXTRATO E DEMAIS INFORMAÇÕES RELATIVAS A CONTAS EM GERAL, POR QUALQUER MEIO OU PROCESSO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150702",
+    "codigo_municipal": "245",
+    "descricao": "ACESSO, MOVIMENTAÇÃO, ATENDIMENTO E CONSULTA A CONTAS EM GERAL, POR QUALQUER MEIO OU PROCESSO, INCLUSIVE POR TELEFONE, FAC-SÍMILE, INTERNET E TELEX, ACESSO A TERMINAIS DE ATENDIMENTO, INCLUSIVE VINTE E QUATRO HORAS; ACESSO A OUTRO BANCO E A REDE COMPARTILHADA; FORNECIMENTO DE SALDO, EXTRATO E DEMAIS INFORMAÇÕES RELATIVAS A CONTAS EM GERAL, POR QUALQUER MEIO OU PROCESSO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150703",
+    "codigo_municipal": "245",
+    "descricao": "ACESSO, MOVIMENTAÇÃO, ATENDIMENTO E CONSULTA A CONTAS EM GERAL, POR QUALQUER MEIO OU PROCESSO, INCLUSIVE POR TELEFONE, FAC-SÍMILE, INTERNET E TELEX, ACESSO A TERMINAIS DE ATENDIMENTO, INCLUSIVE VINTE E QUATRO HORAS; ACESSO A OUTRO BANCO E A REDE COMPARTILHADA; FORNECIMENTO DE SALDO, EXTRATO E DEMAIS INFORMAÇÕES RELATIVAS A CONTAS EM GERAL, POR QUALQUER MEIO OU PROCESSO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150704",
+    "codigo_municipal": "245",
+    "descricao": "ACESSO, MOVIMENTAÇÃO, ATENDIMENTO E CONSULTA A CONTAS EM GERAL, POR QUALQUER MEIO OU PROCESSO, INCLUSIVE POR TELEFONE, FAC-SÍMILE, INTERNET E TELEX, ACESSO A TERMINAIS DE ATENDIMENTO, INCLUSIVE VINTE E QUATRO HORAS; ACESSO A OUTRO BANCO E A REDE COMPARTILHADA; FORNECIMENTO DE SALDO, EXTRATO E DEMAIS INFORMAÇÕES RELATIVAS A CONTAS EM GERAL, POR QUALQUER MEIO OU PROCESSO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150801",
+    "codigo_municipal": "246",
+    "descricao": "EMISSÃO, REEMISSÃO, ALTERAÇÃO, CESSÃO, SUBSTITUIÇÃO, CANCELAMENTO E REGISTRO DE CONTRATO DE CRÉDITO; ESTUDO, ANÁLISE E AVALIAÇÃO DE OPERAÇÕES DE CRÉDITO; EMISSÃO, CONCESSÃO, ALTERAÇÃO OU CONTRATAÇÃO DE AVAL, FIANÇA, ANUÊNCIA E SIMILARES; SERVIÇOS RELATIVOS A ABERTURA DE CRÉDITO, PARA QUAISQUER FINS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150802",
+    "codigo_municipal": "246",
+    "descricao": "EMISSÃO, REEMISSÃO, ALTERAÇÃO, CESSÃO, SUBSTITUIÇÃO, CANCELAMENTO E REGISTRO DE CONTRATO DE CRÉDITO; ESTUDO, ANÁLISE E AVALIAÇÃO DE OPERAÇÕES DE CRÉDITO; EMISSÃO, CONCESSÃO, ALTERAÇÃO OU CONTRATAÇÃO DE AVAL, FIANÇA, ANUÊNCIA E SIMILARES; SERVIÇOS RELATIVOS A ABERTURA DE CRÉDITO, PARA QUAISQUER FINS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150803",
+    "codigo_municipal": "246",
+    "descricao": "EMISSÃO, REEMISSÃO, ALTERAÇÃO, CESSÃO, SUBSTITUIÇÃO, CANCELAMENTO E REGISTRO DE CONTRATO DE CRÉDITO; ESTUDO, ANÁLISE E AVALIAÇÃO DE OPERAÇÕES DE CRÉDITO; EMISSÃO, CONCESSÃO, ALTERAÇÃO OU CONTRATAÇÃO DE AVAL, FIANÇA, ANUÊNCIA E SIMILARES; SERVIÇOS RELATIVOS A ABERTURA DE CRÉDITO, PARA QUAISQUER FINS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150804",
+    "codigo_municipal": "246",
+    "descricao": "EMISSÃO, REEMISSÃO, ALTERAÇÃO, CESSÃO, SUBSTITUIÇÃO, CANCELAMENTO E REGISTRO DE CONTRATO DE CRÉDITO; ESTUDO, ANÁLISE E AVALIAÇÃO DE OPERAÇÕES DE CRÉDITO; EMISSÃO, CONCESSÃO, ALTERAÇÃO OU CONTRATAÇÃO DE AVAL, FIANÇA, ANUÊNCIA E SIMILARES; SERVIÇOS RELATIVOS A ABERTURA DE CRÉDITO, PARA QUAISQUER FINS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "150901",
+    "codigo_municipal": "247",
+    "descricao": "ARRENDAMENTO MERCANTIL (LEASING) DE QUAISQUER BENS, INCLUSIVE CESSÃO DE DIREITOS E OBRIGAÇÕES, SUBSTITUIÇÃO DE GARANTIA, ALTERAÇÃO, CANCELAMENTO E REGISTRO DE CONTRATO, E DEMAIS SERVIÇOS RELACIONADOS AO ARRENDAMENTO MERCANTIL (LEASING).",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151001",
+    "codigo_municipal": "248",
+    "descricao": "SERVIÇOS RELACIONADOS A COBRANÇAS, RECEBIMENTOS OU PAGAMENTOS EM GERAL, DE TÍTULOS QUAISQUER, DE CONTAS OU CARNÊS, DE CÂMBIO, DE TRIBUTOS E POR CONTA DE TERCEIROS, INCLUSIVE OS EFETUADOS POR MEIO ELETRÔNICO, AUTOMÁTICO OU POR MÁQUINAS DE ATENDIMENTO; FORNECIMENTO DE POSIÇÃO DE COBRANÇA, RECEBIMENTO OU PAGAMENTO; EMISSÃO DE CARNÊS, FICHAS DE COMPENSAÇÃO, IMPRESSOS E DOCUMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151002",
+    "codigo_municipal": "248",
+    "descricao": "SERVIÇOS RELACIONADOS A COBRANÇAS, RECEBIMENTOS OU PAGAMENTOS EM GERAL, DE TÍTULOS QUAISQUER, DE CONTAS OU CARNÊS, DE CÂMBIO, DE TRIBUTOS E POR CONTA DE TERCEIROS, INCLUSIVE OS EFETUADOS POR MEIO ELETRÔNICO, AUTOMÁTICO OU POR MÁQUINAS DE ATENDIMENTO; FORNECIMENTO DE POSIÇÃO DE COBRANÇA, RECEBIMENTO OU PAGAMENTO; EMISSÃO DE CARNÊS, FICHAS DE COMPENSAÇÃO, IMPRESSOS E DOCUMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151003",
+    "codigo_municipal": "248",
+    "descricao": "SERVIÇOS RELACIONADOS A COBRANÇAS, RECEBIMENTOS OU PAGAMENTOS EM GERAL, DE TÍTULOS QUAISQUER, DE CONTAS OU CARNÊS, DE CÂMBIO, DE TRIBUTOS E POR CONTA DE TERCEIROS, INCLUSIVE OS EFETUADOS POR MEIO ELETRÔNICO, AUTOMÁTICO OU POR MÁQUINAS DE ATENDIMENTO; FORNECIMENTO DE POSIÇÃO DE COBRANÇA, RECEBIMENTO OU PAGAMENTO; EMISSÃO DE CARNÊS, FICHAS DE COMPENSAÇÃO, IMPRESSOS E DOCUMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151004",
+    "codigo_municipal": "248",
+    "descricao": "SERVIÇOS RELACIONADOS A COBRANÇAS, RECEBIMENTOS OU PAGAMENTOS EM GERAL, DE TÍTULOS QUAISQUER, DE CONTAS OU CARNÊS, DE CÂMBIO, DE TRIBUTOS E POR CONTA DE TERCEIROS, INCLUSIVE OS EFETUADOS POR MEIO ELETRÔNICO, AUTOMÁTICO OU POR MÁQUINAS DE ATENDIMENTO; FORNECIMENTO DE POSIÇÃO DE COBRANÇA, RECEBIMENTO OU PAGAMENTO; EMISSÃO DE CARNÊS, FICHAS DE COMPENSAÇÃO, IMPRESSOS E DOCUMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151005",
+    "codigo_municipal": "248",
+    "descricao": "SERVIÇOS RELACIONADOS A COBRANÇAS, RECEBIMENTOS OU PAGAMENTOS EM GERAL, DE TÍTULOS QUAISQUER, DE CONTAS OU CARNÊS, DE CÂMBIO, DE TRIBUTOS E POR CONTA DE TERCEIROS, INCLUSIVE OS EFETUADOS POR MEIO ELETRÔNICO, AUTOMÁTICO OU POR MÁQUINAS DE ATENDIMENTO; FORNECIMENTO DE POSIÇÃO DE COBRANÇA, RECEBIMENTO OU PAGAMENTO; EMISSÃO DE CARNÊS, FICHAS DE COMPENSAÇÃO, IMPRESSOS E DOCUMENTOS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151101",
+    "codigo_municipal": "249",
+    "descricao": "DEVOLUÇÃO DE TÍTULOS, PROTESTO DE TÍTULOS, SUSTAÇÃO DE PROTESTO, MANUTENÇÃO DE TÍTULOS, REAPRESENTAÇÃO DE TÍTULOS, E DEMAIS SERVIÇOS A ELES RELACIONADOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151201",
+    "codigo_municipal": "250",
+    "descricao": "CUSTÓDIA EM GERAL, INCLUSIVE DE TÍTULOS E VALORES MOBILIÁRIOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151301",
+    "codigo_municipal": "251",
+    "descricao": "SERVIÇOS RELACIONADOS A OPERAÇÕES DE CÂMBIO EM GERAL, EDIÇÃO, ALTERAÇÃO, PRORROGAÇÃO, CANCELAMENTO E BAIXA DE CONTRATO DE CÂMBIO; EMISSÃO DE REGISTRO DE EXPORTAÇÃO OU DE CRÉDITO; COBRANÇA OU DEPÓSITO NO EXTERIOR; EMISSÃO, FORNECIMENTO E CANCELAMENTO DE CHEQUES DE VIAGEM; FORNECIMENTO, TRANSFERÊNCIA, CANCELAMENTO E DEMAIS SERVIÇOS RELATIVOS A CARTA DE CRÉDITO DE IMPORTAÇÃO, EXPORTAÇÃO E GARANTIAS RECEBIDAS; ENVIO E RECEBIMENTO DE MENSAGENS EM GERAL RELACIONADAS A OPERAÇÕES DE CÂMBIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151302",
+    "codigo_municipal": "251",
+    "descricao": "SERVIÇOS RELACIONADOS A OPERAÇÕES DE CÂMBIO EM GERAL, EDIÇÃO, ALTERAÇÃO, PRORROGAÇÃO, CANCELAMENTO E BAIXA DE CONTRATO DE CÂMBIO; EMISSÃO DE REGISTRO DE EXPORTAÇÃO OU DE CRÉDITO; COBRANÇA OU DEPÓSITO NO EXTERIOR; EMISSÃO, FORNECIMENTO E CANCELAMENTO DE CHEQUES DE VIAGEM; FORNECIMENTO, TRANSFERÊNCIA, CANCELAMENTO E DEMAIS SERVIÇOS RELATIVOS A CARTA DE CRÉDITO DE IMPORTAÇÃO, EXPORTAÇÃO E GARANTIAS RECEBIDAS; ENVIO E RECEBIMENTO DE MENSAGENS EM GERAL RELACIONADAS A OPERAÇÕES DE CÂMBIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151303",
+    "codigo_municipal": "251",
+    "descricao": "SERVIÇOS RELACIONADOS A OPERAÇÕES DE CÂMBIO EM GERAL, EDIÇÃO, ALTERAÇÃO, PRORROGAÇÃO, CANCELAMENTO E BAIXA DE CONTRATO DE CÂMBIO; EMISSÃO DE REGISTRO DE EXPORTAÇÃO OU DE CRÉDITO; COBRANÇA OU DEPÓSITO NO EXTERIOR; EMISSÃO, FORNECIMENTO E CANCELAMENTO DE CHEQUES DE VIAGEM; FORNECIMENTO, TRANSFERÊNCIA, CANCELAMENTO E DEMAIS SERVIÇOS RELATIVOS A CARTA DE CRÉDITO DE IMPORTAÇÃO, EXPORTAÇÃO E GARANTIAS RECEBIDAS; ENVIO E RECEBIMENTO DE MENSAGENS EM GERAL RELACIONADAS A OPERAÇÕES DE CÂMBIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151304",
+    "codigo_municipal": "251",
+    "descricao": "SERVIÇOS RELACIONADOS A OPERAÇÕES DE CÂMBIO EM GERAL, EDIÇÃO, ALTERAÇÃO, PRORROGAÇÃO, CANCELAMENTO E BAIXA DE CONTRATO DE CÂMBIO; EMISSÃO DE REGISTRO DE EXPORTAÇÃO OU DE CRÉDITO; COBRANÇA OU DEPÓSITO NO EXTERIOR; EMISSÃO, FORNECIMENTO E CANCELAMENTO DE CHEQUES DE VIAGEM; FORNECIMENTO, TRANSFERÊNCIA, CANCELAMENTO E DEMAIS SERVIÇOS RELATIVOS A CARTA DE CRÉDITO DE IMPORTAÇÃO, EXPORTAÇÃO E GARANTIAS RECEBIDAS; ENVIO E RECEBIMENTO DE MENSAGENS EM GERAL RELACIONADAS A OPERAÇÕES DE CÂMBIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151305",
+    "codigo_municipal": "251",
+    "descricao": "SERVIÇOS RELACIONADOS A OPERAÇÕES DE CÂMBIO EM GERAL, EDIÇÃO, ALTERAÇÃO, PRORROGAÇÃO, CANCELAMENTO E BAIXA DE CONTRATO DE CÂMBIO; EMISSÃO DE REGISTRO DE EXPORTAÇÃO OU DE CRÉDITO; COBRANÇA OU DEPÓSITO NO EXTERIOR; EMISSÃO, FORNECIMENTO E CANCELAMENTO DE CHEQUES DE VIAGEM; FORNECIMENTO, TRANSFERÊNCIA, CANCELAMENTO E DEMAIS SERVIÇOS RELATIVOS A CARTA DE CRÉDITO DE IMPORTAÇÃO, EXPORTAÇÃO E GARANTIAS RECEBIDAS; ENVIO E RECEBIMENTO DE MENSAGENS EM GERAL RELACIONADAS A OPERAÇÕES DE CÂMBIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151306",
+    "codigo_municipal": "251",
+    "descricao": "SERVIÇOS RELACIONADOS A OPERAÇÕES DE CÂMBIO EM GERAL, EDIÇÃO, ALTERAÇÃO, PRORROGAÇÃO, CANCELAMENTO E BAIXA DE CONTRATO DE CÂMBIO; EMISSÃO DE REGISTRO DE EXPORTAÇÃO OU DE CRÉDITO; COBRANÇA OU DEPÓSITO NO EXTERIOR; EMISSÃO, FORNECIMENTO E CANCELAMENTO DE CHEQUES DE VIAGEM; FORNECIMENTO, TRANSFERÊNCIA, CANCELAMENTO E DEMAIS SERVIÇOS RELATIVOS A CARTA DE CRÉDITO DE IMPORTAÇÃO, EXPORTAÇÃO E GARANTIAS RECEBIDAS; ENVIO E RECEBIMENTO DE MENSAGENS EM GERAL RELACIONADAS A OPERAÇÕES DE CÂMBIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151401",
+    "codigo_municipal": "252",
+    "descricao": "FORNECIMENTO, EMISSÃO, REEMISSÃO, RENOVAÇÃO E MANUTENÇÃO DE CARTÃO MAGNÉTICO, CARTÃO DE CRÉDITO, CARTÃO DE DÉBITO E CARTÃO SALÁRIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151402",
+    "codigo_municipal": "252",
+    "descricao": "FORNECIMENTO, EMISSÃO, REEMISSÃO, RENOVAÇÃO E MANUTENÇÃO DE CARTÃO MAGNÉTICO, CARTÃO DE CRÉDITO, CARTÃO DE DÉBITO E CARTÃO SALÁRIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151403",
+    "codigo_municipal": "252",
+    "descricao": "FORNECIMENTO, EMISSÃO, REEMISSÃO, RENOVAÇÃO E MANUTENÇÃO DE CARTÃO MAGNÉTICO, CARTÃO DE CRÉDITO, CARTÃO DE DÉBITO E CARTÃO SALÁRIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151501",
+    "codigo_municipal": "253",
+    "descricao": "COMPENSAÇÃO DE CHEQUES E TÍTULOS QUAISQUER; SERVIÇOS RELACIONADOS A DEPÓSITO, INCLUSIVE DEPÓSITO IDENTIFICADO, A SAQUE DE CONTAS QUAISQUER, POR QUALQUER MEIO OU PROCESSO, INCLUSIVE EM TERMINAIS ELETRÔNICOS E DE ATENDIMENTO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151502",
+    "codigo_municipal": "253",
+    "descricao": "COMPENSAÇÃO DE CHEQUES E TÍTULOS QUAISQUER; SERVIÇOS RELACIONADOS A DEPÓSITO, INCLUSIVE DEPÓSITO IDENTIFICADO, A SAQUE DE CONTAS QUAISQUER, POR QUALQUER MEIO OU PROCESSO, INCLUSIVE EM TERMINAIS ELETRÔNICOS E DE ATENDIMENTO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151601",
+    "codigo_municipal": "254",
+    "descricao": "EMISSÃO, REEMISSÃO, LIQUIDAÇÃO, ALTERAÇÃO, CANCELAMENTO E BAIXA DE ORDENS DE PAGAMENTO, ORDENS DE CRÉDITO E SIMILARES, POR QUALQUER MEIO OU PROCESSO; SERVIÇOS RELACIONADOS À TRANSFERÊNCIA DE VALORES, DADOS, FUNDOS, PAGAMENTOS E SIMILARES, INCLUSIVE ENTRE CONTAS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151602",
+    "codigo_municipal": "254",
+    "descricao": "EMISSÃO, REEMISSÃO, LIQUIDAÇÃO, ALTERAÇÃO, CANCELAMENTO E BAIXA DE ORDENS DE PAGAMENTO, ORDENS DE CRÉDITO E SIMILARES, POR QUALQUER MEIO OU PROCESSO; SERVIÇOS RELACIONADOS À TRANSFERÊNCIA DE VALORES, DADOS, FUNDOS, PAGAMENTOS E SIMILARES, INCLUSIVE ENTRE CONTAS EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151701",
+    "codigo_municipal": "255",
+    "descricao": "EMISSÃO, FORNECIMENTO, DEVOLUÇÃO, SUSTAÇÃO, CANCELAMENTO E OPOSIÇÃO DE CHEQUES QUAISQUER, AVULSO OU POR TALÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151702",
+    "codigo_municipal": "255",
+    "descricao": "EMISSÃO, FORNECIMENTO, DEVOLUÇÃO, SUSTAÇÃO, CANCELAMENTO E OPOSIÇÃO DE CHEQUES QUAISQUER, AVULSO OU POR TALÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151703",
+    "codigo_municipal": "255",
+    "descricao": "EMISSÃO, FORNECIMENTO, DEVOLUÇÃO, SUSTAÇÃO, CANCELAMENTO E OPOSIÇÃO DE CHEQUES QUAISQUER, AVULSO OU POR TALÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151801",
+    "codigo_municipal": "256",
+    "descricao": "SERVIÇOS RELACIONADOS A CRÉDITO IMOBILIÁRIO, AVALIAÇÃO E VISTORIA DE IMÓVEL OU OBRA, ANÁLISE TÉCNICA E JURÍDICA, EMISSÃO, REEMISSÃO, ALTERAÇÃO, TRANSFERÊNCIA E RENEGOCIAÇÃO DE CONTRATO, EMISSÃO E REEMISSÃO DO TERMO DE QUITAÇÃO E DEMAIS SERVIÇOS RELACIONADOS A CRÉDITO IMOBILIÁRIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151802",
+    "codigo_municipal": "256",
+    "descricao": "SERVIÇOS RELACIONADOS A CRÉDITO IMOBILIÁRIO, AVALIAÇÃO E VISTORIA DE IMÓVEL OU OBRA, ANÁLISE TÉCNICA E JURÍDICA, EMISSÃO, REEMISSÃO, ALTERAÇÃO, TRANSFERÊNCIA E RENEGOCIAÇÃO DE CONTRATO, EMISSÃO E REEMISSÃO DO TERMO DE QUITAÇÃO E DEMAIS SERVIÇOS RELACIONADOS A CRÉDITO IMOBILIÁRIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151803",
+    "codigo_municipal": "256",
+    "descricao": "SERVIÇOS RELACIONADOS A CRÉDITO IMOBILIÁRIO, AVALIAÇÃO E VISTORIA DE IMÓVEL OU OBRA, ANÁLISE TÉCNICA E JURÍDICA, EMISSÃO, REEMISSÃO, ALTERAÇÃO, TRANSFERÊNCIA E RENEGOCIAÇÃO DE CONTRATO, EMISSÃO E REEMISSÃO DO TERMO DE QUITAÇÃO E DEMAIS SERVIÇOS RELACIONADOS A CRÉDITO IMOBILIÁRIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151804",
+    "codigo_municipal": "256",
+    "descricao": "SERVIÇOS RELACIONADOS A CRÉDITO IMOBILIÁRIO, AVALIAÇÃO E VISTORIA DE IMÓVEL OU OBRA, ANÁLISE TÉCNICA E JURÍDICA, EMISSÃO, REEMISSÃO, ALTERAÇÃO, TRANSFERÊNCIA E RENEGOCIAÇÃO DE CONTRATO, EMISSÃO E REEMISSÃO DO TERMO DE QUITAÇÃO E DEMAIS SERVIÇOS RELACIONADOS A CRÉDITO IMOBILIÁRIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "151805",
+    "codigo_municipal": "256",
+    "descricao": "SERVIÇOS RELACIONADOS A CRÉDITO IMOBILIÁRIO, AVALIAÇÃO E VISTORIA DE IMÓVEL OU OBRA, ANÁLISE TÉCNICA E JURÍDICA, EMISSÃO, REEMISSÃO, ALTERAÇÃO, TRANSFERÊNCIA E RENEGOCIAÇÃO DE CONTRATO, EMISSÃO E REEMISSÃO DO TERMO DE QUITAÇÃO E DEMAIS SERVIÇOS RELACIONADOS A CRÉDITO IMOBILIÁRIO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "160101",
+    "codigo_municipal": "257",
+    "descricao": "TRANSPORTE COLETIVO RODOVIÁRIO DE PASSAGEIROS.",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "160102",
+    "codigo_municipal": "258",
+    "descricao": "TRANSPORTE COLETIVO METROVIÁRIOIRO DE PASSAGEIROS.",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "160103",
+    "codigo_municipal": "259",
+    "descricao": "TRANSPORTE COLETIVO FERROVIÁRIO DE PASSAGEIROS.",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "160104",
+    "codigo_municipal": "260",
+    "descricao": "TRANSPORTE COLETIVO AQUAVIÁRIO DE PASSAGEIROS.",
+    "aliquota": "2.5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "160201",
+    "codigo_municipal": "261",
+    "descricao": "TRANSPORTE DE VEÍCULO, AUTO RESGATE E OUTROS SERVIÇOS DE TRANSPORTE NÃO ESPECIFICADOS ANTERIORMENTE.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "160201",
+    "codigo_municipal": "262",
+    "descricao": "TRANSPORTE DE CARGAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "160201",
+    "codigo_municipal": "263",
+    "descricao": "TRANSPORTE MUDANÇAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "160201",
+    "codigo_municipal": "264",
+    "descricao": "TÁXI E MOTO-TÁXI.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "160201",
+    "codigo_municipal": "265",
+    "descricao": "TRANSPORTE RODOVIÁRIO DE PASSAGEIROS POR MEIO DE TECNOLOGIA DE COMUNICAÇÃO (APLICATIVOS).",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170101",
+    "codigo_municipal": "266",
+    "descricao": "ASSESSORIA OU CONSULTORIA DE QUALQUER NATUREZA, NÃO CONTIDA EM OUTROS ITENS DESTA LISTA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170102",
+    "codigo_municipal": "267",
+    "descricao": "ANÁLISE, EXAME, PESQUISA, COLETA, COMPILAÇÃO E FORNECIMENTO DE DADOS E INFORMAÇÕES DE QUALQUER NATUREZA, INCLUSIVE CADASTRO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170201",
+    "codigo_municipal": "268",
+    "descricao": "DATILOGRAFIA, DIGITAÇÃO, ESTENOGRAFIA, EXPEDIENTE, SECRETARIA EM GERAL, RESPOSTA AUDÍVEL, REDAÇÃO, EDIÇÃO, REVISÃO E APOIO E INFRA-ESTRUTURA ADMINISTRATIVA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170202",
+    "codigo_municipal": "268",
+    "descricao": "DATILOGRAFIA, DIGITAÇÃO, ESTENOGRAFIA, EXPEDIENTE, SECRETARIA EM GERAL, RESPOSTA AUDÍVEL, REDAÇÃO, EDIÇÃO, REVISÃO E APOIO E INFRA-ESTRUTURA ADMINISTRATIVA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170203",
+    "codigo_municipal": "268",
+    "descricao": "DATILOGRAFIA, DIGITAÇÃO, ESTENOGRAFIA, EXPEDIENTE, SECRETARIA EM GERAL, RESPOSTA AUDÍVEL, REDAÇÃO, EDIÇÃO, REVISÃO E APOIO E INFRA-ESTRUTURA ADMINISTRATIVA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170204",
+    "codigo_municipal": "268",
+    "descricao": "DATILOGRAFIA, DIGITAÇÃO, ESTENOGRAFIA, EXPEDIENTE, SECRETARIA EM GERAL, RESPOSTA AUDÍVEL, REDAÇÃO, EDIÇÃO, REVISÃO E APOIO E INFRA-ESTRUTURA ADMINISTRATIVA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170205",
+    "codigo_municipal": "269",
+    "descricao": "TRADUÇÃO E INTERPRETAÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170301",
+    "codigo_municipal": "270",
+    "descricao": "PLANEJAMENTO, COORDENAÇÃO, PROGRAMAÇÃO OU ORGANIZAÇÃO TÉCNICA, FINANCEIRA OU ADMINISTRATIVA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170302",
+    "codigo_municipal": "270",
+    "descricao": "PLANEJAMENTO, COORDENAÇÃO, PROGRAMAÇÃO OU ORGANIZAÇÃO TÉCNICA, FINANCEIRA OU ADMINISTRATIVA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170303",
+    "codigo_municipal": "270",
+    "descricao": "PLANEJAMENTO, COORDENAÇÃO, PROGRAMAÇÃO OU ORGANIZAÇÃO TÉCNICA, FINANCEIRA OU ADMINISTRATIVA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170401",
+    "codigo_municipal": "271",
+    "descricao": "RECRUTAMENTO, AGENCIAMENTO, SELEÇÃO E COLOCAÇÃO DE MÃO-DE-OBRA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170501",
+    "codigo_municipal": "272",
+    "descricao": "FORNECIMENTO DE MÃO-DE-OBRA, MESMO EM CARÁTER TEMPORÁRIO, INCLUSIVE DE EMPREGADOS OU TRABALHADORES, AVULSOS OU TEMPORÁRIOS, CONTRATADOS PELO PRESTADOR DE SERVIÇO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170601",
+    "codigo_municipal": "273",
+    "descricao": "PROPAGANDA E PUBLICIDADE, INCLUSIVE PROMOÇÃO DE VENDAS, PLANEJAMENTO DE CAMPANHAS OU SISTEMAS DE PUBLICIDADE, ELABORAÇÃO DE DESENHOS, TEXTOS, FILMES E DEMAIS MATERIAIS PUBLICITÁRIOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170801",
+    "codigo_municipal": "274",
+    "descricao": "FRANQUIA (FRANCHISING).",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "170901",
+    "codigo_municipal": "275",
+    "descricao": "PERÍCIAS, LAUDOS, EXAMES TÉCNICOS E ANÁLISES TÉCNICAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "171001",
+    "codigo_municipal": "276",
+    "descricao": "PLANEJAMENTO, ORGANIZAÇÃO E ADMINISTRAÇÃO DE FEIRAS, EXPOSIÇÕES, CONGRESSOS E CONGÊNERES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "171002",
+    "codigo_municipal": "276",
+    "descricao": "PLANEJAMENTO, ORGANIZAÇÃO E ADMINISTRAÇÃO DE FEIRAS, EXPOSIÇÕES, CONGRESSOS E CONGÊNERES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "171101",
+    "codigo_municipal": "277",
+    "descricao": "ORGANIZAÇÃO DE FESTAS E RECEPÇÕES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "171102",
+    "codigo_municipal": "278",
+    "descricao": "BUFÊ.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "171201",
+    "codigo_municipal": "279",
+    "descricao": "ADMINISTRAÇÃO EM GERAL, INCLUSIVE DE BENS E NEGÓCIOS DE TERCEIROS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "171301",
+    "codigo_municipal": "280",
+    "descricao": "LEILÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "171401",
+    "codigo_municipal": "281",
+    "descricao": "ADVOCACIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "171501",
+    "codigo_municipal": "282",
+    "descricao": "ARBITRAGEM DE QUALQUER ESPÉCIE, INCLUSIVE JURÍDICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "171601",
+    "codigo_municipal": "283",
+    "descricao": "AUDITORIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "171701",
+    "codigo_municipal": "284",
+    "descricao": "ANÁLISE DE ORGANIZAÇÃO E MÉTODOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "171801",
+    "codigo_municipal": "285",
+    "descricao": "ATUÁRIA E CÁLCULOS TÉCNICOS DE QUALQUER NATUREZA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "171901",
+    "codigo_municipal": "286",
+    "descricao": "CONTABILIDADE, INCLUSIVE SERVIÇOS TÉCNICOS E AUXILIARES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "172001",
+    "codigo_municipal": "287",
+    "descricao": "CONSULTORIA E ASSESSORIA ECONÔMICA OU FINANCEIRA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "172101",
+    "codigo_municipal": "288",
+    "descricao": "ESTATÍSTICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "172201",
+    "codigo_municipal": "289",
+    "descricao": "COBRANÇA EM GERAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "172301",
+    "codigo_municipal": "290",
+    "descricao": "ASSESSORIA, ANÁLISE, AVALIAÇÃO, ATENDIMENTO, CONSULTA, CADASTRO, SELEÇÃO, GERENCIAMENTO DE INFORMAÇÕES, ADMINISTRAÇÃO DE CONTAS A RECEBER OU A PAGAR E EM GERAL, RELACIONADOS A OPERAÇÕES DE FATURIZAÇÃO (FACTORING).",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "172401",
+    "codigo_municipal": "291",
+    "descricao": "APRESENTAÇÃO DE PALESTRAS, CONFERÊNCIAS, SEMINÁRIOS E SIMPÓSIOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "172501",
+    "codigo_municipal": "292",
+    "descricao": "INSERÇÃO DE TEXTOS, DESENHOS E OUTROS MATERIAIS DE PROPAGANDA E PUBLICIDADE, EM QUALQUER MEIO, EXCETO EM LIVROS, JORNAIS, PERIÓDICOS E NAS MODALIDADES DE SERVIÇOS DE RADIODIFUSÃO SONORA E DE SONS E IMAGENS DE RECEPÇÃO LIVRE E GRATUITA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "180101",
+    "codigo_municipal": "293",
+    "descricao": "SERVIÇOS DE REGULAÇÃO DE SINISTROS VINCULADOS A CONTRATOS DE SEGUROS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "180102",
+    "codigo_municipal": "294",
+    "descricao": "SERVIÇOS DE INSPEÇÃO E AVALIAÇÃO DE RISCOS PARA COBERTURA DE CONTRATOS DE SEGUROS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "180103",
+    "codigo_municipal": "295",
+    "descricao": "SERVIÇOS DE PREVENÇÃO E GERÊNCIA DE RISCOS SEGURÁVEIS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "190101",
+    "codigo_municipal": "296",
+    "descricao": "DISTRIBUIÇÃO E VENDA DE BILHETES E DEMAIS PRODUTOS DE LOTERIA, BINGOS, CARTÕES, PULES OU CUPONS DE APOSTAS, SORTEIOS, PRÊMIOS, INCLUSIVE OS DECORRENTES DE TÍTULOS DE CAPITALIZAÇÃO E SIMILARES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "190102",
+    "codigo_municipal": "296",
+    "descricao": "DISTRIBUIÇÃO E VENDA DE BILHETES E DEMAIS PRODUTOS DE LOTERIA, BINGOS, CARTÕES, PULES OU CUPONS DE APOSTAS, SORTEIOS, PRÊMIOS, INCLUSIVE OS DECORRENTES DE TÍTULOS DE CAPITALIZAÇÃO E SIMILARES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "200101",
+    "codigo_municipal": "297",
+    "descricao": "SERVIÇOS PORTUÁRIOS, FERROPORTUÁRIOS, UTILIZAÇÃO DE PORTO, MOVIMENTAÇÃO DE PASSAGEIROS, ATRACAÇÃO, DESATRACAÇÃO, CAPATAZIA, SERVIÇOS ACESSÓRIOS, MOVIMENTAÇÃO DE MERCADORIAS, DE MOVIMENTAÇÃO AO LARGO, SERVIÇOS DE ARMADORES, ESTIVA, CONFERÊNCIA E LOGÍSTICA.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "200101",
+    "codigo_municipal": "298",
+    "descricao": "SERVIÇOS DE REBOCADORES DE EMBARCAÇÕES.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "200101",
+    "codigo_municipal": "299",
+    "descricao": "SERVIÇOS DE PRATICAGEM.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "200101",
+    "codigo_municipal": "300",
+    "descricao": "SERVIÇOS DE APOIO MARÍTIMO.",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "200101",
+    "codigo_municipal": "301",
+    "descricao": "SERVIÇO DE ARMAZENAGEM PORTUÁRIA E CAPATAZIA",
+    "aliquota": "2",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "200201",
+    "codigo_municipal": "302",
+    "descricao": "SERVIÇOS AEROPORTUÁRIOS, UTILIZAÇÃO DE AEROPORTO, MOVIMENTAÇÃO DE PASSAGEIROS, ARMAZENAGEM DE QUALQUER NATUREZA, CAPATAZIA, MOVIMENTAÇÃO DE AERONAVES, SERVIÇOS DE APOIO AEROPORTUÁRIOS, SERVIÇOS ACESSÓRIOS, MOVIMENTAÇÃO DE MERCADORIAS E LOGÍSTICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "200301",
+    "codigo_municipal": "303",
+    "descricao": "SERVIÇOS DE TERMINAIS RODOVIÁRIOS, FERROVIÁRIOS E METROVIÁRIOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "200301",
+    "codigo_municipal": "304",
+    "descricao": "MOVIMENTAÇÃO DE PASSAGEIROS, MERCADORIAS, INCLUSIVE SUAS OPERAÇÕES E LOGÍSTICAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "210101",
+    "codigo_municipal": "305",
+    "descricao": "SERVIÇOS DE REGISTROS PÚBLICOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "210101",
+    "codigo_municipal": "306",
+    "descricao": "SERVIÇOS CARTORÁRIOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "210101",
+    "codigo_municipal": "307",
+    "descricao": "SERVIÇOS NOTARIAIS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "220101",
+    "codigo_municipal": "308",
+    "descricao": "SERVIÇOS DE EXPLORAÇÃO DE RODOVIA MEDIANTE COBRANÇA DE PREÇO OU PEDÁGIO DOS USUÁRIOS, ENVOLVENDO EXECUÇÃO DE SERVIÇOS DE CONSERVAÇÃO, MANUTENÇÃO, MELHORAMENTOS PARA ADEQUAÇÃO DE CAPACIDADE E SEGURANÇA DE TRÂNSITO, OPERAÇÃO, MONITORAÇÃO, ASSISTÊNCIA AOS USUÁRIOS E OUTROS SERVIÇOS DEFINIDOS EM CONTRATOS, ATOS DE CONCESSÃO OU DE PERMISSÃO OU EM NORMAS OFICIAIS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "220101",
+    "codigo_municipal": "309",
+    "descricao": "SERVIÇOS DEFINIDOS EM CONTRATOS COMO SENDO DE OPERAÇÃO, MANUTENÇÃO, COORDENAÇÃO, FORNECIMENTO, FISCALIZAÇÃO E INSTALAÇÃO DE EQUIPAMETOS ESTÁTICOS OU PORTÁTEIS, FIXOS OU NÃO, PARA REGISTRO DE INFRAÇÕES DE EXCESSO DE VELOCIDADES, OU DE PASSAGEM, EM RODOVIAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "230101",
+    "codigo_municipal": "310",
+    "descricao": "SERVIÇOS DE PROGRAMAÇÃO E COMUNICAÇÃO VISUAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "230102",
+    "codigo_municipal": "311",
+    "descricao": "DESENHO INDUSTRIAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "240101",
+    "codigo_municipal": "312",
+    "descricao": "SERVIÇOS DE CHAVEIROS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "240101",
+    "codigo_municipal": "313",
+    "descricao": "CONFECÇÃO E GRAVAÇÃO DE CARIMBOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "240102",
+    "codigo_municipal": "314",
+    "descricao": "CONFECÇÃO DE PLACAS, SINALIZAÇÃO VISUAL, BANNERS E ADESIVOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "250101",
+    "codigo_municipal": "315",
+    "descricao": "FUNERAIS, INCLUSIVE FORNECIMENTO DE CAIXÃO, URNA OU ESQUIFES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "250101",
+    "codigo_municipal": "316",
+    "descricao": "ALUGUEL DE CAPELA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "250101",
+    "codigo_municipal": "317",
+    "descricao": "TRANSPORTE DO CORPO CADAVÉRICO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "250101",
+    "codigo_municipal": "318",
+    "descricao": "FORNECIMENTO DE FLORES, COROAS, VÉU, ESSA E OUTROS PARAMENTOS OU ADORNOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "250101",
+    "codigo_municipal": "319",
+    "descricao": "DESEMBARAÇO DE CERTIDÃO DE ÓBITO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "250101",
+    "codigo_municipal": "320",
+    "descricao": "EMBALSAMENTO, EMBELEZAMENTO, CONSERVAÇÃO OU RESTAURAÇÃO DE CADÁVERES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "250201",
+    "codigo_municipal": "321",
+    "descricao": "TRANSLADO INTRAMUNICIPAL DE CORPOS OU PARTES DE CORPOS CADAVÉRICOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "250202",
+    "codigo_municipal": "322",
+    "descricao": "CREMAÇÃO DE CORPOS OU PARTES DE CORPOS CADAVÉRICOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "250301",
+    "codigo_municipal": "323",
+    "descricao": "PLANOS OU CONVÊNIOS FUNERÁRIOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "250401",
+    "codigo_municipal": "324",
+    "descricao": "MANUTENÇÃO E CONSERVAÇÃO DE JAZIGOS E CEMITÉRIOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "250501",
+    "codigo_municipal": "325",
+    "descricao": "CESSÃO DE USO DE ESPAÇOS EM CEMITÉRIOS PARA SEPULTAMENTO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "260101",
+    "codigo_municipal": "326",
+    "descricao": "COLETA, REMESSA OU ENTREGA DE CORRESPONDÊNCIAS, DOCUMENTOS, OBJETOS, BENS OU VALORES, PELOS CORREIOS E SUAS AGÊNCIAS FRANQUEADAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "260101",
+    "codigo_municipal": "328",
+    "descricao": "TRANSPORTE DE VALORES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "260102",
+    "codigo_municipal": "327",
+    "descricao": "COLETA, REMESSA OU ENTREGA DE CORRESPONDÊNCIAS, DOCUMENTOS, OBJETOS, BENS OU VALORES, POR COURRIER OU MOTO-BOY.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "270101",
+    "codigo_municipal": "329",
+    "descricao": "SERVIÇO DE ASSISTÊNCIA SOCIAL.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "280101",
+    "codigo_municipal": "330",
+    "descricao": "AVALIAÇÃO DE BENS E SERVIÇOS DE QUALQUER NATUREZA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "290101",
+    "codigo_municipal": "331",
+    "descricao": "BIBLIOTECONOMIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "300101",
+    "codigo_municipal": "332",
+    "descricao": "BIOLOGIA, BIOTECNOLOGIA E QUÍMICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "300102",
+    "codigo_municipal": "332",
+    "descricao": "BIOLOGIA, BIOTECNOLOGIA E QUÍMICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "310101",
+    "codigo_municipal": "333",
+    "descricao": "SERVIÇOS TÉCNICOS EM EDIFICAÇÕES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "310102",
+    "codigo_municipal": "334",
+    "descricao": "SERVIÇOS TÉCNICOS EM ELETRÔNICA OU ELETROTÉCNICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "310103",
+    "codigo_municipal": "335",
+    "descricao": "SERVIÇOS TÉCNICOS EM MECÂNICA OU MECATRÔNICA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "310104",
+    "codigo_municipal": "336",
+    "descricao": "SERVIÇOS TÉCNICOS EM TELECOMUNICAÇÕES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "320101",
+    "codigo_municipal": "337",
+    "descricao": "SERVIÇOS DE DESENHOS TÉCNICOS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "330101",
+    "codigo_municipal": "338",
+    "descricao": "DESEMBARAÇO ADUANEIRO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "330101",
+    "codigo_municipal": "339",
+    "descricao": "SERVIÇOS DE COMISSÁRIOS E DESPACHANTES.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "340101",
+    "codigo_municipal": "340",
+    "descricao": "INVESTIGAÇÃO PARTICULAR E DETETIVE.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "350101",
+    "codigo_municipal": "341",
+    "descricao": "REPORTAGEM.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "350101",
+    "codigo_municipal": "343",
+    "descricao": "JORNALISMO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "350102",
+    "codigo_municipal": "342",
+    "descricao": "ASSESSORIA DE IMPRENSA E RELAÇÕES PÚBLICAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "350103",
+    "codigo_municipal": "342",
+    "descricao": "ASSESSORIA DE IMPRENSA E RELAÇÕES PÚBLICAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "360101",
+    "codigo_municipal": "344",
+    "descricao": "METEOROLOGIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "370101",
+    "codigo_municipal": "345",
+    "descricao": "SERVIÇOS DE ARTISTAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "370101",
+    "codigo_municipal": "346",
+    "descricao": "SERVIÇOS DE ATLETAS.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "370101",
+    "codigo_municipal": "347",
+    "descricao": "SERVIÇOS DE MODELOS E MANEQUINS",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "380101",
+    "codigo_municipal": "348",
+    "descricao": "SERVIÇOS DE MUSEOLOGIA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "390101",
+    "codigo_municipal": "349",
+    "descricao": "OURIVESARIA E LAPIDAÇÃO.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   },
+   {
+    "ctribnac": "400101",
+    "codigo_municipal": "350",
+    "descricao": "OBRAS DE ARTE SOB ENCOMENDA.",
+    "aliquota": "5",
+    "situacao": "administrado"
+   }
+  ]
+ }
+}

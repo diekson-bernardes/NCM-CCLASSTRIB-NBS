@@ -1,0 +1,2030 @@
+[
+ {
+  "ctribnac": "010101",
+  "item": "01.01",
+  "descricao": "Análise e desenvolvimento de sistemas.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "010201",
+  "item": "01.02",
+  "descricao": "Programação.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "010301",
+  "item": "01.03",
+  "descricao": "Processamento de dados, textos, imagens, vídeos, páginas eletrônicas, aplicativos e sistemas de informação, entre outros formatos, e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "010302",
+  "item": "01.03",
+  "descricao": "Armazenamento ou hospedagem de dados, textos, imagens, vídeos, páginas eletrônicas, aplicativos e sistemas de informação, entre outros formatos, e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "010401",
+  "item": "01.04",
+  "descricao": "Elaboração de programas de computadores, inclusive de jogos eletrônicos, independentemente da arquitetura construtiva da máquina em que o programa será executado, incluindo tablets, smartphones e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "010501",
+  "item": "01.05",
+  "descricao": "Licenciamento ou cessão de direito de uso de programas de computação.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "010601",
+  "item": "01.06",
+  "descricao": "Assessoria e consultoria em informática.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "010701",
+  "item": "01.07",
+  "descricao": "Suporte técnico em informática, inclusive instalação, configuração e manutenção de programas de computação e bancos de dados.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "010801",
+  "item": "01.08",
+  "descricao": "Planejamento, confecção, manutenção e atualização de páginas eletrônicas.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "010901",
+  "item": "01.09",
+  "descricao": "Disponibilização, sem cessão definitiva, de conteúdos de áudio por meio da internet (exceto a distribuição de conteúdos pelas prestadoras de Serviço de Acesso Condicionado, de que trata a Lei nº 12.485, de 12 de setembro de 2011, sujeita ao ICMS).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "010902",
+  "item": "01.09",
+  "descricao": "Disponibilização, sem cessão definitiva, de conteúdos de vídeo, imagem e texto por meio da internet, respeitada a imunidade de livros, jornais e periódicos (exceto a distribuição de conteúdos pelas prestadoras de Serviço de Acesso Condicionado, de que trata a Lei nº 12.485, de 12 de setembro de 2011, sujeita ao ICMS).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "020101",
+  "item": "02.01",
+  "descricao": "Serviços de pesquisas e desenvolvimento de qualquer natureza.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "030201",
+  "item": "03.02",
+  "descricao": "Cessão de direito de uso de marcas e de sinais de propaganda.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "030301",
+  "item": "03.03",
+  "descricao": "Exploração de salões de festas, centro de convenções, stands e congêneres, para realização de eventos ou negócios de qualquer natureza.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "030302",
+  "item": "03.03",
+  "descricao": "Exploração de escritórios virtuais e congêneres, para realização de eventos ou negócios de qualquer natureza.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "030303",
+  "item": "03.03",
+  "descricao": "Exploração de quadras esportivas, estádios, ginásios, canchas e congêneres, para realização de eventos ou negócios de qualquer natureza.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "030304",
+  "item": "03.03",
+  "descricao": "Exploração de auditórios, casas de espetáculos e congêneres, para realização de eventos ou negócios de qualquer natureza.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "030305",
+  "item": "03.03",
+  "descricao": "Exploração de parques de diversões e congêneres, para realização de eventos ou negócios de qualquer natureza.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "030401",
+  "item": "03.04",
+  "descricao": "Locação, sublocação, arrendamento, direito de passagem ou permissão de uso, compartilhado ou não, de ferrovia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "030402",
+  "item": "03.04",
+  "descricao": "Locação, sublocação, arrendamento, direito de passagem ou permissão de uso, compartilhado ou não, de rodovia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "030403",
+  "item": "03.04",
+  "descricao": "Locação, sublocação, arrendamento, direito de passagem ou permissão de uso, compartilhado ou não, de postes, cabos, dutos e condutos de qualquer natureza.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "030501",
+  "item": "03.05",
+  "descricao": "Cessão de andaimes, palcos, coberturas e outras estruturas de uso temporário.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040101",
+  "item": "04.01",
+  "descricao": "Medicina.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040102",
+  "item": "04.01",
+  "descricao": "Biomedicina.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040201",
+  "item": "04.02",
+  "descricao": "Análises clínicas e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040202",
+  "item": "04.02",
+  "descricao": "Patologia e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040203",
+  "item": "04.02",
+  "descricao": "Eletricidade médica (eletroestimulação de nervos e musculos, cardioversão, etc) e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040204",
+  "item": "04.02",
+  "descricao": "Radioterapia, quimioterapia e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040205",
+  "item": "04.02",
+  "descricao": "Ultra-sonografia, ressonância magnética, radiologia, tomografia e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040301",
+  "item": "04.03",
+  "descricao": "Hospitais e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040302",
+  "item": "04.03",
+  "descricao": "Laboratórios e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040303",
+  "item": "04.03",
+  "descricao": "Clínicas, sanatórios, manicômios, casas de saúde, prontos-socorros, ambulatórios e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040401",
+  "item": "04.04",
+  "descricao": "Instrumentação cirúrgica.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040501",
+  "item": "04.05",
+  "descricao": "Acupuntura.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040601",
+  "item": "04.06",
+  "descricao": "Enfermagem, inclusive serviços auxiliares.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040701",
+  "item": "04.07",
+  "descricao": "Serviços farmacêuticos.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040801",
+  "item": "04.08",
+  "descricao": "Terapia ocupacional.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040802",
+  "item": "04.08",
+  "descricao": "Fisioterapia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040803",
+  "item": "04.08",
+  "descricao": "Fonoaudiologia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "040901",
+  "item": "04.09",
+  "descricao": "Terapias de qualquer espécie destinadas ao tratamento físico, orgânico e mental.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "041001",
+  "item": "04.10",
+  "descricao": "Nutrição.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "041101",
+  "item": "04.11",
+  "descricao": "Obstetrícia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "041201",
+  "item": "04.12",
+  "descricao": "Odontologia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "041301",
+  "item": "04.13",
+  "descricao": "Ortóptica.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "041401",
+  "item": "04.14",
+  "descricao": "Próteses sob encomenda.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "041501",
+  "item": "04.15",
+  "descricao": "Psicanálise.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "041601",
+  "item": "04.16",
+  "descricao": "Psicologia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "041701",
+  "item": "04.17",
+  "descricao": "Casas de repouso e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "041702",
+  "item": "04.17",
+  "descricao": "Casas de recuperação e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "041703",
+  "item": "04.17",
+  "descricao": "Creches e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "041704",
+  "item": "04.17",
+  "descricao": "Asilos e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "041801",
+  "item": "04.18",
+  "descricao": "Inseminação artificial, fertilização in vitro e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "041901",
+  "item": "04.19",
+  "descricao": "Bancos de sangue, leite, pele, olhos, óvulos, sêmen e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "042001",
+  "item": "04.20",
+  "descricao": "Coleta de sangue, leite, tecidos, sêmen, órgãos e materiais biológicos de qualquer espécie.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "042101",
+  "item": "04.21",
+  "descricao": "Unidade de atendimento, assistência ou tratamento móvel e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "042201",
+  "item": "04.22",
+  "descricao": "Planos de medicina de grupo ou individual e convênios para prestação de assistência médica, hospitalar, odontológica e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "042301",
+  "item": "04.23",
+  "descricao": "Outros planos de saúde que se cumpram através de serviços de terceiros contratados, credenciados, cooperados ou apenas pagos pelo operador do plano mediante indicação do beneficiário.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "050101",
+  "item": "05.01",
+  "descricao": "Medicina veterinária",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "050102",
+  "item": "05.01",
+  "descricao": "Zootecnia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "050201",
+  "item": "05.02",
+  "descricao": "Hospitais e congêneres, na área veterinária.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "050202",
+  "item": "05.02",
+  "descricao": "Clínicas, ambulatórios, prontos-socorros e congêneres, na área veterinária.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "050301",
+  "item": "05.03",
+  "descricao": "Laboratórios de análise na área veterinária.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "050401",
+  "item": "05.04",
+  "descricao": "Inseminação artificial, fertilização in vitro e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "050501",
+  "item": "05.05",
+  "descricao": "Bancos de sangue e de órgãos e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "050601",
+  "item": "05.06",
+  "descricao": "Coleta de sangue, leite, tecidos, sêmen, órgãos e materiais biológicos de qualquer espécie.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "050701",
+  "item": "05.07",
+  "descricao": "Unidade de atendimento, assistência ou tratamento móvel e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "050801",
+  "item": "05.08",
+  "descricao": "Guarda, tratamento, amestramento, embelezamento, alojamento e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "050901",
+  "item": "05.09",
+  "descricao": "Planos de atendimento e assistência médico-veterinária.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "060101",
+  "item": "06.01",
+  "descricao": "Barbearia, cabeleireiros, manicuros, pedicuros e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "060201",
+  "item": "06.02",
+  "descricao": "Esteticistas, tratamento de pele, depilação e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "060301",
+  "item": "06.03",
+  "descricao": "Banhos, duchas, sauna, massagens e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "060401",
+  "item": "06.04",
+  "descricao": "Ginástica, dança, esportes, natação, artes marciais e demais atividades físicas.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "060501",
+  "item": "06.05",
+  "descricao": "Centros de emagrecimento, spa e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "060601",
+  "item": "06.06",
+  "descricao": "Aplicação de tatuagens, piercings e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070101",
+  "item": "07.01",
+  "descricao": "Engenharia e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070102",
+  "item": "07.01",
+  "descricao": "Agronomia e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070103",
+  "item": "07.01",
+  "descricao": "Agrimensura e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070104",
+  "item": "07.01",
+  "descricao": "Arquitetura, urbanismo e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070105",
+  "item": "07.01",
+  "descricao": "Geologia e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070106",
+  "item": "07.01",
+  "descricao": "Paisagismo e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070201",
+  "item": "07.02",
+  "descricao": "Execução, por administração, de obras de construção civil, hidráulica ou elétrica e de outras obras semelhantes, inclusive sondagem, perfuração de poços, escavação, drenagem e irrigação, terraplanagem, pavimentação, concretagem e a instalação e montagem de produtos, peças e equipamentos (exceto o fornecimento de mercadorias produzidas pelo prestador de serviços fora do local da prestação dos serviços, que fica sujeito ao ICMS).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070202",
+  "item": "07.02",
+  "descricao": "Execução, por empreitada ou subempreitada, de obras de construção civil, hidráulica ou elétrica e de outras obras semelhantes, inclusive sondagem, perfuração de poços, escavação, drenagem e irrigação, terraplanagem, pavimentação, concretagem e a instalação e montagem de produtos, peças e equipamentos (exceto o fornecimento de mercadorias produzidas pelo prestador de serviços fora do local da prestação dos serviços, que fica sujeito ao ICMS).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070301",
+  "item": "07.03",
+  "descricao": "Elaboração de planos diretores, estudos de viabilidade, estudos organizacionais e outros, relacionados com obras e serviços de engenharia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070302",
+  "item": "07.03",
+  "descricao": "Elaboração de anteprojetos, projetos básicos e projetos executivos para trabalhos de engenharia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070401",
+  "item": "07.04",
+  "descricao": "Demolição.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070501",
+  "item": "07.05",
+  "descricao": "Reparação, conservação e reforma de edifícios e congêneres (exceto o fornecimento de mercadorias produzidas pelo prestador dos serviços, fora do local da prestação dos serviços, que fica sujeito ao ICMS).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070502",
+  "item": "07.05",
+  "descricao": "Reparação, conservação e reforma de estradas, pontes, portos e congêneres (exceto o fornecimento de mercadorias produzidas pelo prestador dos serviços, fora do local da prestação dos serviços, que fica sujeito ao ICMS).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070601",
+  "item": "07.06",
+  "descricao": "Colocação e instalação de tapetes, carpetes, cortinas e congêneres, com material fornecido pelo tomador do serviço.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070602",
+  "item": "07.06",
+  "descricao": "Colocação e instalação de assoalhos, revestimentos de parede, vidros, divisórias, placas de gesso e congêneres, com material fornecido pelo tomador do serviço.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070701",
+  "item": "07.07",
+  "descricao": "Recuperação, raspagem, polimento e lustração de pisos e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070801",
+  "item": "07.08",
+  "descricao": "Calafetação.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070901",
+  "item": "07.09",
+  "descricao": "Varrição, coleta e remoção de lixo, rejeitos e outros resíduos quaisquer.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "070902",
+  "item": "07.09",
+  "descricao": "Incineração, tratamento, reciclagem, separação e destinação final de lixo, rejeitos e outros resíduos quaisquer.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "071001",
+  "item": "07.10",
+  "descricao": "Limpeza, manutenção e conservação de vias e logradouros públicos, parques, jardins e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "071002",
+  "item": "07.10",
+  "descricao": "Limpeza, manutenção e conservação de imóveis, chaminés, piscinas e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "071101",
+  "item": "07.11",
+  "descricao": "Decoração.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "071102",
+  "item": "07.11",
+  "descricao": "Jardinagem, inclusive corte e poda de árvores.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "071201",
+  "item": "07.12",
+  "descricao": "Controle e tratamento de efluentes de qualquer natureza e de agentes físicos, químicos e biológicos.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "071301",
+  "item": "07.13",
+  "descricao": "Dedetização, desinfecção, desinsetização, imunização, higienização, desratização, pulverização e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "071601",
+  "item": "07.16",
+  "descricao": "Florestamento, reflorestamento, semeadura, adubação, reparação de solo, plantio, silagem, colheita, corte e descascamento de árvores, silvicultura, exploração florestal e dos serviços congêneres indissociáveis da formação, manutenção e colheita de florestas, para quaisquer fins e por quaisquer meios.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "071701",
+  "item": "07.17",
+  "descricao": "Escoramento, contenção de encostas e serviços congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "071801",
+  "item": "07.18",
+  "descricao": "Limpeza e dragagem de rios, portos, canais, baías, lagos, lagoas, represas, açudes e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "071901",
+  "item": "07.19",
+  "descricao": "Acompanhamento e fiscalização da execução de obras de engenharia, arquitetura e urbanismo.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "072001",
+  "item": "07.20",
+  "descricao": "Aerofotogrametria (inclusive interpretação), cartografia, mapeamento e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "072002",
+  "item": "07.20",
+  "descricao": "Levantamentos batimétricos, geográficos, geodésicos, geológicos, geofísicos e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "072003",
+  "item": "07.20",
+  "descricao": "Levantamentos topográficos e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "072101",
+  "item": "07.21",
+  "descricao": "Pesquisa, perfuração, cimentação, mergulho, perfilagem, concretação, testemunhagem, pescaria, estimulação e outros serviços relacionados com a exploração e explotação de petróleo, gás natural e de outros recursos minerais.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "072201",
+  "item": "07.22",
+  "descricao": "Nucleação e bombardeamento de nuvens e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "080101",
+  "item": "08.01",
+  "descricao": "Ensino regular pré-escolar, fundamental e médio.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "080102",
+  "item": "08.01",
+  "descricao": "Ensino regular superior.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "080201",
+  "item": "08.02",
+  "descricao": "Instrução, treinamento, orientação pedagógica e educacional, avaliação de conhecimentos de qualquer natureza.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "090101",
+  "item": "09.01",
+  "descricao": "Hospedagem em hotéis, hotelaria marítima e congêneres (o valor da alimentação e gorjeta, quando incluído no preço da diária, fica sujeito ao Imposto Sobre Serviços).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "090102",
+  "item": "09.01",
+  "descricao": "Hospedagem em pensões, albergues, pousadas, hospedarias, ocupação por temporada com fornecimento de serviços e congêneres (o valor da alimentação e gorjeta, quando incluído no preço da diária, fica sujeito ao Imposto Sobre Serviços).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "090103",
+  "item": "09.01",
+  "descricao": "Hospedagem em motéis e congêneres (o valor da alimentação e gorjeta, quando incluído no preço da diária, fica sujeito ao Imposto Sobre Serviços).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "090104",
+  "item": "09.01",
+  "descricao": "Hospedagem em apart-service condominiais, flat, apart-hotéis, hotéis residência, residence-service, suite service e congêneres (o valor da alimentação e gorjeta, quando incluído no preço da diária, fica sujeito ao Imposto Sobre Serviços).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "090201",
+  "item": "09.02",
+  "descricao": "Agenciamento e intermediação de programas de turismo, passeios, viagens, excursões, hospedagens e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "090202",
+  "item": "09.02",
+  "descricao": "Organização, promoção e execução de programas de turismo, passeios, viagens, excursões, hospedagens e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "090301",
+  "item": "09.03",
+  "descricao": "Guias de turismo.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100101",
+  "item": "10.01",
+  "descricao": "Agenciamento, corretagem ou intermediação de câmbio.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100102",
+  "item": "10.01",
+  "descricao": "Agenciamento, corretagem ou intermediação de seguros.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100103",
+  "item": "10.01",
+  "descricao": "Agenciamento, corretagem ou intermediação de cartões de crédito.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100104",
+  "item": "10.01",
+  "descricao": "Agenciamento, corretagem ou intermediação de planos de saúde.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100105",
+  "item": "10.01",
+  "descricao": "Agenciamento, corretagem ou intermediação de planos de previdência privada.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100201",
+  "item": "10.02",
+  "descricao": "Agenciamento, corretagem ou intermediação de títulos em geral e valores mobiliários.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100202",
+  "item": "10.02",
+  "descricao": "Agenciamento, corretagem ou intermediação de contratos quaisquer.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100301",
+  "item": "10.03",
+  "descricao": "Agenciamento, corretagem ou intermediação de direitos de propriedade industrial, artística ou literária.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100401",
+  "item": "10.04",
+  "descricao": "Agenciamento, corretagem ou intermediação de contratos de arrendamento mercantil (leasing).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100402",
+  "item": "10.04",
+  "descricao": "Agenciamento, corretagem ou intermediação de contratos de franquia (franchising).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100403",
+  "item": "10.04",
+  "descricao": "Agenciamento, corretagem ou intermediação de faturização (factoring).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100501",
+  "item": "10.05",
+  "descricao": "Agenciamento, corretagem ou intermediação de bens móveis ou imóveis, não abrangidos em outros itens ou subitens, por quaisquer meios.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100502",
+  "item": "10.05",
+  "descricao": "Agenciamento, corretagem ou intermediação de bens móveis ou imóveis realizados no âmbito de Bolsas de Mercadorias e Futuros, por quaisquer meios.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100601",
+  "item": "10.06",
+  "descricao": "Agenciamento marítimo.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100701",
+  "item": "10.07",
+  "descricao": "Agenciamento de notícias.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100801",
+  "item": "10.08",
+  "descricao": "Agenciamento de publicidade e propaganda, inclusive o agenciamento de veiculação por quaisquer meios.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "100901",
+  "item": "10.09",
+  "descricao": "Representação de qualquer natureza, inclusive comercial.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "101001",
+  "item": "10.10",
+  "descricao": "Distribuição de bens de terceiros.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "110101",
+  "item": "11.01",
+  "descricao": "Guarda e estacionamento de veículos terrestres automotores.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "110102",
+  "item": "11.01",
+  "descricao": "Guarda e estacionamento de aeronaves e de embarcações.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "110201",
+  "item": "11.02",
+  "descricao": "Vigilância, segurança ou monitoramento de bens, pessoas e semoventes.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "110301",
+  "item": "11.03",
+  "descricao": "Escolta, inclusive de veículos e cargas.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "110401",
+  "item": "11.04",
+  "descricao": "Armazenamento, depósito, guarda de bens de qualquer espécie.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "110402",
+  "item": "11.04",
+  "descricao": "Carga, descarga, arrumação de bens de qualquer espécie.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "110501",
+  "item": "11.05",
+  "descricao": "Serviços relacionados ao monitoramento e rastreamento a distância, em qualquer via ou local, de veículos, cargas, pessoas e semoventes em circulação ou movimento, realizados por meio de telefonia móvel, transmissão de satélites, rádio ou qualquer outro meio, inclusive pelas empresas de Tecnologia da Informação Veicular, independentemente de o prestador de serviços ser proprietário ou não da infraestrutura de telecomunicações que utiliza.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "120101",
+  "item": "12.01",
+  "descricao": "Espetáculos teatrais.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "120201",
+  "item": "12.02",
+  "descricao": "Exibições cinematográficas.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "120301",
+  "item": "12.03",
+  "descricao": "Espetáculos circenses.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "120401",
+  "item": "12.04",
+  "descricao": "Programas de auditório.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "120501",
+  "item": "12.05",
+  "descricao": "Parques de diversões, centros de lazer e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "120601",
+  "item": "12.06",
+  "descricao": "Boates, taxi-dancing e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "120701",
+  "item": "12.07",
+  "descricao": "Shows, ballet, danças, desfiles, bailes, óperas, concertos, recitais, festivais e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "120801",
+  "item": "12.08",
+  "descricao": "Feiras, exposições, congressos e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "120901",
+  "item": "12.09",
+  "descricao": "Bilhares.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "120902",
+  "item": "12.09",
+  "descricao": "Boliches.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "120903",
+  "item": "12.09",
+  "descricao": "Diversões eletrônicas ou não.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "121001",
+  "item": "12.10",
+  "descricao": "Corridas e competições de animais.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "121101",
+  "item": "12.11",
+  "descricao": "Competições esportivas ou de destreza física ou intelectual, com ou sem a participação do espectador.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "121201",
+  "item": "12.12",
+  "descricao": "Execução de música.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "121301",
+  "item": "12.13",
+  "descricao": "Produção, mediante ou sem encomenda prévia, de eventos, espetáculos, entrevistas, shows, ballet, danças, desfiles, bailes, teatros, óperas, concertos, recitais, festivais e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "121401",
+  "item": "12.14",
+  "descricao": "Fornecimento de música para ambientes fechados ou não, mediante transmissão por qualquer processo.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "121501",
+  "item": "12.15",
+  "descricao": "Desfiles de blocos carnavalescos ou folclóricos, trios elétricos e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "121601",
+  "item": "12.16",
+  "descricao": "Exibição de filmes, entrevistas, musicais, espetáculos, shows, concertos, desfiles, óperas, competições esportivas, de destreza intelectual ou congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "121701",
+  "item": "12.17",
+  "descricao": "Recreação e animação, inclusive em festas e eventos de qualquer natureza.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "130201",
+  "item": "13.02",
+  "descricao": "Fonografia ou gravação de sons, inclusive trucagem, dublagem, mixagem e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "130301",
+  "item": "13.03",
+  "descricao": "Fotografia e cinematografia, inclusive revelação, ampliação, cópia, reprodução, trucagem e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "130401",
+  "item": "13.04",
+  "descricao": "Reprografia, microfilmagem e digitalização.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "130501",
+  "item": "13.05",
+  "descricao": "Composição gráfica, inclusive confecção de impressos gráficos, fotocomposição, clicheria, zincografia, litografia e fotolitografia, exceto se destinados a posterior operação de comercialização ou industrialização, ainda que incorporados, de qualquer forma, a outra mercadoria que deva ser objeto de posterior circulação, tais como bulas, rótulos, etiquetas, caixas, cartuchos, embalagens e manuais técnicos e de instrução, quando ficarão sujeitos ao ICMS.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "140101",
+  "item": "14.01",
+  "descricao": "Lubrificação, limpeza, lustração, revisão, carga e recarga, conserto, restauração, blindagem, manutenção e conservação de máquinas, veículos, aparelhos, equipamentos, motores, elevadores ou de qualquer objeto (exceto peças e partes empregadas, que ficam sujeitas ao ICMS).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "140201",
+  "item": "14.02",
+  "descricao": "Assistência técnica.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "140301",
+  "item": "14.03",
+  "descricao": "Recondicionamento de motores (exceto peças e partes empregadas, que ficam sujeitas ao ICMS).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "140401",
+  "item": "14.04",
+  "descricao": "Recauchutagem ou regeneração de pneus.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "140501",
+  "item": "14.05",
+  "descricao": "Restauração, recondicionamento, acondicionamento, pintura, beneficiamento, lavagem, secagem, tingimento, galvanoplastia, anodização, corte, recorte, plastificação, costura, acabamento, polimento e congêneres de objetos quaisquer.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "140601",
+  "item": "14.06",
+  "descricao": "Instalação e montagem de aparelhos, máquinas e equipamentos, inclusive montagem industrial, prestados ao usuário final, exclusivamente com material por ele fornecido.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "140701",
+  "item": "14.07",
+  "descricao": "Colocação de molduras e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "140801",
+  "item": "14.08",
+  "descricao": "Encadernação, gravação e douração de livros, revistas e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "140901",
+  "item": "14.09",
+  "descricao": "Alfaiataria e costura, quando o material for fornecido pelo usuário final, exceto aviamento.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "141001",
+  "item": "14.10",
+  "descricao": "Tinturaria e lavanderia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "141101",
+  "item": "14.11",
+  "descricao": "Tapeçaria e reforma de estofamentos em geral.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "141201",
+  "item": "14.12",
+  "descricao": "Funilaria e lanternagem.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "141301",
+  "item": "14.13",
+  "descricao": "Carpintaria.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "141302",
+  "item": "14.13",
+  "descricao": "Serralheria.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "141401",
+  "item": "14.14",
+  "descricao": "Guincho intramunicipal.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "141402",
+  "item": "14.14",
+  "descricao": "Guindaste e içamento.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "141403",
+  "item": "14.14",
+  "descricao": "Guincho intramunicipal em construção civil.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "141404",
+  "item": "14.14",
+  "descricao": "Guindaste e içamento em construção civil.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150101",
+  "item": "15.01",
+  "descricao": "Administração de fundos quaisquer e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150102",
+  "item": "15.01",
+  "descricao": "Administração de consórcio e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150103",
+  "item": "15.01",
+  "descricao": "Administração de cartão de crédito ou débito e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150104",
+  "item": "15.01",
+  "descricao": "Administração de carteira de clientes e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150105",
+  "item": "15.01",
+  "descricao": "Administração de cheques pré-datados e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150201",
+  "item": "15.02",
+  "descricao": "Abertura de conta-corrente no País, bem como a manutenção da referida conta ativa e inativa.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150202",
+  "item": "15.02",
+  "descricao": "Abertura de conta-corrente no exterior, bem como a manutenção da referida conta ativa e inativa.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150203",
+  "item": "15.02",
+  "descricao": "Abertura de conta de investimentos e aplicação no País, bem como a manutenção da referida conta ativa e inativa.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150204",
+  "item": "15.02",
+  "descricao": "Abertura de conta de investimentos e aplicação no exterior, bem como a manutenção da referida conta ativa e inativa.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150205",
+  "item": "15.02",
+  "descricao": "Abertura de caderneta de poupança no País, bem como a manutenção da referida conta ativa e inativa.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150206",
+  "item": "15.02",
+  "descricao": "Abertura de caderneta de poupança no exterior, bem como a manutenção da referida conta ativa e inativa.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150207",
+  "item": "15.02",
+  "descricao": "Abertura de contas em geral no País, não abrangida em outro subitem, bem como a manutenção das referidas contas ativas e inativas.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150208",
+  "item": "15.02",
+  "descricao": "Abertura de contas em geral no exterior, não abrangida em outro subitem, bem como a manutenção das referidas contas ativas e inativas.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150301",
+  "item": "15.03",
+  "descricao": "Locação de cofres particulares.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150302",
+  "item": "15.03",
+  "descricao": "Manutenção de cofres particulares.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150303",
+  "item": "15.03",
+  "descricao": "Locação de terminais eletrônicos.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150304",
+  "item": "15.03",
+  "descricao": "Manutenção de terminais eletrônicos.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150305",
+  "item": "15.03",
+  "descricao": "Locação de terminais de atendimento.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150306",
+  "item": "15.03",
+  "descricao": "Manutenção de terminais de atendimento.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150307",
+  "item": "15.03",
+  "descricao": "Locação de bens e equipamentos em geral.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150308",
+  "item": "15.03",
+  "descricao": "Manutenção de bens e equipamentos em geral.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150401",
+  "item": "15.04",
+  "descricao": "Fornecimento ou emissão de atestados em geral, inclusive atestado de idoneidade, atestado de capacidade financeira e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150501",
+  "item": "15.05",
+  "descricao": "Cadastro, elaboração de ficha cadastral, renovação cadastral e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150502",
+  "item": "15.05",
+  "descricao": "Inclusão no Cadastro de Emitentes de Cheques sem Fundos - CCF.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150503",
+  "item": "15.05",
+  "descricao": "Exclusão no Cadastro de Emitentes de Cheques sem Fundos - CCF.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150504",
+  "item": "15.05",
+  "descricao": "Inclusão em quaisquer outros bancos cadastrais.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150505",
+  "item": "15.05",
+  "descricao": "Exclusão em quaisquer outros bancos cadastrais.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150601",
+  "item": "15.06",
+  "descricao": "Emissão, reemissão e fornecimento de avisos, comprovantes e documentos em geral",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150602",
+  "item": "15.06",
+  "descricao": "Abono de firmas.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150603",
+  "item": "15.06",
+  "descricao": "Coleta e entrega de documentos, bens e valores.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150604",
+  "item": "15.06",
+  "descricao": "Comunicação com outra agência ou com a administração central.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150605",
+  "item": "15.06",
+  "descricao": "Licenciamento eletrônico de veículos.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150606",
+  "item": "15.06",
+  "descricao": "Transferência de veículos.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150607",
+  "item": "15.06",
+  "descricao": "Agenciamento fiduciário ou depositário.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150608",
+  "item": "15.06",
+  "descricao": "Devolução de bens em custódia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150701",
+  "item": "15.07",
+  "descricao": "Acesso, movimentação, atendimento e consulta a contas em geral, por qualquer meio ou processo, inclusive por telefone, fac-símile, internet e telex.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150702",
+  "item": "15.07",
+  "descricao": "Acesso a terminais de atendimento, inclusive vinte e quatro horas.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150703",
+  "item": "15.07",
+  "descricao": "Acesso a outro banco e à rede compartilhada.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150704",
+  "item": "15.07",
+  "descricao": "Fornecimento de saldo, extrato e demais informações relativas a contas em geral, por qualquer meio ou processo.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150801",
+  "item": "15.08",
+  "descricao": "Emissão, reemissão, alteração, cessão, substituição, cancelamento e registro de contrato de crédito.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150802",
+  "item": "15.08",
+  "descricao": "Estudo, análise e avaliação de operações de crédito.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150803",
+  "item": "15.08",
+  "descricao": "Emissão, concessão, alteração ou contratação de aval, fiança, anuência e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150804",
+  "item": "15.08",
+  "descricao": "Serviços relativos à abertura de crédito, para quaisquer fins.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "150901",
+  "item": "15.09",
+  "descricao": "Arrendamento mercantil (leasing) de quaisquer bens, inclusive cessão de direitos e obrigações, substituição de garantia, alteração, cancelamento e registro de contrato, e demais serviços relacionados ao arrendamento mercantil (leasing).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151001",
+  "item": "15.10",
+  "descricao": "Serviços relacionados a cobranças em geral, de títulos quaisquer, de contas ou carnês, de câmbio, de tributos e por conta de terceiros, inclusive os efetuados por meio eletrônico, automático ou por máquinas de atendimento.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151002",
+  "item": "15.10",
+  "descricao": "Serviços relacionados a recebimentos em geral, de títulos quaisquer, de contas ou carnês, de câmbio, de tributos e por conta de terceiros, inclusive os efetuados por meio eletrônico, automático ou por máquinas de atendimento.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151003",
+  "item": "15.10",
+  "descricao": "Serviços relacionados a pagamentos em geral, de títulos quaisquer, de contas ou carnês, de câmbio, de tributos e por conta de terceiros, inclusive os efetuados por meio eletrônico, automático ou por máquinas de atendimento.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151004",
+  "item": "15.10",
+  "descricao": "Serviços relacionados a fornecimento de posição de cobrança, recebimento ou pagamento.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151005",
+  "item": "15.10",
+  "descricao": "Serviços relacionados a emissão de carnês, fichas de compensação, impressos e documentos em geral.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151101",
+  "item": "15.11",
+  "descricao": "Devolução de títulos, protesto de títulos, sustação de protesto, manutenção de títulos, reapresentação de títulos, e demais serviços a eles relacionados.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151201",
+  "item": "15.12",
+  "descricao": "Custódia em geral, inclusive de títulos e valores mobiliários.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151301",
+  "item": "15.13",
+  "descricao": "Serviços relacionados a operações de câmbio em geral, edição, alteração, prorrogação, cancelamento e baixa de contrato de câmbio.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151302",
+  "item": "15.13",
+  "descricao": "Serviços relacionados a emissão de registro de exportação ou de crédito.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151303",
+  "item": "15.13",
+  "descricao": "Serviços relacionados a cobrança ou depósito no exterior.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151304",
+  "item": "15.13",
+  "descricao": "Serviços relacionados a emissão, fornecimento e cancelamento de cheques de viagem.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151305",
+  "item": "15.13",
+  "descricao": "Serviços relacionados a fornecimento, transferência, cancelamento e demais serviços relativos a carta de crédito de importação, exportação e garantias recebidas.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151306",
+  "item": "15.13",
+  "descricao": "Serviços relacionados a envio e recebimento de mensagens em geral relacionadas a operações de câmbio.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151401",
+  "item": "15.14",
+  "descricao": "Fornecimento, emissão, reemissão de cartão magnético, cartão de crédito, cartão de débito, cartão salário e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151402",
+  "item": "15.14",
+  "descricao": "Renovação de cartão magnético, cartão de crédito, cartão de débito, cartão salário e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151403",
+  "item": "15.14",
+  "descricao": "Manutenção de cartão magnético, cartão de crédito, cartão de débito, cartão salário e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151501",
+  "item": "15.15",
+  "descricao": "Compensação de cheques e títulos quaisquer.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151502",
+  "item": "15.15",
+  "descricao": "Serviços relacionados a depósito, inclusive depósito identificado, a saque de contas quaisquer, por qualquer meio ou processo, inclusive em terminais eletrônicos e de atendimento.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151601",
+  "item": "15.16",
+  "descricao": "Emissão, reemissão, liquidação, alteração, cancelamento e baixa de ordens de pagamento, ordens de crédito e similares, por qualquer meio ou processo.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151602",
+  "item": "15.16",
+  "descricao": "Serviços relacionados à transferência de valores, dados, fundos, pagamentos e similares, inclusive entre contas em geral.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151701",
+  "item": "15.17",
+  "descricao": "Emissão e fornecimento de cheques quaisquer, avulso ou por talão.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151702",
+  "item": "15.17",
+  "descricao": "Devolução de cheques quaisquer, avulso ou por talão.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151703",
+  "item": "15.17",
+  "descricao": "Sustação, cancelamento e oposição de cheques quaisquer, avulso ou por talão.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151801",
+  "item": "15.18",
+  "descricao": "Serviços relacionados a crédito imobiliário, de avaliação e vistoria de imóvel ou obra.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151802",
+  "item": "15.18",
+  "descricao": "Serviços relacionados a crédito imobiliário, de análise técnica e jurídica.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151803",
+  "item": "15.18",
+  "descricao": "Serviços relacionados a crédito imobiliário, de emissão, reemissão, alteração, transferência e renegociação de contrato.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151804",
+  "item": "15.18",
+  "descricao": "Serviços relacionados a crédito imobiliário, de emissão e reemissão do termo de quitação.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "151805",
+  "item": "15.18",
+  "descricao": "Demais serviços relacionados a crédito imobiliário.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "160101",
+  "item": "16.01",
+  "descricao": "Serviços de transporte coletivo municipal rodoviário de passageiros.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "160102",
+  "item": "16.01",
+  "descricao": "Serviços de transporte coletivo municipal metroviário de passageiros.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "160103",
+  "item": "16.01",
+  "descricao": "Serviços de transporte coletivo municipal ferroviário de passageiros.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "160104",
+  "item": "16.01",
+  "descricao": "Serviços de transporte coletivo municipal aquaviário de passageiros.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "160201",
+  "item": "16.02",
+  "descricao": "Outros serviços de transporte de natureza municipal.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170101",
+  "item": "17.01",
+  "descricao": "Assessoria ou consultoria de qualquer natureza, não contida em outros itens desta lista.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170102",
+  "item": "17.01",
+  "descricao": "Análise, exame, pesquisa, coleta, compilação e fornecimento de dados e informações de qualquer natureza, inclusive cadastro e similares.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170201",
+  "item": "17.02",
+  "descricao": "Datilografia, digitação, estenografia e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170202",
+  "item": "17.02",
+  "descricao": "Expediente, secretaria em geral, apoio e infra-estrutura administrativa e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170203",
+  "item": "17.02",
+  "descricao": "Resposta audível e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170204",
+  "item": "17.02",
+  "descricao": "Redação, edição, revisão e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170205",
+  "item": "17.02",
+  "descricao": "Interpretação, tradução e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170301",
+  "item": "17.03",
+  "descricao": "Planejamento, coordenação, programação ou organização técnica.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170302",
+  "item": "17.03",
+  "descricao": "Planejamento, coordenação, programação ou organização financeira.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170303",
+  "item": "17.03",
+  "descricao": "Planejamento, coordenação, programação ou organização administrativa.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170401",
+  "item": "17.04",
+  "descricao": "Recrutamento, agenciamento, seleção e colocação de mão-de-obra.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170501",
+  "item": "17.05",
+  "descricao": "Fornecimento de mão-de-obra, mesmo em caráter temporário, inclusive de empregados ou trabalhadores, avulsos ou temporários, contratados pelo prestador de serviço.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170601",
+  "item": "17.06",
+  "descricao": "Propaganda e publicidade, inclusive promoção de vendas, planejamento de campanhas ou sistemas de publicidade, elaboração de desenhos, textos e demais materiais publicitários.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170801",
+  "item": "17.08",
+  "descricao": "Franquia (franchising).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "170901",
+  "item": "17.09",
+  "descricao": "Perícias, laudos, exames técnicos e análises técnicas.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "171001",
+  "item": "17.10",
+  "descricao": "Planejamento, organização e administração de feiras, exposições, e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "171002",
+  "item": "17.10",
+  "descricao": "Planejamento, organização e administração de congressos e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "171101",
+  "item": "17.11",
+  "descricao": "Organização de festas e recepções.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "171102",
+  "item": "17.11",
+  "descricao": "Bufê (exceto o fornecimento de alimentação e bebidas, que fica sujeito ao ICMS).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "171201",
+  "item": "17.12",
+  "descricao": "Administração em geral, inclusive de bens e negócios de terceiros.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "171301",
+  "item": "17.13",
+  "descricao": "Leilão e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "171401",
+  "item": "17.14",
+  "descricao": "Advocacia",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "171501",
+  "item": "17.15",
+  "descricao": "Arbitragem de qualquer espécie, inclusive jurídica.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "171601",
+  "item": "17.16",
+  "descricao": "Auditoria.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "171701",
+  "item": "17.17",
+  "descricao": "Análise de Organização e Métodos.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "171801",
+  "item": "17.18",
+  "descricao": "Atuária e cálculos técnicos de qualquer natureza.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "171901",
+  "item": "17.19",
+  "descricao": "Contabilidade, inclusive serviços técnicos e auxiliares.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "172001",
+  "item": "17.20",
+  "descricao": "Consultoria e assessoria econômica ou financeira.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "172101",
+  "item": "17.21",
+  "descricao": "Estatística.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "172201",
+  "item": "17.22",
+  "descricao": "Cobrança em geral.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "172301",
+  "item": "17.23",
+  "descricao": "Assessoria, análise, avaliação, atendimento, consulta, cadastro, seleção, gerenciamento de informações, administração de contas a receber ou a pagar e em geral, relacionados a operações de faturização (factoring).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "172401",
+  "item": "17.24",
+  "descricao": "Apresentação de palestras, conferências, seminários e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "172501",
+  "item": "17.25",
+  "descricao": "Inserção de textos, desenhos e outros materiais de propaganda e publicidade, em qualquer meio (exceto em livros, jornais, periódicos e nas modalidades de serviços de radiodifusão sonora e de sons e imagens de recepção livre e gratuita).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "180101",
+  "item": "18.01",
+  "descricao": "Serviços de regulação de sinistros vinculados a contratos de seguros e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "180102",
+  "item": "18.01",
+  "descricao": "Serviços de inspeção e avaliação de riscos para cobertura de contratos de seguros e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "180103",
+  "item": "18.01",
+  "descricao": "Serviços de prevenção e gerência de riscos seguráveis e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "190101",
+  "item": "19.01",
+  "descricao": "Serviços de distribuição e venda de bilhetes e demais produtos de loteria, cartões, pules ou cupons de apostas, sorteios, prêmios, inclusive os decorrentes de títulos de capitalização e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "190102",
+  "item": "19.01",
+  "descricao": "Serviços de distribuição e venda de bingos e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "200101",
+  "item": "20.01",
+  "descricao": "Serviços portuários, ferroportuários, utilização de porto, movimentação de passageiros, reboque de embarcações, rebocador escoteiro, atracação, desatracação, serviços de praticagem, capatazia, armazenagem de qualquer natureza, serviços acessórios, movimentação de mercadorias, serviços de apoio marítimo, de movimentação ao largo, serviços de armadores, estiva, conferência, logística e congêneres. (prestado em terra)",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "200102",
+  "item": "20.01",
+  "descricao": "Serviços portuários, ferroportuários, utilização de porto, movimentação de passageiros, reboque de embarcações, rebocador escoteiro, atracação, desatracação, serviços de praticagem, capatazia, armazenagem de qualquer natureza, serviços acessórios, movimentação de mercadorias, serviços de apoio marítimo, de movimentação ao largo, serviços de armadores, estiva, conferência, logística e congêneres. (prestado em águas marinhas)",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "200201",
+  "item": "20.02",
+  "descricao": "Serviços aeroportuários, utilização de aeroporto, movimentação de passageiros, armazenagem de qualquer natureza, capatazia, movimentação de aeronaves, serviços de apoio aeroportuários, serviços acessórios, movimentação de mercadorias, logística e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "200301",
+  "item": "20.03",
+  "descricao": "Serviços de terminais rodoviários, ferroviários, metroviários, movimentação de passageiros, mercadorias, inclusive suas operações, logística e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "210101",
+  "item": "21.01",
+  "descricao": "Serviços de registros públicos, cartorários e notariais.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "220101",
+  "item": "22.01",
+  "descricao": "Serviços de exploração de rodovia mediante cobrança de preço ou pedágio dos usuários, envolvendo execução de serviços de conservação, manutenção, melhoramentos para adequação de capacidade e segurança de trânsito, operação, monitoração, assistência aos usuários e outros serviços definidos em contratos, atos de concessão ou de permissão ou em normas oficiais.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "230101",
+  "item": "23.01",
+  "descricao": "Serviços de programação e comunicação visual e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "230102",
+  "item": "23.01",
+  "descricao": "Serviços de desenho industrial e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "240101",
+  "item": "24.01",
+  "descricao": "Serviços de chaveiros, confecção de carimbos e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "240102",
+  "item": "24.01",
+  "descricao": "Serviços de placas, sinalização visual, banners, adesivos e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "250101",
+  "item": "25.01",
+  "descricao": "Funerais, inclusive fornecimento de caixão, urna ou esquifes; aluguel de capela; transporte do corpo cadavérico; fornecimento de flores, coroas e outros paramentos; desembaraço de certidão de óbito; fornecimento de véu, essa e outros adornos; embalsamento, embelezamento, conservação ou restauração de cadáveres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "250201",
+  "item": "25.02",
+  "descricao": "Translado intramunicipal de corpos e partes de corpos cadavéricos.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "250202",
+  "item": "25.02",
+  "descricao": "Cremação de corpos e partes de corpos cadavéricos.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "250301",
+  "item": "25.03",
+  "descricao": "Planos ou convênio funerários.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "250401",
+  "item": "25.04",
+  "descricao": "Manutenção e conservação de jazigos e cemitérios.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "250501",
+  "item": "25.05",
+  "descricao": "Cessão de uso de espaços em cemitérios para sepultamento.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "260101",
+  "item": "26.01",
+  "descricao": "Serviços de coleta, remessa ou entrega de correspondências, documentos, objetos, bens ou valores, inclusive pelos correios e suas agências franqueadas.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "260102",
+  "item": "26.01",
+  "descricao": "Serviços de courrier e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "270101",
+  "item": "27.01",
+  "descricao": "Serviços de assistência social.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "280101",
+  "item": "28.01",
+  "descricao": "Serviços de avaliação de bens e serviços de qualquer natureza.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "290101",
+  "item": "29.01",
+  "descricao": "Serviços de biblioteconomia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "300101",
+  "item": "30.01",
+  "descricao": "Serviços de biologia e biotecnologia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "300102",
+  "item": "30.01",
+  "descricao": "Serviços de química.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "310101",
+  "item": "31.01",
+  "descricao": "Serviços técnicos em edificações e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "310102",
+  "item": "31.01",
+  "descricao": "Serviços técnicos em eletrônica, eletrotécnica e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "310103",
+  "item": "31.01",
+  "descricao": "Serviços técnicos em mecânica e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "310104",
+  "item": "31.01",
+  "descricao": "Serviços técnicos em telecomunicações e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "320101",
+  "item": "32.01",
+  "descricao": "Serviços de desenhos técnicos.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "330101",
+  "item": "33.01",
+  "descricao": "Serviços de desembaraço aduaneiro, comissários, despachantes e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "340101",
+  "item": "34.01",
+  "descricao": "Serviços de investigações particulares, detetives e congêneres.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "350101",
+  "item": "35.01",
+  "descricao": "Serviços de reportagem e jornalismo.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "350102",
+  "item": "35.01",
+  "descricao": "Serviços de assessoria de imprensa.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "350103",
+  "item": "35.01",
+  "descricao": "Serviços de relações públicas.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "360101",
+  "item": "36.01",
+  "descricao": "Serviços de meteorologia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "370101",
+  "item": "37.01",
+  "descricao": "Serviços de artistas, atletas, modelos e manequins.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "380101",
+  "item": "38.01",
+  "descricao": "Serviços de museologia.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "390101",
+  "item": "39.01",
+  "descricao": "Serviços de ourivesaria e lapidação (quando o material for fornecido pelo tomador do serviço).",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "400101",
+  "item": "40.01",
+  "descricao": "Obras de arte sob encomenda.",
+  "na_lc116": true
+ },
+ {
+  "ctribnac": "990101",
+  "item": "99.01",
+  "descricao": "Serviços sem a incidência de ISSQN e ICMS",
+  "na_lc116": false
+ }
+]

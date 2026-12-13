@@ -13,11 +13,16 @@ Regras aplicadas:
 
 Para cada item da LC 116 as variantes de tratamento (indOP, cClassTrib, local de
 incidencia e lista de NBS) vem do Anexo VIII da NFS-e nacional.
+
+Em paralelo as variantes, cada item carrega os codigos que vao na nota: o
+cTribNac (codigo de tributacao nacional, do Anexo B) e, quando o municipio
+configurado administra aquele codigo, o codigo de servico municipal e a
+aliquota de ISS.
 """
 
 from __future__ import annotations
 
-from .dados import SECOES_BENS, base
+from .dados import SECOES_BENS, base, municipio_ativo
 from .parser_cnpj import Atividade
 
 LIMITE_MEDIA = 0.35
@@ -60,6 +65,37 @@ def _variantes_do_item(item: str) -> list[dict]:
     return variantes
 
 
+def _codigos_do_item(item: str) -> list[dict]:
+    """cTribNac do item, cada um com os codigos municipais que o atendem.
+
+    Fica no item, e nao na variante: o cTribNac e desdobro do item da LC 116,
+    enquanto a variante e o recorte de indOP/cClassTrib do Anexo VIII. Pendurar
+    na variante repetiria as mesmas linhas e sugeriria uma ligacao
+    cTribNac x indOP que as fontes nao afirmam.
+    """
+    b = base()
+    municipio = municipio_ativo()
+    ibge = municipio["ibge"] if municipio else ""
+    codigos = []
+    for nacional in b.ctribnac_por_item.get(item, []):
+        municipais = b.municipal_por_ctribnac.get((ibge, nacional["ctribnac"]), [])
+        codigos.append(
+            {
+                "ctribnac": nacional["ctribnac"],
+                "descricao": nacional["descricao"],
+                "municipais": [
+                    {
+                        "codigo": m["codigo_municipal"],
+                        "aliquota": m["aliquota"],
+                        "descricao": m["descricao"],
+                    }
+                    for m in municipais
+                ],
+            }
+        )
+    return codigos
+
+
 def _item_correlacionado(item: str, origem: str, confianca: str, score: float,
                          fontes: list[str]) -> dict:
     descricao = base().por_item.get(item, {}).get("descricao", "")
@@ -73,6 +109,7 @@ def _item_correlacionado(item: str, origem: str, confianca: str, score: float,
         "fontes": fontes,
         "variantes": variantes,
         "sem_anexo_viii": not variantes,
+        "codigos": _codigos_do_item(item),
     }
 
 
@@ -199,6 +236,39 @@ def correlacionar(atividades: list[Atividade]) -> list[dict]:
     return [correlacionar_atividade(a) for a in atividades]
 
 
+def _celulas_dos_codigos(item: dict | None) -> dict:
+    """As colunas de codigo para a exportacao, achatadas em celulas.
+
+    Os codigos entram juntos numa celula em vez de virarem linhas proprias: o
+    cTribNac e o NBS sao recortes independentes do mesmo item, e repetir a linha
+    por codigo sugeriria um par cTribNac x NBS que as fontes nao afirmam.
+    O municipal vem colado ao nacional que ele atende, senao o par se perde.
+    """
+    codigos = (item or {}).get("codigos") or []
+    if not codigos:
+        # Linha de bens: nomear o municipio aqui sugeriria uma relevancia
+        # municipal que mercadoria nao tem.
+        return {"cTribNac": "", "Município": "", "Código municipal": "",
+                "Alíquota ISS (%)": ""}
+
+    municipais, aliquotas = [], []
+    for codigo in codigos:
+        if not codigo["municipais"]:
+            continue
+        municipais.append(
+            f"{codigo['ctribnac']}→" + ", ".join(m["codigo"] for m in codigo["municipais"])
+        )
+        aliquotas.extend(m["aliquota"] for m in codigo["municipais"])
+
+    municipio = municipio_ativo()
+    return {
+        "cTribNac": " | ".join(c["ctribnac"] for c in codigos),
+        "Município": f"{municipio['nome']}/{municipio['uf']}" if municipio else "",
+        "Código municipal": " | ".join(municipais),
+        "Alíquota ISS (%)": " | ".join(dict.fromkeys(a for a in aliquotas if a)),
+    }
+
+
 def linhas_detalhe(resultados: list[dict]) -> list[dict]:
     """Achata o resultado em linhas (uma por NBS) para exportacao."""
     linhas: list[dict] = []
@@ -223,6 +293,7 @@ def linhas_detalhe(resultados: list[dict]) -> list[dict]:
                         **base_linha,
                         "Item LC 116/03": "Não aplicável",
                         "Descrição item": "",
+                        **_celulas_dos_codigos(None),
                         "NBS": "Não aplicável",
                         "Descrição NBS": "Classificação de bens é feita por NCM",
                         "indOP": indop["indop"],
@@ -245,6 +316,7 @@ def linhas_detalhe(resultados: list[dict]) -> list[dict]:
                         **base_linha,
                         "Item LC 116/03": item["item"],
                         "Descrição item": item["descricao"],
+                        **_celulas_dos_codigos(item),
                         "NBS": "",
                         "Descrição NBS": "",
                         "indOP": "",
@@ -277,6 +349,7 @@ def linhas_detalhe(resultados: list[dict]) -> list[dict]:
                             **base_linha,
                             "Item LC 116/03": item["item"],
                             "Descrição item": item["descricao"],
+                            **_celulas_dos_codigos(item),
                             "NBS": nbs["nbs"],
                             "Descrição NBS": nbs["descricao"],
                             "indOP": codigos,

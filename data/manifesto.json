@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-10-02T17:33:48-03:00",
+ "gerado_em": "2026-12-13T15:50:13-03:00",
  "fontes": [
   {
    "arquivo": "KB/cnae/ibge_cnae_subclasses.json",
@@ -24,7 +24,7 @@
    "uso": "Original do de-para CNAE x item da LC 116/2003 (base principal); obtido diretamente da prefeitura, sem URL pública",
    "sha256": "ffa1f3fc651b7a48d381e30631327c4f59aed4dc3466ad4741ca4f3cd585d7e7",
    "bytes": 426614,
-   "baixado_em": "2026-09-10T17:51:00",
+   "baixado_em": "2026-12-13T09:44:02",
    "catalogado": true
   },
   {
@@ -37,7 +37,20 @@
    "uso": "Fonte lida por build_dataset.py para o de-para CNAE x item da LC 116/2003 (base principal)",
    "sha256": "b3eabf55a0a8054f013b9415b72b32270f78ac0406eda04a6c02ea70ab89f191",
    "bytes": 164199,
-   "baixado_em": "2026-10-02T12:00:59",
+   "baixado_em": "2026-12-13T09:44:02",
+   "catalogado": true
+  },
+  {
+   "arquivo": "KB/cnae-lc116/servicos_stm-producao-1506807-2026-12-04.xlsx",
+   "titulo": "Tabela de servicos em producao - codigo nacional x codigo municipal x aliquota",
+   "orgao": "Prefeitura de Santarem/PA - Secretaria Municipal de Financas",
+   "versao": "Extracao de 04/12/2026 (municipio IBGE 1506807)",
+   "url": "",
+   "pagina": "",
+   "uso": "Camada municipal lida por build_dataset.py: de cada cTribNac para o codigo de servico do municipio e a aliquota de ISS",
+   "sha256": "d5a6a3980ac54e3a93ef128cf704f2bb9d8ac8a8eef1173eefeb0c1dea3bcbfc",
+   "bytes": 34788,
+   "baixado_em": "2026-12-13T09:44:02",
    "catalogado": true
   },
   {
@@ -245,7 +258,7 @@
    "uso": "Desdobro nacional (cTribNac) de cada subitem da LC 116/2003; base da proposta CNAE x cTribNac em revisão (Docs/analise/)",
    "sha256": "752ad1aa035089bbdc5add05a1f53fcc788109b14f18428733a9298f08e1d6dc",
    "bytes": 88243,
-   "baixado_em": "2026-10-02T11:16:28",
+   "baixado_em": "2026-12-13T09:44:02",
    "catalogado": true
   },
   {
@@ -258,7 +271,7 @@
    "uso": "Consulta da lista de cTribNac e da NBS 2.0 do Anexo B; ainda não usada pelo app",
    "sha256": "94b5478f69a176e6f420de3fa0157d361e0784267e2b0fc9c46c7d84a9310d68",
    "bytes": 181142,
-   "baixado_em": "2026-10-02T12:00:59",
+   "baixado_em": "2026-12-13T09:44:02",
    "catalogado": true
   },
   {

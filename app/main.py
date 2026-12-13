@@ -22,7 +22,7 @@ from . import cesta as mod_cesta
 from . import lote as mod_lote
 from . import pgdas as mod_pgdas
 from .correlacao import correlacionar, linhas_detalhe, resumo
-from .dados import base, normaliza
+from .dados import base, municipio_ativo, normaliza
 from .ncm import consultar as consultar_ncm
 from .parser_cnpj import CartaoCNPJ, cnaes_de_texto_livre, ler_cartao, texto_do_pdf
 from .relatorio import (gerar_csv, gerar_csv_catalogo, gerar_csv_cesta,
@@ -401,6 +401,16 @@ def _grava_cookie_da_cesta(resposta):
 def _injeta_cesta():
     cesta = cesta_do_visitante()
     return {"cesta_qtd": len(cesta["itens"]) if cesta else 0}
+
+
+@app.context_processor
+def _injeta_municipio():
+    """O municipio da tabela de servico, em toda tela.
+
+    Aliquota de ISS sem o municipio ao lado engana, entao nenhuma tela mostra
+    uma sem poder dizer de quem e.
+    """
+    return {"municipio": municipio_ativo()}
 
 
 @app.route("/")
@@ -977,6 +987,29 @@ def consulta():
                 if chave in normaliza(i["caracteristica"]) or chave in i["indop"] or chave in normaliza(i["tipo_operacao"]):
                     achados.append({"codigo": i["indop"], "descricao": f"{i['tipo_operacao']} - {i['caracteristica']}",
                                     "extra": i["local_fornecimento"], "link": ""})
+        elif alvo == "ctribnac":
+            # Procura pelos dois lados: o codigo nacional e o municipal levam ao
+            # mesmo lugar, e quem consulta costuma ter so um dos dois na mao.
+            municipio = municipio_ativo()
+            ibge = municipio["ibge"] if municipio else ""
+            for c in b.ctribnac:
+                municipais = b.municipal_por_ctribnac.get((ibge, c["ctribnac"]), [])
+                alvos = [c["ctribnac"]] + [m["codigo_municipal"] for m in municipais]
+                if not (chave in normaliza(c["descricao"]) or any(chave in x for x in alvos)):
+                    continue
+                if municipais:
+                    onde = ", ".join(
+                        f"{m['codigo_municipal']} ({m['aliquota']}%)" for m in municipais
+                    )
+                    extra = f"{municipio['nome']}/{municipio['uf']}: {onde}"
+                elif municipio:
+                    extra = f"não administrado por {municipio['nome']}/{municipio['uf']}"
+                else:
+                    extra = "nenhuma tabela municipal carregada"
+                if c["na_lc116"]:
+                    extra = f"Item LC 116 {c['item']} · {extra}"
+                achados.append({"codigo": c["ctribnac"], "descricao": c["descricao"],
+                                "extra": extra, "link": ""})
 
     return render_template("consulta.html", termo=termo, tipo=alvo, achados=achados[:200],
                            total=len(achados))
