@@ -1,0 +1,211 @@
+{% extends "base.html" %}
+{% block titulo %}Conciliar catálogo{% endblock %}
+{% block conteudo %}
+
+{% if erro %}<div class="alerta erro">{{ erro }}</div>{% endif %}
+
+{% if aplicacao %}
+<div class="alerta">
+  <strong>{{ aplicacao.aplicados|length }} produto(s) corrigidos no catálogo.</strong>
+  Cada um ficou como <em>ajustado</em>, com a revisão registrada na trilha.
+  {% if aplicacao.falhas %}
+  {{ aplicacao.falhas|length }} não foram aplicados.
+  {% endif %}
+</div>
+{% if aplicacao.falhas %}
+<div class="alerta erro">
+  <ul>
+    {% for f in aplicacao.falhas %}
+    <li><code>{{ f.codigo }}</code> — {{ f.motivo }}</li>
+    {% endfor %}
+  </ul>
+</div>
+{% endif %}
+{% endif %}
+
+<section class="cartao">
+  <h1>Conciliar catálogo</h1>
+  <p class="ajuda">
+    O cliente manda a lista atualizada de produtos e esta tela diz o que mudou em relação
+    ao <a href="{{ url_for('catalogo') }}">catálogo guardado</a>: NCM que mudou, nome que
+    mudou, produto que entrou e produto que saiu. Nada é gravado sem você marcar.
+  </p>
+
+  {% if not situacao.ligado %}
+    <div class="alerta erro">
+      <strong>Catálogo não configurado.</strong> {{ situacao.detalhe }}.
+    </div>
+  {% elif not tem_identidade %}
+    <div class="alerta erro">
+      <strong>Seu usuário não tem identificador na plataforma.</strong> Peça ao
+      administrador para preencher o campo no seu cadastro.
+    </div>
+  {% else %}
+
+  <form method="post" action="{{ url_for('catalogo_conciliar_comparar') }}"
+        enctype="multipart/form-data" class="form-usuario">
+    <label class="campo">
+      <span>Cliente</span>
+      <select name="cliente" required>
+        <option value="">escolha o cliente…</option>
+        {% for c in clientes %}
+        <option value="{{ c.id }}"{% if cliente and cliente.id == c.id %} selected{% endif %}>
+          {{ c.razao_social }}
+        </option>
+        {% endfor %}
+      </select>
+      {% if not clientes %}
+      <small>Nenhum cliente desta plataforma está vinculado à sua conta.</small>
+      {% endif %}
+    </label>
+
+    <label class="campo">
+      <span>Planilha nova do cliente (.xlsx ou .csv)</span>
+      <input type="file" name="planilha" accept=".xlsx,.xlsm,.csv,.txt" required>
+      <small>
+        Precisa ter a coluna do código do produto: é a chave que casa cada linha com o
+        catálogo. Sem ela não há o que comparar.
+      </small>
+    </label>
+
+    <label class="campo">
+      <span>Coluna do código do produto (opcional)</span>
+      <input type="text" name="coluna_codigo" value="{{ coluna_codigo or '' }}"
+             maxlength="60" placeholder="ex.: Código interno, ou C">
+    </label>
+
+    <label class="campo">
+      <span>Coluna da descrição do produto (opcional)</span>
+      <input type="text" name="coluna_descricao" value="{{ coluna_descricao or '' }}"
+             maxlength="60" placeholder="ex.: Descrição do produto, ou D">
+      <small>Sem ela, só os NCM são comparados.</small>
+    </label>
+
+    <button class="botao" type="submit">Comparar com o catálogo</button>
+  </form>
+  {% endif %}
+</section>
+
+{% if resultado %}
+
+  {% for aviso in resultado.avisos %}<div class="alerta">{{ aviso }}</div>{% endfor %}
+
+  <section class="cartao">
+    <h2>{{ resultado.arquivo }}</h2>
+    <div class="indicadores">
+      <div class="indicador">
+        <strong>{{ resultado.iguais }}</strong><span>conferem</span>
+      </div>
+      <div class="indicador">
+        <strong>{{ resultado.divergentes|length }}</strong><span>divergentes</span>
+      </div>
+      <div class="indicador">
+        <strong>{{ resultado.so_na_planilha|length }}</strong><span>só na planilha</span>
+      </div>
+      <div class="indicador">
+        <strong>{{ resultado.so_no_catalogo|length }}</strong><span>só no catálogo</span>
+      </div>
+    </div>
+    <div class="acoes">
+      <a class="botao" href="{{ url_for('download_conciliacao', token=token, formato='xlsx') }}">XLSX</a>
+      <a class="botao" href="{{ url_for('download_conciliacao', token=token, formato='csv') }}">CSV</a>
+    </div>
+  </section>
+
+  {% if resultado.divergentes %}
+  <section class="cartao">
+    <h2>Divergentes</h2>
+    <p class="ajuda">
+      Mesmo código, conteúdo diferente. Marque o que deve ser corrigido no catálogo com o
+      valor da planilha. Cada correção vira uma revisão na trilha e deixa o produto como
+      <em>ajustado</em>, que é o que sinaliza decisão humana.
+    </p>
+    <form method="post" action="{{ url_for('catalogo_conciliar_aplicar') }}">
+      <input type="hidden" name="token" value="{{ token }}">
+      <div class="rolagem">
+        <table>
+          <thead>
+            <tr>
+              <th></th><th>Código</th><th>No catálogo</th><th>Na planilha</th>
+              <th>Status</th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for d in resultado.divergentes %}
+            <tr>
+              <td><input type="checkbox" name="codigos" value="{{ d.codigo }}"></td>
+              <td><code>{{ d.codigo }}</code></td>
+              <td>
+                {% if 'ncm' in d.campos %}NCM {{ d.de.ncm }}<br>{% endif %}
+                {% if 'descricao' in d.campos %}{{ d.de.descricao or '—' }}{% endif %}
+              </td>
+              <td>
+                {% if 'ncm' in d.campos %}<strong>NCM {{ d.para.ncm }}</strong><br>{% endif %}
+                {% if 'descricao' in d.campos %}<strong>{{ d.para.descricao }}</strong>{% endif %}
+              </td>
+              <td>{{ d.status }}</td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+
+      <label class="campo">
+        <span>Motivo da correção</span>
+        <input type="text" name="motivo" maxlength="300" required
+               value="Conciliação com a planilha {{ resultado.arquivo }}">
+        <small>
+          Fica na trilha de revisão de cada produto corrigido. Daqui a seis meses é isto
+          que explica por que o produto mudou.
+        </small>
+      </label>
+      <button class="botao" type="submit">Aplicar as marcadas</button>
+    </form>
+  </section>
+  {% endif %}
+
+  {% if resultado.so_na_planilha %}
+  <section class="cartao">
+    <h2>Só na planilha</h2>
+    <p class="ajuda">
+      Produtos que não estão no catálogo. Não são inseridos aqui: entrar no catálogo exige
+      passar pela <a href="{{ url_for('ncm_lote') }}">consulta de NCM em lote</a>, que é o
+      que classifica. Envie a planilha por lá e salve no catálogo deste cliente.
+    </p>
+    <div class="rolagem">
+      <table>
+        <thead><tr><th>Código</th><th>NCM</th><th>Descrição</th></tr></thead>
+        <tbody>
+          {% for d in resultado.so_na_planilha %}
+          <tr><td><code>{{ d.codigo }}</code></td><td>{{ d.ncm }}</td><td>{{ d.descricao }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+  {% if resultado.so_no_catalogo %}
+  <section class="cartao">
+    <h2>Só no catálogo</h2>
+    <p class="ajuda">
+      Produtos que sumiram da planilha. Podem ter saído de linha, ou a planilha pode estar
+      incompleta — por isso nada é apagado automaticamente. Confirme com o cliente antes
+      de tirar qualquer um.
+    </p>
+    <div class="rolagem">
+      <table>
+        <thead><tr><th>Código</th><th>NCM</th><th>Descrição</th><th>Status</th></tr></thead>
+        <tbody>
+          {% for d in resultado.so_no_catalogo %}
+          <tr><td><code>{{ d.codigo }}</code></td><td>{{ d.ncm }}</td>
+              <td>{{ d.descricao }}</td><td>{{ d.status }}</td></tr>
+          {% endfor %}
+        </tbody>
+      </table>
+    </div>
+  </section>
+  {% endif %}
+
+{% endif %}
+{% endblock %}

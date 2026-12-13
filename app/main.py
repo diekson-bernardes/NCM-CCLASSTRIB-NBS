@@ -17,6 +17,7 @@ from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import armazenamento, auth
 from . import catalogo as mod_catalogo
+from . import conciliacao as mod_conciliacao
 from . import supabase_auth as mod_supabase_auth
 from . import cesta as mod_cesta
 from . import lote as mod_lote
@@ -26,10 +27,11 @@ from .dados import base, normaliza
 from .ncm import consultar as consultar_ncm
 from .parser_cnpj import CartaoCNPJ, cnaes_de_texto_livre, ler_cartao, texto_do_pdf
 from .relatorio import (gerar_csv, gerar_csv_catalogo, gerar_csv_cesta,
-                        gerar_csv_lote, gerar_csv_ncm, gerar_json,
-                        gerar_json_catalogo, gerar_json_cesta, gerar_json_lote,
-                        gerar_json_ncm, gerar_xlsx, gerar_xlsx_catalogo,
-                        gerar_xlsx_cesta, gerar_xlsx_lote, gerar_xlsx_ncm)
+                        gerar_csv_conciliacao, gerar_csv_lote, gerar_csv_ncm,
+                        gerar_json, gerar_json_catalogo, gerar_json_cesta,
+                        gerar_json_lote, gerar_json_ncm, gerar_xlsx,
+                        gerar_xlsx_catalogo, gerar_xlsx_cesta,
+                        gerar_xlsx_conciliacao, gerar_xlsx_lote, gerar_xlsx_ncm)
 
 app = Flask(__name__)
 app.config["MAX_CONTENT_LENGTH"] = 25 * 1024 * 1024
@@ -68,6 +70,8 @@ ROTINA_DO_ENDPOINT = {
     "catalogo_validar": "catalogo", "download_catalogo": "catalogo",
     "catalogo_apagar": "catalogo",
     "clientes_novo": "clientes",
+    "catalogo_conciliar": "catalogo", "catalogo_conciliar_comparar": "catalogo",
+    "catalogo_conciliar_aplicar": "catalogo", "download_conciliacao": "catalogo",
     "pgdas": "pgdas", "pgdas_ferramenta": "pgdas", "pgdas_registrar": "pgdas",
     "cesta_ver": "cesta", "cesta_adicionar": "cesta", "cesta_remover": "cesta",
     "cesta_limpar": "cesta", "cesta_download": "cesta",
@@ -782,6 +786,157 @@ def catalogo_apagar():
     except mod_catalogo.ErroCatalogo as exc:
         return _tela_catalogo(cliente_id=cliente_id, erro=str(exc))
     return _tela_catalogo(cliente_id=cliente_id, apagado=resultado)
+
+
+# ------------------------------------------------- conciliacao do catalogo
+
+
+def _tela_conciliacao(**extra):
+    """Monta a tela do conciliador, degradando igual a do catalogo."""
+    identidade = _identidade()
+    contexto = {
+        "situacao": mod_catalogo.situacao(),
+        "tem_identidade": bool(identidade),
+        "clientes": [],
+        "cliente": None,
+        "resultado": None,
+        "token": "",
+        "leitura": {},
+        "coluna_codigo": "",
+        "coluna_descricao": "",
+        **extra,
+    }
+    codigo_http = contexto.pop("codigo_http", 200)
+    if not contexto["situacao"]["ligado"] or not identidade:
+        return render_template("catalogo_conciliar.html", **contexto), codigo_http
+
+    cliente_id = extra.get("cliente_id") or request.values.get("cliente", "")
+    try:
+        contexto["clientes"] = mod_catalogo.clientes(identidade)
+    except mod_catalogo.ErroCatalogo as exc:
+        contexto["erro"] = contexto.get("erro") or str(exc)
+        return render_template("catalogo_conciliar.html", **contexto), codigo_http
+    contexto["cliente"] = next((c for c in contexto["clientes"]
+                                if str(c["id"]) == str(cliente_id)), None)
+    return render_template("catalogo_conciliar.html", **contexto), codigo_http
+
+
+@app.get("/catalogo/conciliar")
+def catalogo_conciliar():
+    """Confere o catalogo guardado contra a planilha nova do cliente."""
+    return _tela_conciliacao()
+
+
+@app.post("/catalogo/conciliar")
+def catalogo_conciliar_comparar():
+    """Le a planilha, compara com o catalogo e guarda o diagnostico."""
+    cliente_id = request.form.get("cliente", "").strip()
+    coluna_codigo = request.form.get("coluna_codigo", "").strip()
+    coluna_descricao = request.form.get("coluna_descricao", "").strip()
+    arquivo = request.files.get("planilha")
+    campos = {"cliente_id": cliente_id, "coluna_codigo": coluna_codigo,
+              "coluna_descricao": coluna_descricao}
+
+    if not cliente_id:
+        return _tela_conciliacao(erro="Escolha o cliente antes de comparar.", **campos)
+    if not (arquivo and arquivo.filename):
+        return _tela_conciliacao(erro="Envie a planilha nova do cliente.", **campos)
+
+    try:
+        itens, avisos, leitura = mod_lote.de_planilha(
+            arquivo.filename, arquivo.read(), coluna_codigo, coluna_descricao
+        )
+    except Exception as exc:
+        return _tela_conciliacao(erro=str(exc), codigo_http=400, **campos)
+
+    # Sem codigo do produto nao ha como casar linha com produto: a conciliacao
+    # inteira depende dessa chave, diferente da consulta em lote, que funciona
+    # so com o NCM.
+    if leitura.get("coluna_codigo") is None:
+        return _tela_conciliacao(
+            leitura=leitura, codigo_http=400,
+            erro="Esta planilha não tem coluna de código de produto, e sem ela não há "
+                 "como casar as linhas com o catálogo. Indique a coluna do código.",
+            **campos,
+        )
+
+    try:
+        produtos = mod_catalogo.listar(_identidade(), cliente_id, limite=5000)
+    except mod_catalogo.ErroCatalogo as exc:
+        return _tela_conciliacao(erro=str(exc), **campos)
+
+    resultado = mod_conciliacao.comparar(produtos, itens)
+    resultado["avisos"] = avisos + resultado["avisos"]
+    resultado["arquivo"] = arquivo.filename
+    token = _guardar("conciliacao", {"cliente": cliente_id, "resultado": resultado})
+    return _tela_conciliacao(resultado=resultado, token=token, leitura=leitura,
+                             **campos)
+
+
+@app.post("/catalogo/conciliar/aplicar")
+def catalogo_conciliar_aplicar():
+    """Grava as divergencias marcadas; cada uma vira revisao na trilha."""
+    token = request.form.get("token", "")
+    guardado = _recuperar("conciliacao", token)
+    if not guardado:
+        abort(404, "Comparação expirada. Envie a planilha de novo.")
+
+    cliente_id = guardado["cliente"]
+    resultado = guardado["resultado"]
+    motivo = request.form.get("motivo", "").strip()
+    escolhidos = mod_conciliacao.aplicaveis(resultado, request.form.getlist("codigos"))
+
+    def devolve(erro):
+        return _tela_conciliacao(cliente_id=cliente_id, resultado=resultado,
+                                 token=token, erro=erro)
+
+    if not escolhidos:
+        return devolve("Marque ao menos uma divergência para aplicar.")
+    if not motivo:
+        return devolve("Explique o motivo: ele fica na trilha de revisão de cada produto.")
+
+    aplicados: list[str] = []
+    falhas: list[dict] = []
+    for item in escolhidos:
+        try:
+            mod_catalogo.ajustar(_identidade(), cliente_id, item["codigo"],
+                                 item["para"], motivo)
+            aplicados.append(item["codigo"])
+        except mod_catalogo.ErroCatalogo as exc:
+            falhas.append({"codigo": item["codigo"], "motivo": str(exc)})
+
+    # A comparacao guardada ficou velha depois da gravacao: some com ela para
+    # ninguem aplicar duas vezes o mesmo de-para.
+    return _tela_conciliacao(cliente_id=cliente_id,
+                             aplicacao={"aplicados": aplicados, "falhas": falhas})
+
+
+@app.get("/catalogo/conciliar/download/<token>/<formato>")
+def download_conciliacao(token: str, formato: str):
+    """Leva a conciliacao ao cliente, em planilha ou CSV."""
+    guardado = _recuperar("conciliacao", token)
+    if not guardado:
+        abort(404, "Comparação expirada. Envie a planilha de novo.")
+    identidade = _identidade()
+    cliente = None
+    if identidade:
+        cliente = next((c for c in mod_catalogo.clientes(identidade)
+                        if str(c["id"]) == str(guardado["cliente"])), None)
+    resultado = guardado["resultado"]
+
+    if formato == "xlsx":
+        dados = gerar_xlsx_conciliacao(resultado, cliente)
+        tipo = "application/vnd.openxmlformats-officedocument.spreadsheetml.sheet"
+    elif formato == "csv":
+        dados = gerar_csv_conciliacao(resultado, cliente)
+        tipo = "text/csv; charset=utf-8"
+    else:
+        abort(404)
+    return Response(
+        dados,
+        mimetype=tipo,
+        headers={"Content-Disposition": f'attachment; filename="conciliacao.{formato}"'},
+    )
 
 
 @app.get("/catalogo/download/<cliente_id>/<formato>")

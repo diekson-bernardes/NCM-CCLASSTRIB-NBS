@@ -506,3 +506,63 @@ def gerar_json_catalogo(produtos: list[dict], cliente: dict | None = None) -> by
         "fontes": base().versao_fontes(),
     }
     return json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
+
+
+# ------------------------------------------------- conciliacao do catalogo
+
+
+def gerar_xlsx_conciliacao(resultado: dict, cliente: dict | None = None) -> bytes:
+    """Planilha da conciliacao: o que diverge, o que falta e o que sobra.
+
+    Uma aba so, com a coluna "Situacao" dizendo de qual grupo a linha veio - e
+    o formato que se leva ao cliente para ele conferir e responder.
+    """
+    from .conciliacao import COLUNAS_PLANILHA, linhas_para_planilha
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Conciliação"
+    ws.append(COLUNAS_PLANILHA)
+    for celula in ws[1]:
+        celula.font = Font(bold=True, color="FFFFFF")
+        celula.fill = _AZUL
+        celula.alignment = Alignment(vertical="center", wrap_text=True)
+    for linha in linhas_para_planilha(resultado):
+        ws.append([linha.get(c, "") for c in COLUNAS_PLANILHA])
+    ws.freeze_panes = "A2"
+    if ws.max_row > 1:
+        ws.auto_filter.ref = ws.dimensions
+    _ajusta(ws, {1: 16, 2: 20, 3: 16, 4: 16, 5: 42, 6: 42, 7: 16})
+
+    wsi = wb.create_sheet("Resumo")
+    wsi.append(["Conciliação do catálogo", ""])
+    wsi["A1"].font = Font(bold=True, size=13)
+    wsi.append(["Cliente", (cliente or {}).get("razao_social", "")])
+    wsi.append(["CNPJ", (cliente or {}).get("cnpj", "")])
+    wsi.append(["Gerada em", datetime.now().strftime("%d/%m/%Y %H:%M")])
+    wsi.append(["", ""])
+    wsi.append(["Produtos na planilha", resultado.get("total_planilha", 0)])
+    wsi.append(["Produtos no catálogo", resultado.get("total_catalogo", 0)])
+    wsi.append(["Conferem", resultado.get("iguais", 0)])
+    wsi.append(["Divergentes", len(resultado.get("divergentes", []))])
+    wsi.append(["Só na planilha", len(resultado.get("so_na_planilha", []))])
+    wsi.append(["Só no catálogo", len(resultado.get("so_no_catalogo", []))])
+    for aviso in resultado.get("avisos", []):
+        wsi.append(["Aviso", aviso])
+    _ajusta(wsi, {1: 26, 2: 70})
+
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()
+
+
+def gerar_csv_conciliacao(resultado: dict, cliente: dict | None = None) -> bytes:
+    from .conciliacao import COLUNAS_PLANILHA, linhas_para_planilha
+
+    buffer = io.StringIO()
+    escritor = csv.DictWriter(buffer, fieldnames=COLUNAS_PLANILHA, delimiter=";",
+                              extrasaction="ignore")
+    escritor.writeheader()
+    for linha in linhas_para_planilha(resultado):
+        escritor.writerow(linha)
+    return buffer.getvalue().encode("utf-8-sig")
