@@ -68,6 +68,9 @@ def main() -> int:
         destino = RAIZ / fonte["arquivo"]
         if args.filtro and args.filtro.lower() not in fonte["arquivo"].lower():
             continue
+        if not fonte.get("url"):  # obtida fora da internet ou gerada a partir de outra fonte
+            print(f"manual  {fonte['arquivo']}")
+            continue
         try:
             dados = baixar(fonte["url"])
         except Exception as exc:

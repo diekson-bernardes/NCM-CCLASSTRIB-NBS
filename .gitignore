@@ -32,3 +32,6 @@ var/
 .env
 .env.*
 !.env.example
+
+# Arquivo de trava do Office (planilha aberta)
+~$*

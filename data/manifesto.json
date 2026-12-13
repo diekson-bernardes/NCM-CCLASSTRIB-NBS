@@ -1,5 +1,5 @@
 {
- "gerado_em": "2026-08-14T00:28:51-03:00",
+ "gerado_em": "2026-10-02T17:33:48-03:00",
  "fontes": [
   {
    "arquivo": "KB/cnae/ibge_cnae_subclasses.json",
@@ -15,42 +15,29 @@
    "catalogado": true
   },
   {
-   "arquivo": "KB/cnae-lc116/Anapolis_PORTARIA-463-25-ANEXO-UNICO-CNAE-x-Lista-Servicos.pdf",
-   "titulo": "Portaria 463/2025 - Anexo Único - Enquadramento da Lista de Serviços com os CNAEs",
-   "orgao": "Prefeitura de Anápolis/GO",
-   "versao": "Junho/2025",
-   "url": "https://www.anapolis.go.gov.br/wp-content/uploads/2025/06/PORTARIA-463-25-ANEXO-UNICO-Enquadramento-da-Lista-de-Servicos-com-os-CNAEs.pdf",
-   "pagina": "https://www.anapolis.go.gov.br/",
-   "uso": "Base principal do de-para CNAE x item da LC 116/2003",
-   "sha256": "0a602ab240fe110a547f78b6b9b5701c589609be6f24c342d7e3788a56631016",
-   "bytes": 776111,
-   "baixado_em": "2026-08-12T16:45:46",
+   "arquivo": "KB/cnae-lc116/Relação_Prefeitura_Santarem.pdf",
+   "titulo": "Relação CNAE x Subitem da lista de serviços",
+   "orgao": "Prefeitura de Santarém/PA - Secretaria Municipal de Finanças, Divisão de Fiscalização Tributária",
+   "versao": "Relatório emitido em 10/09/2026",
+   "url": "",
+   "pagina": "",
+   "uso": "Original do de-para CNAE x item da LC 116/2003 (base principal); obtido diretamente da prefeitura, sem URL pública",
+   "sha256": "ffa1f3fc651b7a48d381e30631327c4f59aed4dc3466ad4741ca4f3cd585d7e7",
+   "bytes": 426614,
+   "baixado_em": "2026-09-10T17:51:00",
    "catalogado": true
   },
   {
-   "arquivo": "KB/cnae-lc116/BracoDoNorte_TABELA_CNAE_X_ISS.pdf",
-   "titulo": "Tabela CNAE x Lista de Serviços LC 116/2003",
-   "orgao": "Prefeitura de Braço do Norte/SC",
-   "versao": "2023",
-   "url": "https://bracodonorte.sc.gov.br/uploads/sites/297/2023/07/2199998_TABELA_CNAE_X_ISS_BN_pronta.pdf",
-   "pagina": "https://bracodonorte.sc.gov.br/",
-   "uso": "Fonte de conferência adicional do de-para CNAE x LC 116",
-   "sha256": "c1f0aff3ae3eac9914027dc5f9a940423bf4a28929d5b1e6c0d6b921eca03a41",
-   "bytes": 442347,
-   "baixado_em": "2026-08-12T16:45:10",
-   "catalogado": true
-  },
-  {
-   "arquivo": "KB/cnae-lc116/Salvador_Cnae_X_Item_Lista_Servicos.pdf",
-   "titulo": "Tabela CNAE x Item da Lista de Serviços",
-   "orgao": "SEFAZ Salvador/BA",
-   "versao": "Vigente",
-   "url": "https://nfse.sefaz.salvador.ba.gov.br/OnLine/Documentos/Cnae_X_Item_Lista_Servicos.pdf",
-   "pagina": "https://nfse.sefaz.salvador.ba.gov.br/",
-   "uso": "Base complementar do de-para CNAE x item da LC 116/2003",
-   "sha256": "e1d65fbee2dcc1590d5db17b716373ec0b2d73cc51d123f521c151210607a389",
-   "bytes": 217983,
-   "baixado_em": "2026-08-12T16:45:12",
+   "arquivo": "KB/cnae-lc116/Santarem_Relacao_CNAE_x_Subitem.md",
+   "titulo": "Relação CNAE x Subitem de Santarém/PA - base de conhecimento em Markdown",
+   "orgao": "Gerado por scripts/gerar_kb_markdown.py a partir do PDF da prefeitura",
+   "versao": "Relatório emitido em 10/09/2026",
+   "url": "",
+   "pagina": "",
+   "uso": "Fonte lida por build_dataset.py para o de-para CNAE x item da LC 116/2003 (base principal)",
+   "sha256": "b3eabf55a0a8054f013b9415b72b32270f78ac0406eda04a6c02ea70ab89f191",
+   "bytes": 164199,
+   "baixado_em": "2026-10-02T12:00:59",
    "catalogado": true
   },
   {
@@ -246,6 +233,32 @@
    "sha256": "391c63add8e75437f8bb7a35b8e552d29b768eb9975f27d1aa26d8242b67755f",
    "bytes": 22216,
    "baixado_em": "2026-08-12T16:50:38",
+   "catalogado": true
+  },
+  {
+   "arquivo": "KB/nfse-rtc/anexo_b-nbs2-lista_servico_nacional-snnfse-v1-01-20260122.xlsx",
+   "titulo": "Anexo B - NBS 2.0 e Lista de Serviço Nacional (código de tributação nacional - cTribNac)",
+   "orgao": "Receita Federal / Sistema Nacional NFS-e",
+   "versao": "1.01 de 22/01/2026",
+   "url": "",
+   "pagina": "https://www.gov.br/nfse/pt-br/biblioteca/documentacao-tecnica",
+   "uso": "Desdobro nacional (cTribNac) de cada subitem da LC 116/2003; base da proposta CNAE x cTribNac em revisão (Docs/analise/)",
+   "sha256": "752ad1aa035089bbdc5add05a1f53fcc788109b14f18428733a9298f08e1d6dc",
+   "bytes": 88243,
+   "baixado_em": "2026-10-02T11:16:28",
+   "catalogado": true
+  },
+  {
+   "arquivo": "KB/nfse-rtc/AnexoB_Lista_Servico_Nacional_NBS2.md",
+   "titulo": "Anexo B - Lista de Serviço Nacional e NBS 2.0 - base de conhecimento em Markdown",
+   "orgao": "Gerado por scripts/gerar_kb_markdown.py a partir da planilha do Anexo B",
+   "versao": "1.01 de 22/01/2026",
+   "url": "",
+   "pagina": "",
+   "uso": "Consulta da lista de cTribNac e da NBS 2.0 do Anexo B; ainda não usada pelo app",
+   "sha256": "94b5478f69a176e6f420de3fa0157d361e0784267e2b0fc9c46c7d84a9310d68",
+   "bytes": 181142,
+   "baixado_em": "2026-10-02T12:00:59",
    "catalogado": true
   },
   {

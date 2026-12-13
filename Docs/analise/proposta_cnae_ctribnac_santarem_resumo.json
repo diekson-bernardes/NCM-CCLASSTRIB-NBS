@@ -1,0 +1,15 @@
+{
+ "fonte": "Santarém/PA - Relação CNAE x Subitem (KB Markdown)",
+ "vinculos_santarem": 857,
+ "cnaes": 579,
+ "pares_cnae_item": 770,
+ "linhas": 1470,
+ "unico": 404,
+ "principal": 348,
+ "complementar": 664,
+ "sem_desdobro": 54,
+ "empates": 0,
+ "cnaes_com_varios_desdobros": 261,
+ "ctribnac_distintos": 336,
+ "desdobros_total": 338
+}

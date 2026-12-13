@@ -17,9 +17,10 @@ Verificar também se saiu versão nova em:
 ## 2. Incluir a tabela CNAE × LC 116 de um município
 
 > Baixe o PDF/planilha da tabela CNAE × lista de serviços do município X para
-> `KB/cnae-lc116/`, cadastre a fonte em `KB/fontes.json` (arquivo, título, órgão,
-> versão, url, uso), escreva o parser correspondente em `scripts/build_dataset.py`
-> (padrão das funções `parse_anapolis` / `parse_salvador`, devolvendo pares
+> `KB/cnae-lc116/`, converta-o em base Markdown em `scripts/gerar_kb_markdown.py`
+> (padrão de `ler_santarem`), cadastre o original e o `.md` em `KB/fontes.json`
+> (arquivo, título, órgão, versão, url, uso), escreva o parser correspondente em
+> `scripts/build_dataset.py` (padrão de `parse_santarem_md`, devolvendo pares
 > `(cnae 7 dígitos, item "NN.NN")`), registre-o na lista `fontes` de
 > `build_cnae_lc116` e regenere os datasets. Informe quantos vínculos novos entraram
 > e quantos CNAEs passaram a ter correlação oficial.
