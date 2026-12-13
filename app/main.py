@@ -736,8 +736,17 @@ def clientes_novo():
     except mod_catalogo.ErroCatalogo as exc:
         contexto["erro"] = str(exc)
         return render_template("cliente_novo.html", **contexto), 400
-    return redirect(url_for("catalogo", cliente=criado["id"],
-                            criado=criado["razao_social"]))
+
+    # Cadastrar e ver o catalogo sao rotinas separadas de proposito. Mandar
+    # para o catalogo quem nao tem essa rotina trocaria a confirmacao por um
+    # 403, como se o cadastro tivesse falhado.
+    if auth.pode_acessar(g.usuario, "catalogo"):
+        return redirect(url_for("catalogo", cliente=criado["id"],
+                                criado=criado["razao_social"]))
+    contexto["form"] = {"cnpj": "", "razao_social": "", "regime": "",
+                        "escritorio": contexto["form"]["escritorio"]}
+    contexto["criado"] = criado
+    return render_template("cliente_novo.html", **contexto), 200
 
 
 def _mesma_razao(digitada: str, cadastrada: str) -> bool:
