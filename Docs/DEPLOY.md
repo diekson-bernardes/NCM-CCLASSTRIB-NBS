@@ -141,6 +141,44 @@ O projeto é o **DataLakeNFSe** — o mesmo do catálogo, mas em schema e papel 
 | Papel | `classificador_estado` | `classificador` |
 | Tabelas | `rtc_estado`, `rtc_trabalho` | `produtos`, `produtos_revisoes` |
 
+### As duas URLs têm de passar pelo pooler
+
+**O host direto do Supabase (`db.<ref>.supabase.co:5432`) não funciona na Vercel.** Ele só
+tem registro IPv6, e a Vercel é IPv4 — a própria documentação do Supabase lista a Vercel
+entre as plataformas que só aceitam IPv4. A conexão não é recusada: ela estoura o tempo de
+espera, e a aplicação cai para o modo de reserva sem que nada pareça errado à primeira
+vista.
+
+Confirmar é rápido:
+
+```
+nslookup -type=A db.<ref>.supabase.co     # sem resposta = só IPv6
+nslookup -type=AAAA db.<ref>.supabase.co  # o endereço aparece aqui
+```
+
+Use o **Shared Pooler (Supavisor) em transaction mode**, que é IPv4 em qualquer plano. O
+endereço exato sai no botão **Connect** do painel do projeto; o formato é:
+
+```
+postgresql://<papel>.<ref>@aws-<n>-<região>.pooler.supabase.com:6543/postgres
+```
+
+Repare que o usuário leva o ref do projeto junto (`classificador_estado.<ref>`), e que a
+porta é **6543**, não 5432.
+
+> **Senha com caractere especial tem de ser codificada.** `@`, `#`, `/`, `:` e `?` têm
+> significado dentro da URL. Uma senha terminada em `@` quebra a URL inteira: o que vem
+> depois vira host. Codifique (`@` → `%40`) ou escolha uma senha sem esses caracteres.
+
+Transaction mode **não aceita prepared statement**, e o psycopg 3 passa a usá-los sozinho
+depois de algumas execuções da mesma consulta. Os dois módulos já desligam isso
+(`prepare_threshold=None`, em `app/catalogo.py` e `app/armazenamento.py`); sem isso o erro
+apareceria só sob uso, intermitente.
+
+Para conferir se ficou de pé, a tela de **Usuários** mostra onde o estado está sendo
+guardado. Tem de dizer que é compartilhado — "memória do processo" significa que o banco
+não respondeu.
+
 Os papéis são separados de propósito: o do catálogo impersona `authenticated` para respeitar
 a RLS da plataforma, enquanto o estado da ferramenta é interno e não encosta nas contas de
 lá. Vazar um não vaza o outro.
