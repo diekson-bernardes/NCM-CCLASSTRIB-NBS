@@ -125,8 +125,12 @@
         method: "POST",
         headers: {"X-Requested-With": "fetch"},
       }).then(function (r) {
-        if (!r.ok) { throw new Error(r.status); }
-        return r.json();
+        // Resposta de erro tambem traz o motivo em JSON: ler o corpo antes de
+        // desistir, senao a pessoa le "a conferência parou" no lugar dele.
+        return r.json().then(function (d) {
+          if (!r.ok && !d.erro) { throw new Error(r.status); }
+          return d;
+        }, function () { throw new Error(r.status); });
       }).then(function (d) {
         barra.max = d.total;
         barra.value = d.feitos;

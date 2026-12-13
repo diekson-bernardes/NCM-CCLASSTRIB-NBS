@@ -360,9 +360,60 @@ def usuarios_zerar(login: str):
 
 
 def _guardar(colecao: str, dados: dict) -> str:
+    """Guarda e devolve o token. Vazio quando a gravacao foi recusada.
+
+    `gravar_trabalho` devolve False em vez de levantar: sem conferir, o token
+    voltaria apontando para o nada e a tela seguinte diria que o trabalho
+    expirou - quando na verdade ele nunca chegou a ser gravado.
+    """
     token = secrets.token_urlsafe(9)
-    armazenamento.trabalho().gravar_trabalho(colecao, token, dados)
+    if not armazenamento.trabalho().gravar_trabalho(colecao, token, dados):
+        return ""
     return token
+
+
+def _lote_sumiu(mensagem: str = "Lote expirado. Envie a planilha de novo."):
+    """Resposta para token que nao esta mais la.
+
+    Com o estado degradado a causa nao e expiracao nenhuma, e dizer que
+    expirou manda a pessoa repetir um envio que vai falhar igual. E uma tela do
+    sistema, nao o 404 cru do Flask, porque quem chega aqui chega de dentro da
+    ferramenta.
+    """
+    degradado = _estado_degradado()
+    recado = degradado or mensagem
+    codigo = 503 if degradado else 404
+    if request.headers.get("X-Requested-With") == "fetch":
+        # O laco da barra pergunta em JSON; devolver HTML aqui cairia no catch
+        # generico e a pessoa leria "a conferência parou" em vez do motivo.
+        return jsonify({"feitos": 0, "total": 0, "pronto": False,
+                        "destino": "", "erro": recado}), codigo
+    return render_template(
+        "ncm_lote.html", limite=mod_lote.LIMITE_ITENS, erro=recado,
+    ), codigo
+
+
+def _estado_degradado() -> str:
+    """Por que o que for guardado agora pode nao estar la na proxima tela.
+
+    Vazio quando esta tudo certo. `persistente` falso sozinho nao acusa nada:
+    num processo so a memoria atende as requisicoes seguintes sem problema. O
+    que denuncia a degradacao e a DATABASE_URL estar definida e o banco nao
+    responder - alguem configurou um lugar compartilhado que nao esta
+    funcionando, e em hospedagem sem servidor a requisicao seguinte cai em
+    outra instancia, que nao viu nada do que a anterior guardou.
+    """
+    emprego = armazenamento.trabalho()
+    if emprego.persistente:
+        return ""
+    erro = armazenamento.armazem().erro
+    if not erro:
+        return ""
+    return (
+        "O banco de dados da ferramenta não está respondendo, então o que é "
+        f"guardado agora não chega à tela seguinte. ({erro}) "
+        "Quem administra o sistema vê o diagnóstico na tela de Usuários."
+    )
 
 
 def _recuperar(colecao: str, token: str) -> dict | None:
@@ -565,11 +616,33 @@ def ncm_lote():
     # numero e decide. Nada foi consultado ainda - e nada pode ser debitado
     # aqui, nem a consulta avulsa que o after_request cobraria por padrao.
     g.cobrar_consulta = False
+
+    # A conferencia em partes atravessa varias requisicoes. Com o estado
+    # degradado ela nao tem como funcionar, e levar a pessoa ate a tela de
+    # confirmacao para morrer no clique seguinte e pior do que dizer agora.
+    degradado = _estado_degradado()
+    token = "" if degradado else _guardar("lote_fila", fila)
+    if not token:
+        # Ou o estado esta degradado, ou a gravacao foi recusada agora. Nos dois
+        # casos a fila nao chega a tela seguinte, e levar a pessoa ate a
+        # confirmacao para morrer no clique seguinte e pior do que dizer aqui.
+        motivo = degradado or (
+            "A fila deste lote não pôde ser guardada. "
+            f"({armazenamento.trabalho().erro or 'o banco recusou a gravação'})")
+        return render_template(
+            "ncm_lote.html",
+            limite=mod_lote.LIMITE_ITENS,
+            erro=(f"{motivo} Por isso a conferência em partes, que este lote "
+                  f"de {fila['total']} códigos exige, não funcionaria agora. "
+                  f"Até {mod_lote.LIMITE_DIRETO} códigos por vez a conferência "
+                  "acontece de uma vez só e continua funcionando."),
+            coluna_codigo=coluna_codigo, coluna_descricao=coluna_descricao,
+        ), 503
     return render_template(
         "ncm_lote.html",
         limite=mod_lote.LIMITE_ITENS,
         confirmar=fila,
-        token=_guardar("lote_fila", fila),
+        token=token,
         restante=auth.restante(g.usuario["login"]),
         leitura=leitura,
         coluna_codigo=coluna_codigo,
@@ -627,7 +700,7 @@ def ncm_lote_confirmar():
     token = request.form.get("token", "")
     fila = _recuperar("lote_fila", token)
     if not fila:
-        abort(404, "Lote expirado. Envie a planilha de novo.")
+        return _lote_sumiu()
     return render_template("ncm_lote.html", limite=mod_lote.LIMITE_ITENS,
                            progresso=fila, token=token)
 
@@ -645,7 +718,7 @@ def ncm_lote_parte(token: str):
     if not fila:
         if _recuperar("lote", token):   # ja terminou, provavelmente outra aba
             return _responde_parte(token, fila=None, pronto=True)
-        abort(404, "Lote expirado. Envie a planilha de novo.")
+        return _lote_sumiu()
 
     trabalho = armazenamento.trabalho()
     feitos = fila["feitos"]
@@ -753,7 +826,7 @@ def ncm_lote_resultado(token: str):
     """O lote montado, paginado."""
     lote = _recuperar("lote", token)
     if not lote:
-        abort(404, "Lote expirado. Envie a planilha de novo.")
+        return _lote_sumiu()
     try:
         pagina = int(request.args.get("pagina", 1))
     except ValueError:
