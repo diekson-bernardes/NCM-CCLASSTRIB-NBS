@@ -14,20 +14,15 @@ services:
     envVars:
       - key: PYTHON_VERSION
         value: "3.12.7"
-      # Cadastro de usuarios e contagem de consultas: vao para o banco abaixo, e nao
+      # Cadastro de usuarios e contagem de consultas: vao para um Postgres, e nao
       # para o disco (que o Render apaga a cada deploy, reinicio ou hibernacao).
+      # O banco vive no Supabase, fora deste blueprint: a URL e colada a mao em
+      # Environment, no painel. O Postgres free do proprio Render expira em 30
+      # dias e some levando o cadastro junto - por isso saiu daqui.
       - key: DATABASE_URL
-        fromDatabase:
-          name: correlacao-rtc-db
-          property: connectionString
+        sync: false
       # Sessoes: sem esta chave fixa, cada deploy desconecta quem estava logado.
       - key: RTC_SECRET_KEY
         generateValue: true
       # Senhas dos usuarios de fabrica - defina em Environment, no painel do Render:
       # RTC_SENHA_ADMIN, RTC_SENHA_CLIENTE, RTC_SENHA_TESTE.
-
-databases:
-  - name: correlacao-rtc-db
-    databaseName: correlacao_rtc
-    plan: free
-    region: oregon

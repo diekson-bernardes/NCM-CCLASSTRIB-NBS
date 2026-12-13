@@ -241,8 +241,8 @@ docker compose up -d --build  # http://localhost:8000
 Passo a passo, backup do banco e publicação atrás de proxy com TLS em
 [`Docs/DOCKER.md`](Docs/DOCKER.md).
 
-**Render** — deploy automático a cada push, a partir do `render.yaml`, que já cria o banco
-junto: [`Docs/DEPLOY.md`](Docs/DEPLOY.md).
+**Render** — deploy automático a cada push, a partir do `render.yaml`. O banco fica no
+Supabase e a `DATABASE_URL` é colada no painel: [`Docs/DEPLOY.md`](Docs/DEPLOY.md).
 
 **Vercel** — deploy automático a cada push na `master`, pelo preset Flask (sem arquivo de
 configuração no repositório). Exige `DATABASE_URL`: lá cada requisição pode cair numa
@@ -264,8 +264,8 @@ Defina `RTC_SECRET_KEY` no host para que as sessões de login sobrevivam a um re
 diferentes das de desenvolvimento. Para que um usuário de fábrica grave no catálogo de
 produtos, defina também o `RTC_SUPABASE_UID_*` correspondente — o uuid da conta dele na
 plataforma; sem ele o usuário continua usando a ferramenta, mas não grava no catálogo.
-O `render.yaml` já cria o banco e injeta a `DATABASE_URL`, para que os usuários cadastrados
-no painel não se percam no deploy seguinte.
+Aponte a `DATABASE_URL` para o Postgres no Supabase, para que os usuários cadastrados no
+painel não se percam no deploy seguinte.
 
 ## Manutenção
 
