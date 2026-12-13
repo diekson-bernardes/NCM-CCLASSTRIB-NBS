@@ -1519,6 +1519,100 @@ class TestTelaDoLoteGrande(unittest.TestCase):
         self.assertEqual(planilha.status_code, 200)
         self.assertGreater(len(planilha.data), 50_000)
 
+    # ------------------------------------------- estado degradado nao mente
+
+    def _banco_caido(self):
+        """Poe a aplicacao no estado de DATABASE_URL definida e banco mudo.
+
+        `_montar` devolve nesse caso o armazem de reserva com `erro`
+        preenchido, e dai `trabalho()` cai para a memoria - que num servidor
+        sem estado nao chega a requisicao seguinte. O falso embrulha o armazem
+        real em vez de troca-lo: usuario e cota continuam sendo lidos de onde
+        sempre estiveram, senao o teste mediria a falta deles, nao a
+        degradacao.
+        """
+        real = armazenamento.armazem()
+
+        class Degradado:
+            persistente = False
+            destino = real.destino
+            detalhe = "some no reinício e não é visto por outra instância"
+            erro = ("DATABASE_URL definida, mas o banco não respondeu "
+                    "(senha incorreta).")
+            ler = staticmethod(real.ler)
+            gravar = staticmethod(real.gravar)
+
+        self.addCleanup(armazenamento.redefinir, real)
+        armazenamento.redefinir(Degradado())
+
+    def test_lote_grande_com_banco_caido_diz_o_motivo_em_vez_de_confirmar(self):
+        self._banco_caido()
+        resposta, corpo = self._enviar(700)
+        self.assertEqual(resposta.status_code, 503)
+        self.assertIn("banco de dados da ferramenta não está respondendo", corpo)
+        self.assertIn("tela de Usuários", corpo)
+        # o caminho que ainda funciona e oferecido, com o numero certo
+        self.assertIn(f"Até {lote.LIMITE_DIRETO} códigos por vez", corpo)
+        # e nao leva a pessoa para a confirmacao que morreria no clique
+        self.assertNotIn('name="token"', corpo)
+
+    def test_lote_pequeno_continua_funcionando_com_banco_caido(self):
+        """Ate 500 tudo acontece numa requisicao so: nao depende do banco."""
+        self._banco_caido()
+        resposta, corpo = self._enviar(50)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertIn("Resultado do lote", corpo)
+
+    def test_token_sumido_com_banco_caido_nao_manda_repetir_o_envio(self):
+        _, corpo = self._enviar(700)
+        token = self._token(corpo)
+        self._banco_caido()
+        resposta = self.cliente.post("/ncm/lote/confirmar", data={"token": token})
+        pagina = resposta.get_data(as_text=True)
+        self.assertEqual(resposta.status_code, 503)
+        self.assertIn("banco de dados da ferramenta não está respondendo", pagina)
+        self.assertNotIn("Envie a planilha de novo", pagina)
+
+    def test_a_barra_recebe_o_motivo_em_json_e_nao_um_404_cru(self):
+        _, corpo = self._enviar(700)
+        token = self._token(corpo)
+        self.cliente.post("/ncm/lote/confirmar", data={"token": token})
+        self._banco_caido()
+        resposta = self.cliente.post(f"/ncm/lote/parte/{token}",
+                                     headers={"X-Requested-With": "fetch"})
+        self.assertEqual(resposta.mimetype, "application/json")
+        self.assertIn("banco de dados da ferramenta não está respondendo",
+                      resposta.get_json()["erro"])
+
+    def test_gravacao_da_fila_recusada_diz_isso_em_vez_de_confirmar(self):
+        """Banco de pe, mas a gravacao recusada: o diagnostico anterior nao
+        acusa nada, e o token voltaria apontando para o nada."""
+        trabalho = armazenamento.trabalho()
+        original = trabalho.gravar_trabalho
+
+        def recusa_a_fila(colecao, chave, dados):
+            if colecao == "lote_fila":
+                trabalho.erro = "falha ao gravar lote_fila no banco: disco cheio"
+                return False
+            return original(colecao, chave, dados)
+
+        trabalho.gravar_trabalho = recusa_a_fila
+        self.addCleanup(setattr, trabalho, "gravar_trabalho", original)
+        self.addCleanup(setattr, trabalho, "erro", "")
+
+        resposta, corpo = self._enviar(700)
+        self.assertEqual(resposta.status_code, 503)
+        self.assertIn("não pôde ser guardada", corpo)
+        self.assertIn("disco cheio", corpo)
+        self.assertNotIn('name="token"', corpo)
+
+    def test_token_sumido_com_banco_de_pe_continua_dizendo_que_expirou(self):
+        """Sem degradacao a causa e mesmo expiracao: a mensagem antiga serve."""
+        resposta = self.cliente.post("/ncm/lote/confirmar",
+                                     data={"token": "naoexiste"})
+        self.assertEqual(resposta.status_code, 404)
+        self.assertIn("Lote expirado", resposta.get_data(as_text=True))
+
     # ----------------------------------------------- corrida e falha de banco
 
     def test_duas_abas_nao_cobram_a_mesma_fatia_duas_vezes(self):
