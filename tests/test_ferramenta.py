@@ -1876,6 +1876,144 @@ class TestColunaDoCodigo(unittest.TestCase):
         self.assertEqual(linha["status"], "sugerido")
 
 
+class TestNomeDoProdutoDaPlanilha(unittest.TestCase):
+    """A descricao que o cliente usa, em vez da descricao oficial do NCM.
+
+    `produtos.descricao` guardava a descricao do NCM, que e generica demais
+    para reconhecer o produto ("Outros", "Partes e acessorios"). Quando a
+    planilha traz o nome do cliente, e ele que vale.
+    """
+
+    def _arquivo(self, linhas):
+        return _planilha_de_ncms(linhas).read()
+
+    def _com_descricao(self, titulo="Descrição do produto"):
+        return [
+            ["SKU", titulo, "NCM"],
+            ["P-001", "Parafuso sextavado 3/8", "1006.40.00"],
+            ["P-002", "Arruela lisa", "04011010"],
+        ]
+
+    # ------------------------------------------------- achar a coluna
+
+    def test_reconhece_a_coluna_pelo_cabecalho(self):
+        for titulo in ("Descrição do produto", "Descrição", "Nome do produto",
+                       "DISCRIMINAÇÃO", "Mercadoria", "Produto"):
+            itens, _, leitura = lote.de_planilha(
+                "p.xlsx", self._arquivo(self._com_descricao(titulo))
+            )
+            self.assertEqual(leitura["titulo_descricao"], titulo, titulo)
+            self.assertEqual([i["descricao"] for i in itens],
+                             ["Parafuso sextavado 3/8", "Arruela lisa"], titulo)
+
+    def test_coluna_chamada_descricao_ncm_nao_vira_nome_do_produto(self):
+        """“Descrição NCM” é a descrição oficial, que é justamente o que se quer trocar."""
+        linhas = [
+            ["SKU", "Descrição NCM", "NCM"],
+            ["P-001", "Outros", "1006.40.00"],
+        ]
+        _, _, leitura = lote.de_planilha("p.xlsx", self._arquivo(linhas))
+        self.assertIsNone(leitura["coluna_descricao"])
+
+    def test_a_coluna_do_codigo_nao_vira_a_da_descricao(self):
+        """Com um cabeçalho só, o código ganha e a descrição fica sem coluna."""
+        linhas = [
+            ["Código do produto", "NCM"],
+            ["P-001", "1006.40.00"],
+        ]
+        _, _, leitura = lote.de_planilha("p.xlsx", self._arquivo(linhas))
+        self.assertEqual(leitura["coluna_codigo"], 0)
+        self.assertIsNone(leitura["coluna_descricao"])
+
+    def test_usuario_indica_a_coluna_pelo_titulo_ou_pela_letra(self):
+        arquivo = self._arquivo([
+            ["SKU", "Sem pista nenhuma", "NCM"],
+            ["P-001", "Parafuso sextavado 3/8", "1006.40.00"],
+        ])
+        for pedido in ("Sem pista nenhuma", "B", "2"):
+            itens, _, leitura = lote.de_planilha("p.xlsx", arquivo, "", pedido)
+            self.assertEqual(leitura["coluna_descricao"], 1, pedido)
+            self.assertEqual(itens[0]["descricao"], "Parafuso sextavado 3/8", pedido)
+
+    def test_coluna_inventada_avisa_e_cai_no_palpite(self):
+        itens, avisos, leitura = lote.de_planilha(
+            "p.xlsx", self._arquivo(self._com_descricao()), "", "Coluna Inventada"
+        )
+        self.assertTrue(any("Coluna Inventada" in a for a in avisos))
+        self.assertEqual(leitura["coluna_descricao"], 1)  # achou pelo cabecalho
+        self.assertEqual(itens[0]["descricao"], "Parafuso sextavado 3/8")
+
+    def test_apontar_a_coluna_do_ncm_e_recusado_com_aviso(self):
+        itens, avisos, leitura = lote.de_planilha(
+            "p.xlsx", self._arquivo(self._com_descricao()), "", "NCM"
+        )
+        self.assertTrue(any("mesma do NCM" in a for a in avisos))
+        self.assertIsNone(leitura["coluna_descricao"])
+        self.assertEqual(itens[0]["descricao"], "")
+
+    def test_conta_quantas_descricoes_vieram(self):
+        linhas = self._com_descricao()
+        linhas.append(["P-003", "", "30049099"])  # sem nome
+        _, _, leitura = lote.de_planilha("p.xlsx", self._arquivo(linhas))
+        self.assertEqual(leitura["com_descricao"], 2)
+
+    def test_a_coluna_indicada_volta_preenchida_na_tela(self):
+        """Esvaziar o campo faria o envio seguinte parar de ler os nomes.
+
+        E em silêncio: a gravação seguinte ainda passaria por cima dos nomes
+        já guardados com a descrição genérica do NCM.
+        """
+        arquivo = self._arquivo([
+            ["SKU", "Detalhe comercial", "NCM"],      # cabeçalho não adivinhável
+            ["P-001", "Parafuso sextavado 3/8", "1006.40.00"],
+        ])
+        cliente = cliente_logado()
+        corpo = cliente.post("/ncm/lote", data={
+            "planilha": (io.BytesIO(arquivo), "p.xlsx"),
+            "coluna_codigo": "SKU", "coluna_descricao": "Detalhe comercial",
+        }, content_type="multipart/form-data").get_data(as_text=True)
+
+        self.assertIn('name="coluna_descricao" value="Detalhe comercial"', corpo)
+        self.assertIn('name="coluna_codigo" value="SKU"', corpo)
+
+    # ------------------------------------------- chegar ate o catalogo
+
+    def _linha_do_catalogo(self, linhas):
+        itens, _, _ = lote.de_planilha("p.xlsx", self._arquivo(linhas))
+        item = lote.itens_para_catalogo(lote.processar(itens))[0]
+        return catalogo.linha_do_resultado(
+            item["resultado"], item["codigo"], "cli-1",
+            descricao=item.get("descricao", ""),
+        )
+
+    def test_a_descricao_da_planilha_ganha_da_descricao_do_ncm(self):
+        linha = self._linha_do_catalogo(self._com_descricao())
+        self.assertEqual(linha["descricao"], "Parafuso sextavado 3/8")
+
+    def test_sem_coluna_na_planilha_vale_a_descricao_do_ncm(self):
+        """O caminho antigo não regride: sem nome do cliente, fica o do NCM."""
+        linha = self._linha_do_catalogo([
+            ["SKU", "NCM"],
+            ["P-001", "1006.40.00"],
+        ])
+        self.assertTrue(linha["descricao"])
+        self.assertNotEqual(linha["descricao"], "P-001")
+
+    def test_celula_vazia_cai_na_descricao_do_ncm(self):
+        linha = self._linha_do_catalogo([
+            ["SKU", "Descrição do produto", "NCM"],
+            ["P-001", "   ", "1006.40.00"],
+        ])
+        self.assertTrue(linha["descricao"].strip())
+
+    def test_descricao_enorme_e_cortada(self):
+        linha = catalogo.linha_do_resultado(
+            {"ncm": "10064000", "cclasstrib": []}, "P-001", "cli-1",
+            descricao="x" * 2500,
+        )
+        self.assertEqual(len(linha["descricao"]), 2000)
+
+
 class TestCatalogoDeProdutos(unittest.TestCase):
     """Gravacao do catalogo com impersonacao por transacao."""
 

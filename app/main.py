@@ -494,17 +494,18 @@ def ncm_lote():
     arquivo = request.files.get("planilha")
     texto = request.form.get("ncms", "").strip()
     coluna_codigo = request.form.get("coluna_codigo", "").strip()
+    coluna_descricao = request.form.get("coluna_descricao", "").strip()
     leitura: dict = {}
 
     if arquivo and arquivo.filename:
         try:
             do_arquivo, avisos_arquivo, leitura = mod_lote.de_planilha(
-                arquivo.filename, arquivo.read(), coluna_codigo
+                arquivo.filename, arquivo.read(), coluna_codigo, coluna_descricao
             )
         except Exception as exc:
             return render_template(
                 "ncm_lote.html", limite=mod_lote.LIMITE_ITENS, erro=str(exc),
-                coluna_codigo=coluna_codigo
+                coluna_codigo=coluna_codigo, coluna_descricao=coluna_descricao
             ), 400
         itens += do_arquivo
         avisos += avisos_arquivo
@@ -517,7 +518,7 @@ def ncm_lote():
             limite=mod_lote.LIMITE_ITENS,
             erro="Nenhum NCM foi identificado. Cole os códigos no campo ou envie uma "
                  "planilha com uma coluna de NCM.",
-            coluna_codigo=coluna_codigo,
+            coluna_codigo=coluna_codigo, coluna_descricao=coluna_descricao,
         ), 400
 
     # cada NCM consultado consome uma consulta: o lote e cortado no saldo do usuario
@@ -549,7 +550,11 @@ def ncm_lote():
         linhas=mod_lote.linhas_resumo(lote),
         token=token,
         leitura=leitura,
+        # As duas colunas indicadas voltam preenchidas: esvaziar a da descricao
+        # faria o envio seguinte da mesma planilha parar de ler os nomes em
+        # silencio - e gravar por cima deles a descricao generica do NCM.
         coluna_codigo=coluna_codigo,
+        coluna_descricao=coluna_descricao,
         clientes=clientes,
         erro_catalogo=erro_catalogo,
     )
