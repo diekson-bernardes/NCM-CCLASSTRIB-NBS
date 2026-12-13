@@ -2659,6 +2659,33 @@ class TestCadastrarCliente(unittest.TestCase):
         corpo = self.cliente.get("/clientes/novo").get_data(as_text=True)
         self.assertIn('href="/clientes/novo"', corpo)
 
+    def test_quem_nao_tem_catalogo_ve_a_confirmacao_e_nao_um_403(self):
+        """Cadastrar e ver o catálogo são rotinas separadas de propósito.
+
+        Mandar para o catálogo quem não tem essa rotina trocaria a confirmação
+        por uma tela de acesso negado, como se o cadastro tivesse falhado.
+        """
+        try:
+            auth.criar_usuario("so_clientes", "clientes2026", 50,
+                               rotinas=["clientes"], supabase_user_id=self.UUID)
+            restrito = cliente_logado("so_clientes", "clientes2026")
+            antes = len(self.banco.clientes_cadastrados)
+            resposta = restrito.post("/clientes/novo", data={
+                "escritorio": "esc-1", "cnpj": "11.222.333/0001-81",
+                "razao_social": "Cliente Novo Ltda", "regime": "normal",
+            })
+            corpo = resposta.get_data(as_text=True)
+
+            self.assertEqual(resposta.status_code, 200)
+            self.assertIn("Cliente Novo Ltda", corpo)
+            self.assertIn("cadastrado na plataforma", corpo)
+            self.assertEqual(len(self.banco.clientes_cadastrados), antes + 1)
+        finally:
+            try:
+                auth.remover_usuario("so_clientes")
+            except ValueError:
+                pass
+
 
 class TestApagarOCatalogo(unittest.TestCase):
     """Exclusao total do catalogo de um cliente, com a trilha sobrevivendo."""

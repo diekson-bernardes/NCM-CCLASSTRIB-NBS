@@ -4,6 +4,14 @@
 
 {% if erro %}<div class="alerta erro">{{ erro }}</div>{% endif %}
 
+{% if criado %}
+<div class="alerta">
+  Cliente <strong>{{ criado.razao_social }}</strong> cadastrado na plataforma. O catálogo
+  dele começa vazio — quem tiver a rotina de catálogo pode alimentá-lo pela consulta de
+  NCM em lote.
+</div>
+{% endif %}
+
 <section class="cartao">
   <h1>Cadastrar cliente</h1>
   <p class="ajuda">
