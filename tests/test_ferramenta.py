@@ -30,6 +30,7 @@ from app.correlacao import correlacionar, linhas_detalhe, resumo  # noqa: E402
 from app.dados import base  # noqa: E402
 from app.parser_cnpj import Atividade  # noqa: E402
 from app.main import COOKIE_CESTA, DIAS_CESTA, app  # noqa: E402
+from app.main import mod_lote as main_lote  # noqa: E402
 from app.ncm import consultar as consultar_ncm  # noqa: E402
 from app.parser_cnpj import cnaes_de_texto_livre, ler_cartao  # noqa: E402
 
@@ -1251,7 +1252,8 @@ class TestTrabalhoEmAndamento(unittest.TestCase):
     def test_toda_colecao_usada_tem_teto_e_prazo(self):
         from app import cesta as mod_cesta
 
-        usadas = {mod_cesta.COLECAO, "analise", "ncm", "lote", "conciliacao"}
+        usadas = {mod_cesta.COLECAO, "analise", "ncm", "lote", "lote_fila",
+                  "lote_parte", "conciliacao"}
         self.assertEqual(set(armazenamento.TRABALHO), usadas)
         for colecao, (limite, dias) in armazenamento.TRABALHO.items():
             self.assertGreater(limite, 0, colecao)
@@ -1269,6 +1271,364 @@ def _planilha_de_ncms(linhas: list[list[str]]) -> io.BytesIO:
     wb.save(buffer)
     buffer.seek(0)
     return buffer
+
+
+class TestLoteGrande(unittest.TestCase):
+    """Lote acima de 500: fila, confirmacao da cota, partes e paginacao."""
+
+    @staticmethod
+    def _itens(quantos, inicio=0):
+        codigos = [n["codigo"] for n in dados.base().ncm[inicio:inicio + quantos]]
+        return [{"ncm": c, "referencia": f"ref {i}", "codigo": f"P-{i:05d}",
+                 "descricao": "Produto"} for i, c in enumerate(codigos)]
+
+    def _planilha(self, quantos):
+        linhas = [["Código", "Descrição", "NCM"]]
+        linhas += [[i["codigo"], i["descricao"], i["ncm"]] for i in self._itens(quantos)]
+        return _planilha_de_ncms(linhas)
+
+    # ----------------------------------------------------- a fila nao consulta
+
+    def test_a_fila_deduplica_e_nao_consulta_nada(self):
+        itens = self._itens(3) * 2            # cada NCM duas vezes
+        antes = lote.consultar.cache_info().misses
+        fila = lote.preparar(itens)
+        self.assertEqual(fila["total"], 3)
+        self.assertEqual(lote.consultar.cache_info().misses, antes,
+                         "preparar consultou algum codigo")
+        self.assertTrue(any("repetido" in a for a in fila["avisos"]))
+
+    def test_a_fila_aplica_o_teto_de_5000(self):
+        self.assertEqual(lote.LIMITE_ITENS, 5000)
+        fila = lote.preparar(self._itens(5200))
+        self.assertEqual(fila["total"], 5000)
+        self.assertTrue(any("5000" in a for a in fila["avisos"]))
+
+    def test_a_fila_corta_no_saldo_da_cota(self):
+        fila = lote.preparar(self._itens(10), cota=4)
+        self.assertEqual(fila["total"], 4)
+        self.assertEqual(fila["fora_da_cota"], 6)
+
+    # ------------------------------------------------- partes == de uma vez so
+
+    def test_processar_em_partes_da_o_mesmo_lote(self):
+        itens = self._itens(1200)
+        inteiro = lote.processar(itens)
+        fila = lote.preparar(itens)
+        resultados = []
+        for inicio in range(0, fila["total"], lote.TAMANHO_PARTE):
+            resultados += lote.consultar_fila(
+                fila["fila"][inicio:inicio + lote.TAMANHO_PARTE])
+        self.assertEqual(lote.montar(fila, resultados), inteiro)
+
+    # ---------------------------------------------- exportacao sem a consulta
+
+    def test_o_lote_guardado_nao_carrega_a_consulta_inteira(self):
+        resultado = lote.processar(self._itens(1))["resultados"][0]
+        self.assertNotIn("consulta", resultado)
+
+    def test_o_detalhe_remonta_a_consulta_que_nao_foi_guardada(self):
+        atual = lote.processar(self._itens(2))
+        self.assertGreaterEqual(len(lote.linhas_detalhe(atual)), 2)
+
+    def test_o_detalhe_ainda_le_o_lote_antigo_com_consulta_guardada(self):
+        # os lotes gravados antes da mudanca valem por mais dois dias
+        antigo = lote.processar(self._itens(2))
+        for r in antigo["resultados"]:
+            r["consulta"] = lote.consultar(r["ncm"])
+        self.assertEqual(len(lote.linhas_detalhe(antigo)),
+                         len(lote.linhas_detalhe(lote.processar(self._itens(2)))))
+
+    def test_consultar_em_cache_nao_devolve_objeto_estragado(self):
+        primeira = lote.consultar("10064000")
+        alertas = list(primeira["alertas"])
+        lote.processar([{"ncm": "10064000", "referencia": "r", "codigo": "P-1",
+                         "descricao": "X"}])
+        segunda = lote.consultar("10064000")
+        self.assertIs(primeira, segunda, "o cache devia devolver o mesmo objeto")
+        self.assertEqual(segunda["alertas"], alertas,
+                         "processar o lote alterou o objeto em cache")
+
+
+class TestTelaDoLoteGrande(unittest.TestCase):
+    """As rotas novas: confirmar, conferir por partes e paginar."""
+
+    LOGIN = "lote_grande"
+    SENHA = "lote2026"
+
+    def setUp(self) -> None:
+        self.cliente = cliente_logado()
+
+    def tearDown(self) -> None:
+        for login in (self.LOGIN, "sem_lote"):
+            try:
+                auth.remover_usuario(login)
+            except (ValueError, KeyError):
+                pass
+
+    @staticmethod
+    def _codigos(quantos, inicio=0):
+        # base().ncm traz tambem capitulo e posicao, e o codigo vem mascarado
+        # ("0101.21.00"): contar digito, nao caractere. So o de 8 digitos e NCM
+        # de produto, e so ele o leitor reconhece.
+        todos = [n["codigo"] for n in dados.base().ncm
+                 if len(re.sub(r"\D", "", n["codigo"])) == 8]
+        return todos[inicio:inicio + quantos]
+
+    def _planilha(self, quantos, inicio=0):
+        codigos = self._codigos(quantos, inicio)
+        linhas = [["Código", "Descrição", "NCM"]]
+        linhas += [[f"P-{i:05d}", "Produto", c] for i, c in enumerate(codigos)]
+        return _planilha_de_ncms(linhas)
+
+    def _enviar(self, quantos, cliente=None):
+        resposta = (cliente or self.cliente).post(
+            "/ncm/lote",
+            data={"planilha": (self._planilha(quantos), "grande.xlsx")},
+            content_type="multipart/form-data",
+        )
+        return resposta, resposta.get_data(as_text=True)
+
+    def _token(self, corpo):
+        return corpo.split('name="token" value="')[1].split('"')[0]
+
+    # ------------------------------------------------------------ confirmacao
+
+    def test_ate_500_processa_direto_como_sempre(self):
+        _, corpo = self._enviar(400)
+        self.assertIn("Enquadramento por NCM", corpo)
+        self.assertNotIn("Confirmar o lote", corpo)
+
+    def test_acima_de_500_pede_confirmacao_sem_gastar_cota(self):
+        auth.criar_usuario(self.LOGIN, self.SENHA, 5000, rotinas=["lote"])
+        cliente = cliente_logado(self.LOGIN, self.SENHA)
+        antes = auth.consumo(self.LOGIN)
+        _, corpo = self._enviar(700, cliente)
+        self.assertIn("Confirmar o lote", corpo)
+        self.assertNotIn("Enquadramento por NCM", corpo)
+        self.assertEqual(auth.consumo(self.LOGIN), antes,
+                         "a tela de confirmacao debitou cota")
+
+    def test_a_confirmacao_abre_a_barra_de_progresso(self):
+        _, corpo = self._enviar(700)
+        resposta = self.cliente.post("/ncm/lote/confirmar",
+                                     data={"token": self._token(corpo)})
+        self.assertEqual(resposta.status_code, 200)
+        self.assertIn("<progress", resposta.get_data(as_text=True))
+
+    # ------------------------------------------------------- partes e a cota
+
+    def test_cada_parte_debita_a_cota_e_o_lote_termina(self):
+        auth.criar_usuario(self.LOGIN, self.SENHA, 5000, rotinas=["lote"])
+        cliente = cliente_logado(self.LOGIN, self.SENHA)
+        _, corpo = self._enviar(700, cliente)
+        token = self._token(corpo)
+        cliente.post("/ncm/lote/confirmar", data={"token": token})
+
+        consumos = []
+        for _ in range(5):
+            dados_parte = cliente.post(
+                f"/ncm/lote/parte/{token}",
+                headers={"X-Requested-With": "fetch"}).get_json()
+            consumos.append(auth.consumo(self.LOGIN))
+            if dados_parte["pronto"]:
+                break
+        self.assertTrue(dados_parte["pronto"])
+        # a cota cresce a cada parte, e nao de uma vez no fim
+        self.assertEqual(consumos[0], lote.TAMANHO_PARTE)
+        self.assertEqual(consumos[-1], dados_parte["total"])
+
+    def test_a_cota_que_acaba_no_meio_fecha_o_lote_com_o_que_deu(self):
+        auth.criar_usuario(self.LOGIN, self.SENHA, 600, rotinas=["lote"])
+        cliente = cliente_logado(self.LOGIN, self.SENHA)
+        _, corpo = self._enviar(700, cliente)
+        token = self._token(corpo)
+        cliente.post("/ncm/lote/confirmar", data={"token": token})
+        for _ in range(4):
+            parte = cliente.post(f"/ncm/lote/parte/{token}",
+                                 headers={"X-Requested-With": "fetch"}).get_json()
+            if parte["pronto"]:
+                break
+        self.assertTrue(parte["pronto"])
+        self.assertLessEqual(auth.consumo(self.LOGIN), 600)
+        self.assertEqual(cliente.get(f"/ncm/lote/{token}").status_code, 200)
+
+    def test_a_fatia_encurtada_no_meio_nao_perde_resultado(self):
+        """Cota gasta em outra aba enquanto o lote corre.
+
+        A fatia seguinte sai menor que 500, e a parte passa a ser gravada num
+        deslocamento que nao e multiplo do tamanho da parte. A montagem le as
+        chaves que a fila guardou; recalcular o deslocamento perderia essa
+        parte em silencio.
+        """
+        auth.criar_usuario(self.LOGIN, self.SENHA, 5000, rotinas=["lote"])
+        cliente = cliente_logado(self.LOGIN, self.SENHA)
+        _, corpo = self._enviar(1400, cliente)
+        token = self._token(corpo)
+        cliente.post("/ncm/lote/confirmar", data={"token": token})
+
+        primeira = cliente.post(f"/ncm/lote/parte/{token}",
+                                headers={"X-Requested-With": "fetch"}).get_json()
+        total = primeira["total"]
+        # outra aba do mesmo usuario come a cota: sobram 300
+        auth.registrar_consulta(self.LOGIN, 5000 - primeira["feitos"] - 300)
+
+        for _ in range(5):
+            parte = cliente.post(f"/ncm/lote/parte/{token}",
+                                 headers={"X-Requested-With": "fetch"}).get_json()
+            if parte["pronto"]:
+                break
+        self.assertTrue(parte["pronto"])
+        pagina = cliente.get(f"/ncm/lote/{token}").get_data(as_text=True)
+        # a 2a parte (300, no deslocamento 500) tem de estar no resultado
+        self.assertIn(f"Mostrando 1–500 de {primeira['feitos'] + 300}", pagina)
+        self.assertNotIn("expiraram antes da montagem", pagina)
+        self.assertLess(primeira["feitos"] + 300, total)
+
+    def test_sem_script_a_mesma_rota_devolve_a_tela(self):
+        _, corpo = self._enviar(700)
+        token = self._token(corpo)
+        self.cliente.post("/ncm/lote/confirmar", data={"token": token})
+        sem_fetch = self.cliente.post(f"/ncm/lote/parte/{token}")
+        self.assertEqual(sem_fetch.status_code, 200)
+        self.assertIn("<progress", sem_fetch.get_data(as_text=True))
+
+    # -------------------------------------------------------------- paginacao
+
+    def test_o_resultado_vem_paginado_e_a_exportacao_vem_inteira(self):
+        _, corpo = self._enviar(700)
+        token = self._token(corpo)
+        self.cliente.post("/ncm/lote/confirmar", data={"token": token})
+        for _ in range(4):
+            if self.cliente.post(f"/ncm/lote/parte/{token}",
+                                 headers={"X-Requested-With": "fetch"}
+                                 ).get_json()["pronto"]:
+                break
+
+        primeira = self.cliente.get(f"/ncm/lote/{token}").get_data(as_text=True)
+        self.assertIn("Mostrando 1–500", primeira)
+        segunda = self.cliente.get(f"/ncm/lote/{token}?pagina=2").get_data(as_text=True)
+        self.assertIn("Mostrando 501", segunda)
+        # pagina fora da faixa nao quebra: cai na ultima
+        self.assertEqual(
+            self.cliente.get(f"/ncm/lote/{token}?pagina=99").status_code, 200)
+        self.assertEqual(
+            self.cliente.get(f"/ncm/lote/{token}?pagina=nao").status_code, 200)
+
+        planilha = self.cliente.get(f"/download-lote/{token}/xlsx")
+        self.assertEqual(planilha.status_code, 200)
+        self.assertGreater(len(planilha.data), 50_000)
+
+    # ----------------------------------------------- corrida e falha de banco
+
+    def test_duas_abas_nao_cobram_a_mesma_fatia_duas_vezes(self):
+        """A segunda aba chega enquanto a primeira ainda consulta.
+
+        Sem reserva atomica as duas leriam o mesmo `feitos`, consultariam a
+        mesma fatia e debitariam a cota duas vezes pela mesma coisa.
+        """
+        auth.criar_usuario(self.LOGIN, self.SENHA, 5000, rotinas=["lote"])
+        primeira = cliente_logado(self.LOGIN, self.SENHA)
+        segunda = cliente_logado(self.LOGIN, self.SENHA)
+        _, corpo = self._enviar(700, primeira)
+        token = self._token(corpo)
+        primeira.post("/ncm/lote/confirmar", data={"token": token})
+
+        original = main_lote.consultar_fila
+        intrusas = []
+
+        def reentrante(pedaco):
+            if not intrusas:
+                intrusas.append(segunda.post(
+                    f"/ncm/lote/parte/{token}",
+                    headers={"X-Requested-With": "fetch"}).get_json())
+            return original(pedaco)
+
+        main_lote.consultar_fila = reentrante
+        try:
+            parte = primeira.post(f"/ncm/lote/parte/{token}",
+                                  headers={"X-Requested-With": "fetch"}).get_json()
+        finally:
+            main_lote.consultar_fila = original
+
+        total = parte["total"]
+        # A intrusa nao refaz a fatia da primeira: pega a seguinte, porque a
+        # reserva ja tinha avancado o `feitos`. Sem reserva ela consultaria a
+        # mesma fatia e a cota pagaria 500 a mais pelos mesmos codigos.
+        self.assertEqual(intrusas[0]["feitos"], total)
+        self.assertEqual(auth.consumo(self.LOGIN), total,
+                         "a mesma fatia foi cobrada duas vezes")
+
+    def test_gravacao_final_recusada_nao_destroi_o_lote_cobrado(self):
+        _, corpo = self._enviar(700)
+        token = self._token(corpo)
+        self.cliente.post("/ncm/lote/confirmar", data={"token": token})
+        trabalho = armazenamento.trabalho()
+        original = trabalho.gravar_trabalho
+
+        def recusa_o_lote(colecao, chave, dados):
+            if colecao == "lote":
+                return False          # e o que o banco faz: devolve False
+            return original(colecao, chave, dados)
+
+        trabalho.gravar_trabalho = recusa_o_lote
+        try:
+            for _ in range(4):
+                parte = self.cliente.post(
+                    f"/ncm/lote/parte/{token}",
+                    headers={"X-Requested-With": "fetch"}).get_json()
+                if parte["pronto"] or parte.get("erro"):
+                    break
+        finally:
+            trabalho.gravar_trabalho = original
+
+        self.assertFalse(parte["pronto"], "disse pronto sem ter gravado")
+        self.assertIn("não pôde ser gravado", parte["erro"])
+        # nada foi apagado: a tentativa seguinte remonta das mesmas partes
+        fila = trabalho.ler_trabalho("lote_fila", token)
+        self.assertIsNotNone(fila, "a fila do lote cobrado foi destruida")
+        self.assertTrue(all(trabalho.ler_trabalho("lote_parte", c)
+                            for c in fila["partes"]), "partes destruidas")
+
+        refeita = self.cliente.post(f"/ncm/lote/parte/{token}",
+                                    headers={"X-Requested-With": "fetch"}).get_json()
+        self.assertTrue(refeita["pronto"])
+        self.assertEqual(self.cliente.get(f"/ncm/lote/{token}").status_code, 200)
+
+    def test_cota_esgotada_no_meio_declara_o_lote_incompleto(self):
+        auth.criar_usuario(self.LOGIN, self.SENHA, 5000, rotinas=["lote"])
+        cliente = cliente_logado(self.LOGIN, self.SENHA)
+        _, corpo = self._enviar(1400, cliente)
+        token = self._token(corpo)
+        cliente.post("/ncm/lote/confirmar", data={"token": token})
+        primeira = cliente.post(f"/ncm/lote/parte/{token}",
+                                headers={"X-Requested-With": "fetch"}).get_json()
+        # outra aba zera a cota que restava
+        auth.registrar_consulta(self.LOGIN, 5000 - primeira["feitos"])
+
+        parte = cliente.post(f"/ncm/lote/parte/{token}",
+                             headers={"X-Requested-With": "fetch"}).get_json()
+        self.assertTrue(parte["pronto"])
+        pagina = cliente.get(f"/ncm/lote/{token}").get_data(as_text=True)
+        self.assertIn("A cota acabou durante a conferência", pagina)
+        self.assertIn(f"{primeira['feitos']} de {parte['total']}", pagina)
+
+    def test_lote_inexistente_nao_abre(self):
+        self.assertEqual(self.cliente.get("/ncm/lote/naoexiste").status_code, 404)
+        self.assertEqual(
+            self.cliente.post("/ncm/lote/parte/naoexiste").status_code, 404)
+
+    # ------------------------------------------------------------- permissao
+
+    def test_quem_nao_tem_a_rotina_do_lote_nao_alcanca_as_rotas_novas(self):
+        _, corpo = self._enviar(700)
+        token = self._token(corpo)
+        auth.criar_usuario("sem_lote", "outra2026", 50, rotinas=["ncm"])
+        estranho = cliente_logado("sem_lote", "outra2026")
+        for resposta in (estranho.get(f"/ncm/lote/{token}"),
+                         estranho.post(f"/ncm/lote/parte/{token}"),
+                         estranho.post("/ncm/lote/confirmar", data={"token": token})):
+            self.assertEqual(resposta.status_code, 403)
 
 
 class TestLoteNCM(unittest.TestCase):

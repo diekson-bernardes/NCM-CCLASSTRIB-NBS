@@ -11,8 +11,8 @@ import re
 import secrets
 from datetime import date
 
-from flask import (Flask, Response, abort, g, redirect, render_template, request,
-                   session, url_for)
+from flask import (Flask, Response, abort, g, jsonify, redirect, render_template,
+                   request, session, url_for)
 from werkzeug.middleware.proxy_fix import ProxyFix
 
 from . import armazenamento, auth
@@ -65,6 +65,8 @@ ROTINA_DO_ENDPOINT = {
     "download": "cartao",
     "ncm_busca": "ncm", "ncm_detalhe": "ncm", "download_ncm": "ncm",
     "ncm_lote": "lote", "download_lote": "lote",
+    "ncm_lote_confirmar": "lote", "ncm_lote_parte": "lote",
+    "ncm_lote_resultado": "lote",
     "catalogo": "catalogo", "catalogo_salvar": "catalogo",
     "catalogo_ajustar": "catalogo", "catalogo_ajustar_salvar": "catalogo",
     "catalogo_validar": "catalogo", "download_catalogo": "catalogo",
@@ -541,15 +543,55 @@ def ncm_lote():
             coluna_codigo=coluna_codigo, coluna_descricao=coluna_descricao,
         ), 400
 
-    # cada NCM consultado consome uma consulta: o lote e cortado no saldo do usuario
-    lote = mod_lote.processar(itens, cota=auth.restante(g.usuario["login"]))
-    lote["avisos"] = avisos + lote["avisos"]
+    # Monta a fila sem consultar nada: ate aqui nenhuma cota foi gasta, e e
+    # isso que permite mostrar o numero antes de cobrar.
+    fila = mod_lote.preparar(itens, cota=auth.restante(g.usuario["login"]))
+    fila["avisos"] = avisos + fila["avisos"]
+    fila["leitura"] = leitura
+    fila["coluna_codigo"] = coluna_codigo
+    fila["coluna_descricao"] = coluna_descricao
+    fila["feitos"] = 0
 
-    # debita aqui (e nao no after_request) para que a tela ja mostre o saldo novo
-    auth.registrar_consulta(g.usuario["login"], lote["consultas"])
+    if fila["total"] <= mod_lote.LIMITE_DIRETO:
+        lote = mod_lote.montar(fila, mod_lote.consultar_fila(fila["fila"]))
+        # debita aqui (e nao no after_request) para que a tela ja mostre o saldo novo
+        auth.registrar_consulta(g.usuario["login"], lote["consultas"])
+        g.cobrar_consulta = False
+        return _tela_lote(lote, _guardar("lote", lote), leitura=leitura,
+                          coluna_codigo=coluna_codigo,
+                          coluna_descricao=coluna_descricao)
+
+    # Lote grande: a cota em jogo deixa de ser pequena, entao a pessoa ve o
+    # numero e decide. Nada foi consultado ainda - e nada pode ser debitado
+    # aqui, nem a consulta avulsa que o after_request cobraria por padrao.
     g.cobrar_consulta = False
+    return render_template(
+        "ncm_lote.html",
+        limite=mod_lote.LIMITE_ITENS,
+        confirmar=fila,
+        token=_guardar("lote_fila", fila),
+        restante=auth.restante(g.usuario["login"]),
+        leitura=leitura,
+        coluna_codigo=coluna_codigo,
+        coluna_descricao=coluna_descricao,
+    )
 
-    token = _guardar("lote", lote)
+
+PAGINA_LOTE = 500
+
+
+def _tela_lote(lote: dict, token: str, pagina: int = 1, **extra):
+    """O resultado do lote, uma pagina de cada vez.
+
+    Ate 5000 NCM a tabela inteira numa pagina so deixaria o navegador lento
+    para rolar e filtrar. A paginacao e so da tela: a exportacao e o envio ao
+    catalogo continuam levando o lote inteiro.
+    """
+    total = len(lote["resultados"])
+    paginas = max(1, -(-total // PAGINA_LOTE))
+    pagina = min(max(1, pagina), paginas)
+    inicio = (pagina - 1) * PAGINA_LOTE
+    da_pagina = lote["resultados"][inicio:inicio + PAGINA_LOTE]
 
     # a lista de clientes so e buscada quando ha produto para salvar: sem
     # codigo na planilha, o botao do catalogo nem aparece e a ida ao banco da
@@ -567,17 +609,157 @@ def ncm_lote():
         "ncm_lote.html",
         limite=mod_lote.LIMITE_ITENS,
         lote=lote,
-        linhas=mod_lote.linhas_resumo(lote),
+        itens_pagina=da_pagina,
+        pagina=pagina,
+        paginas=paginas,
+        inicio=inicio,
+        total_itens=total,
         token=token,
-        leitura=leitura,
-        # As duas colunas indicadas voltam preenchidas: esvaziar a da descricao
-        # faria o envio seguinte da mesma planilha parar de ler os nomes em
-        # silencio - e gravar por cima deles a descricao generica do NCM.
-        coluna_codigo=coluna_codigo,
-        coluna_descricao=coluna_descricao,
         clientes=clientes,
         erro_catalogo=erro_catalogo,
+        **extra,
     )
+
+
+@app.post("/ncm/lote/confirmar")
+def ncm_lote_confirmar():
+    """Abre a tela de progresso. Ainda nao consulta nada."""
+    token = request.form.get("token", "")
+    fila = _recuperar("lote_fila", token)
+    if not fila:
+        abort(404, "Lote expirado. Envie a planilha de novo.")
+    return render_template("ncm_lote.html", limite=mod_lote.LIMITE_ITENS,
+                           progresso=fila, token=token)
+
+
+@app.post("/ncm/lote/parte/<token>")
+def ncm_lote_parte(token: str):
+    """Consulta a proxima fatia da fila e devolve o andamento.
+
+    Cada parte e gravada na sua propria chave: juntar tudo numa so reescreveria
+    uma linha cada vez maior a cada chamada. A cota e debitada por parte, e nao
+    no fim, porque as consultas ja aconteceram - lote abandonado no meio nao
+    sai de graca.
+    """
+    fila = _recuperar("lote_fila", token)
+    if not fila:
+        if _recuperar("lote", token):   # ja terminou, provavelmente outra aba
+            return _responde_parte(token, fila=None, pronto=True)
+        abort(404, "Lote expirado. Envie a planilha de novo.")
+
+    trabalho = armazenamento.trabalho()
+    feitos = fila["feitos"]
+
+    # A fila ainda esta aqui com tudo conferido: a montagem anterior falhou.
+    # Tentar de novo e melhor que consultar uma fatia vazia.
+    if feitos >= fila["total"]:
+        return _fecha_lote(token, fila)
+
+    restante = auth.restante(g.usuario["login"])
+    quantos = mod_lote.TAMANHO_PARTE
+    if restante is not None:
+        quantos = min(quantos, restante)
+    if quantos <= 0:
+        return _fecha_lote(token, fila)   # cota esgotada: fecha com o que deu
+
+    pedaco = fila["fila"][feitos:feitos + quantos]
+
+    # Reservar ANTES de consultar. Duas abas no mesmo lote leriam o mesmo
+    # `feitos`, consultariam a mesma fatia e debitariam a cota duas vezes pela
+    # mesma coisa. Quem perde a corrida devolve o andamento e nao consulta.
+    # A chave da parte entra na fila aqui, e nao e recalculada na montagem:
+    # quando a cota encurta uma fatia, o deslocamento deixa de ser multiplo do
+    # tamanho da parte, e recalcular perderia essa parte em silencio.
+    chave = f"{token}:{feitos:06d}"
+    if not trabalho.reservar_fatia("lote_fila", token, feitos,
+                                   feitos + len(pedaco), chave):
+        return _responde_parte(token, _recuperar("lote_fila", token) or fila)
+
+    resultados = mod_lote.consultar_fila(pedaco)
+    trabalho.gravar_trabalho("lote_parte", chave, {"resultados": resultados})
+    auth.registrar_consulta(g.usuario["login"], len(resultados))
+
+    fila = _recuperar("lote_fila", token) or fila
+    if fila["feitos"] >= fila["total"]:
+        return _fecha_lote(token, fila)
+    return _responde_parte(token, fila)
+
+
+def _fecha_lote(token: str, fila: dict):
+    """Monta o lote e responde. Montagem recusada nao vira lote pronto."""
+    if _montar_lote(token, fila):
+        return _responde_parte(token, fila, pronto=True)
+    # O banco recusou a gravacao: nada foi apagado, entao a proxima chamada
+    # remonta a partir das mesmas partes. Dizer "pronto" aqui mandaria a pessoa
+    # para um 404.
+    return _responde_parte(token, fila, erro=(
+        "A conferência terminou, mas o resultado não pôde ser gravado. "
+        "Use Continuar para tentar de novo."))
+
+
+def _montar_lote(token: str, fila: dict) -> bool:
+    """Junta as partes no lote final, sob o mesmo token, e recolhe o andaime.
+
+    Devolve False quando o banco recusou a gravacao: nesse caso nada e apagado,
+    e a proxima tentativa remonta a partir das mesmas partes.
+    """
+    trabalho = armazenamento.trabalho()
+    chaves = fila.get("partes", [])
+    resultados: list[dict] = []
+    faltando = 0
+    for chave in chaves:
+        parte = trabalho.ler_trabalho("lote_parte", chave)
+        if parte:
+            resultados += parte["resultados"]
+        else:
+            faltando += 1
+
+    lote = mod_lote.montar(fila, resultados)
+    if faltando:
+        # Parte que o armazenamento ja descartou: dizer o que falta e melhor do
+        # que entregar um lote mais curto como se estivesse inteiro.
+        lote["avisos"].append(
+            f"{faltando} parte(s) do lote expiraram antes da montagem: o resultado "
+            f"traz {len(resultados)} dos {fila['total']} códigos. Envie de novo "
+            f"para conferir o restante."
+        )
+    # So recolher o andaime depois que o lote estiver gravado. `gravar_trabalho`
+    # devolve False em vez de levantar: apagar as partes sem conferir destruiria
+    # um lote ja cobrado, e o redirecionamento cairia num 404.
+    if not trabalho.gravar_trabalho("lote", token, lote):
+        return False
+    for chave in chaves:
+        trabalho.remover_trabalho("lote_parte", chave)
+    trabalho.remover_trabalho("lote_fila", token)
+    return True
+
+
+def _responde_parte(token, fila, pronto=False, erro=""):
+    """JSON para o laco da barra; a propria tela para quem esta sem script."""
+    feitos = fila["feitos"] if fila else 0
+    total = fila["total"] if fila else feitos
+    destino = url_for("ncm_lote_resultado", token=token)
+    if request.headers.get("X-Requested-With") == "fetch":
+        return jsonify({"feitos": feitos, "total": total, "pronto": pronto,
+                        "destino": destino, "erro": erro})
+    if pronto:
+        return redirect(destino)
+    return render_template("ncm_lote.html", limite=mod_lote.LIMITE_ITENS,
+                           progresso=fila, token=token, erro=erro)
+
+
+@app.get("/ncm/lote/<token>")
+def ncm_lote_resultado(token: str):
+    """O lote montado, paginado."""
+    lote = _recuperar("lote", token)
+    if not lote:
+        abort(404, "Lote expirado. Envie a planilha de novo.")
+    try:
+        pagina = int(request.args.get("pagina", 1))
+    except ValueError:
+        pagina = 1
+    return _tela_lote(lote, token, pagina=pagina)
+
 
 
 # --------------------------------------------------- catalogo de produtos

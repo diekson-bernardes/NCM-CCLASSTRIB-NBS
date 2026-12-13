@@ -236,6 +236,15 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .rolagem { overflow-x: auto; }
 .rolagem table { min-width: 900px; }
 
+/* Paginacao do lote e barra de progresso da conferencia. */
+.paginas { display: flex; flex-wrap: wrap; gap: 10px 16px;
+           align-items: center; justify-content: space-between;
+           margin-top: 12px; font-size: 13px; color: var(--muted); }
+.paginas .botoes { display: flex; gap: 12px; align-items: center; }
+.paginas strong { color: var(--fg); font-weight: 600; }
+#progresso progress { width: 100%; height: 14px; margin: 6px 0 4px; }
+#progresso #andamento { font-variant-numeric: tabular-nums; margin: 0 0 6px; }
+
 /* Codigos da nota (cTribNac e municipal) dentro de cada item da LC 116. */
 .codigos { margin: 10px 0 14px; }
 .codigos > summary { margin-bottom: 8px; }

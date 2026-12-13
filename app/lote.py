@@ -32,7 +32,18 @@ from .dados import base
 from .ncm import CCLASSTRIB_PADRAO, consultar, formata_ncm
 from .ncm import linhas_detalhe as linhas_ncm
 
-LIMITE_ITENS = 500
+# Teto do lote, em NCM distintos. 5000 e o mesmo teto que o catalogo usa em
+# `catalogo.listar`, e cabe no armazenamento: ~1,3 KB por item guardado, ~6 MB
+# no lote cheio, numa tabela que e de todos os usuarios.
+LIMITE_ITENS = 5000
+
+# Ate aqui o lote e processado no mesmo request, como sempre foi: ~0,9 s, nao
+# vale a pena a ida e volta da barra de progresso. Acima disso a tela pede
+# confirmacao (a cota em jogo deixa de ser pequena) e processa por partes.
+LIMITE_DIRETO = 500
+
+# Cada parte custa ~0,9 s, longe de qualquer limite de tempo de request.
+TAMANHO_PARTE = 500
 
 # 8 digitos, aceitando 1234.56.78 / 1234.5678 / 12345678
 RE_NCM = re.compile(r"(?<![\d.])(\d{4}\.?\d{2}\.?\d{2})(?![\d.])")
@@ -388,6 +399,22 @@ def processar(itens: list[dict], cota: int | None = None) -> dict:
     planilha - e o que permite, depois, casar cada produto com o resultado do
     seu NCM sem reprocessar nada.
     """
+    fila = preparar(itens, cota=cota)
+    return montar(fila, consultar_fila(fila["fila"]))
+
+
+def preparar(itens: list[dict], cota: int | None = None) -> dict:
+    """A fila do lote: o que vai ser consultado, sem consultar nada ainda.
+
+    Separada de `consultar_fila` por causa da cota: a tela precisa dizer
+    "sao 4.812 consultas, voce tem 5.000" ANTES de gastar a primeira. Enquanto
+    so se monta a fila, nada e debitado.
+
+    Deduplica por NCM (NCM repetido custa uma consulta so), aplica o teto e o
+    saldo da cota, e ja resolve `produtos` - a lista de (codigo, ncm) da
+    planilha -, porque os NCM que sobrevivem aos dois cortes sao exatamente os
+    que terao resultado.
+    """
     avisos: list[str] = []
     vistos: dict[str, dict] = {}
     duplicados = 0
@@ -420,8 +447,30 @@ def processar(itens: list[dict], cota: int | None = None) -> dict:
         )
         vistos = dict(list(vistos.items())[:cota])
 
+    # produtos da planilha cujo NCM chegou a ser consultado; os cortados pelo
+    # limite ou pela cota ficam de fora, porque nao ha resultado para eles
+    produtos = [
+        {"codigo": item["codigo"].strip(), "ncm": item["ncm"],
+         "referencia": item.get("referencia", ""),
+         "descricao": (item.get("descricao") or "").strip()}
+        for item in itens
+        if (item.get("codigo") or "").strip() and item["ncm"] in vistos
+    ]
+
+    return {
+        "fila": list(vistos.values()),
+        "total": len(vistos),
+        "avisos": avisos,
+        "fora_da_cota": fora_da_cota,
+        "produtos": produtos,
+    }
+
+
+def consultar_fila(pedaco: list[dict]) -> list[dict]:
+    """Consulta uma fatia da fila. Chamada uma vez, ou uma vez por parte."""
     resultados: list[dict] = []
-    for codigo, item in vistos.items():
+    for item in pedaco:
+        codigo = item["ncm"]
         consulta = consultar(codigo)
         if consulta is None:
             resultados.append(
@@ -438,7 +487,6 @@ def processar(itens: list[dict], cota: int | None = None) -> dict:
                     "imposto_seletivo": False,
                     "excecoes": False,
                     "alertas": ["Código não encontrado na tabela NCM vigente."],
-                    "consulta": None,
                 }
             )
             continue
@@ -461,20 +509,34 @@ def processar(itens: list[dict], cota: int | None = None) -> dict:
                 "imposto_seletivo": bool(consulta["regimes_seletivo"]),
                 "excecoes": bool(consulta["regimes_excluidos"]),
                 "alertas": consulta["alertas"],
-                "consulta": consulta,
             }
         )
+    return resultados
 
-    # produtos da planilha cujo NCM chegou a ser consultado; os cortados pelo
-    # limite ou pela cota ficam de fora, porque nao ha resultado para eles
+
+def montar(fila: dict, resultados: list[dict]) -> dict:
+    """Junta fila e resultados no lote que o resto do sistema ja espera.
+
+    Pode receber menos resultados do que a fila tinha: a cota do usuario pode
+    acabar no meio, gasta em outra aba. Nesse caso o lote sai dizendo quantos
+    ficaram de fora, e a lista de produtos encolhe junto - produto cujo NCM nao
+    chegou a ser consultado nao tem o que gravar no catalogo, e deixa-lo na
+    lista faria a tela prometer um numero que `itens_para_catalogo` depois
+    descartaria em silencio.
+    """
     consultados = {r["ncm"] for r in resultados}
-    produtos = [
-        {"codigo": item["codigo"].strip(), "ncm": item["ncm"],
-         "referencia": item.get("referencia", ""),
-         "descricao": (item.get("descricao") or "").strip()}
-        for item in itens
-        if (item.get("codigo") or "").strip() and item["ncm"] in consultados
-    ]
+    produtos = [p for p in fila["produtos"] if p["ncm"] in consultados]
+
+    avisos = list(fila["avisos"])
+    fora_da_cota = fila["fora_da_cota"]
+    faltaram = fila["total"] - len(resultados)
+    if faltaram > 0:
+        fora_da_cota += faltaram
+        avisos.append(
+            f"A cota acabou durante a conferência: {len(resultados)} de "
+            f"{fila['total']} código(s) foram conferidos e {faltaram} ficaram de "
+            f"fora. O que está na tela e no arquivo é só o que foi conferido."
+        )
 
     return {
         "resultados": resultados,
@@ -568,10 +630,24 @@ def linhas_resumo(lote: dict) -> list[dict]:
 
 
 def linhas_detalhe(lote: dict) -> list[dict]:
-    """Uma linha por NCM x cClassTrib - mesma estrutura da consulta individual."""
+    """Uma linha por NCM x cClassTrib - mesma estrutura da consulta individual.
+
+    A consulta completa nao fica guardada no lote: ela respondia por 3,1 KB dos
+    5,8 KB de cada item, e so esta funcao precisa dela. Guardar 5000 itens com
+    ela custaria 27 MB numa linha de um banco que e de todos os usuarios; sem
+    ela sao 6 MB. Aqui ela e remontada por `consultar`, que tem cache - depois
+    de processar o lote isso sai de graca no mesmo processo.
+
+    Lote antigo, guardado antes dessa mudanca, ainda traz a chave: ela e usada
+    quando estiver la, para o relatorio nao quebrar durante os dois dias em que
+    o trabalho anterior ainda vale.
+    """
     linhas: list[dict] = []
     for r in lote["resultados"]:
-        if not r["consulta"]:
+        consulta = r["consulta"] if "consulta" in r else (
+            consultar(r["ncm"]) if r.get("encontrado") else None
+        )
+        if not consulta:
             linhas.append(
                 {
                     "Referência": r["referencia"],
@@ -581,6 +657,6 @@ def linhas_detalhe(lote: dict) -> list[dict]:
                 }
             )
             continue
-        for linha in linhas_ncm(r["consulta"]):
+        for linha in linhas_ncm(consulta):
             linhas.append({"Referência": r["referencia"], **linha})
     return linhas
