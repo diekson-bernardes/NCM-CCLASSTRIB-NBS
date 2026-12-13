@@ -97,7 +97,7 @@ def situacao() -> dict:
         "ligado": disponivel(),
         "destino": "plataforma do escritório (Supabase)" if disponivel() else "—",
         "detalhe": _host() if disponivel() else
-                   "defina RTC_CATALOGO_URL para gravar os produtos classificados",
+                   "Defina RTC_CATALOGO_URL para gravar os produtos classificados",
     }
 
 
