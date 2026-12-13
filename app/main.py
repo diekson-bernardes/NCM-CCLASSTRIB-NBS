@@ -367,6 +367,10 @@ def _recuperar(colecao: str, token: str) -> dict | None:
     return armazenamento.trabalho().ler_trabalho(colecao, token)
 
 
+def _descartar(colecao: str, token: str) -> None:
+    armazenamento.trabalho().remover_trabalho(colecao, token)
+
+
 def guardar(cartao: dict, resultados: list[dict]) -> str:
     return _guardar("analise", {"cartao": cartao, "resultados": resultados})
 
@@ -867,7 +871,10 @@ def catalogo_conciliar_comparar():
 
     try:
         itens, avisos, leitura = mod_lote.de_planilha(
-            arquivo.filename, arquivo.read(), coluna_codigo, coluna_descricao
+            arquivo.filename, arquivo.read(), coluna_codigo, coluna_descricao,
+            # Produto sem NCM legivel continua sendo produto da planilha: aqui
+            # o que casa com o catalogo e o codigo, nao o NCM.
+            manter_sem_ncm=True,
         )
     except Exception as exc:
         return _tela_conciliacao(erro=str(exc), codigo_http=400, **campos)
@@ -884,7 +891,9 @@ def catalogo_conciliar_comparar():
         )
 
     try:
-        produtos = mod_catalogo.listar(_identidade(), cliente_id, limite=5000)
+        # Catalogo inteiro, nao os 5000 mais recentes: produto que ficasse de
+        # fora viraria "so na planilha" sem ninguem perceber.
+        produtos = mod_catalogo.listar_tudo(_identidade(), cliente_id)
     except mod_catalogo.ErroCatalogo as exc:
         return _tela_conciliacao(erro=str(exc), **campos)
 
@@ -929,7 +938,13 @@ def catalogo_conciliar_aplicar():
             falhas.append({"codigo": item["codigo"], "motivo": str(exc)})
 
     # A comparacao guardada ficou velha depois da gravacao: some com ela para
-    # ninguem aplicar duas vezes o mesmo de-para.
+    # ninguem aplicar duas vezes o mesmo de-para. Sem isso, reenviar o
+    # formulario pelo historico regravaria valores velhos por cima de uma
+    # correcao mais nova.
+    # Se nada foi gravado, nada envelheceu: manter a comparacao para a pessoa
+    # tentar de novo sem reenviar a planilha.
+    if aplicados:
+        _descartar("conciliacao", token)
     return _tela_conciliacao(cliente_id=cliente_id,
                              aplicacao={"aplicados": aplicados, "falhas": falhas})
 

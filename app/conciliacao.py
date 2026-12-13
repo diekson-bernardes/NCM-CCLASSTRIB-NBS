@@ -19,8 +19,18 @@ COMPARAVEIS = ("ncm", "descricao")
 
 
 def _chave(codigo: str) -> str:
-    """Codigo normalizado so para casar as duas listas."""
-    return " ".join((codigo or "").split()).casefold()
+    """Codigo do produto, so com o espaco em branco normalizado.
+
+    A caixa NAO entra: o catalogo tem `unique (cliente_id, codigo)` sobre o
+    texto exato, entao ABC e abc sao dois produtos. Dobrar a caixa aqui faria
+    um sumir da comparacao e a correcao de um cair no outro.
+    """
+    return " ".join((codigo or "").split())
+
+
+def _chave_frouxa(codigo: str) -> str:
+    """So para o recuo: achar quem difere apenas na caixa, e avisar."""
+    return _chave(codigo).casefold()
 
 
 def _digitos(valor: str) -> str:
@@ -41,7 +51,12 @@ def comparar(produtos: list[dict], itens: list[dict]) -> dict:
     A descricao so entra na comparacao quando a planilha traz uma: planilha sem
     coluna de descricao marcaria todo o catalogo como divergente.
     """
-    por_codigo = {_chave(p.get("codigo", "")): p for p in produtos}
+    por_codigo: dict[str, dict] = {}
+    por_frouxa: dict[str, list[str]] = {}
+    for produto in produtos:
+        chave = _chave(produto.get("codigo", ""))
+        por_codigo[chave] = produto
+        por_frouxa.setdefault(_chave_frouxa(chave), []).append(chave)
     avisos: list[str] = []
 
     vistos: dict[str, dict] = {}
@@ -62,10 +77,45 @@ def comparar(produtos: list[dict], itens: list[dict]) -> dict:
             f"foi considerada."
         )
 
+    # Duas passadas: primeiro o que casa pelo codigo exato, so depois o recuo
+    # pela caixa. Sem isso uma linha poderia tomar o produto que e o par exato
+    # de outra linha.
+    pares: dict[str, dict] = {chave: por_codigo[chave]
+                              for chave in vistos if chave in por_codigo}
+    tomados = {_chave(p.get("codigo", "")) for p in pares.values()}
+    ambiguos: list[str] = []
+    so_na_caixa: list[str] = []
+    for chave in vistos:
+        if chave in pares:
+            continue
+        candidatos = [c for c in por_frouxa.get(_chave_frouxa(chave), [])
+                      if c not in tomados]
+        if len(candidatos) == 1:
+            pares[chave] = por_codigo[candidatos[0]]
+            tomados.add(candidatos[0])
+            so_na_caixa.append(f"{chave} ↔ {candidatos[0]}")
+        elif len(candidatos) > 1:
+            # Nao escolher por conta propria: gravar no produto errado e pior
+            # do que nao gravar.
+            ambiguos.append(chave)
+    if so_na_caixa:
+        mostra = ", ".join(sorted(so_na_caixa)[:5])
+        avisos.append(
+            f"Código(s) casado(s) só ignorando maiúsculas e minúsculas ({mostra}"
+            f"{'…' if len(so_na_caixa) > 5 else ''}): confira se é o mesmo produto."
+        )
+    if ambiguos:
+        mostra = ", ".join(sorted(ambiguos)[:5])
+        avisos.append(
+            f"O catálogo tem mais de um produto que só difere na caixa de "
+            f"{mostra}{'…' if len(ambiguos) > 5 else ''}: essas linhas ficaram de "
+            f"fora da comparação para não corrigir o produto errado."
+        )
+
     divergentes: list[dict] = []
     iguais = 0
     for chave, item in vistos.items():
-        produto = por_codigo.get(chave)
+        produto = pares.get(chave)
         if produto is None:
             continue
 
@@ -100,7 +150,7 @@ def comparar(produtos: list[dict], itens: list[dict]) -> dict:
         ({"codigo": item.get("codigo", ""),
           "ncm": _digitos(item.get("ncm", "")),
           "descricao": _texto(item.get("descricao", ""))}
-         for chave, item in vistos.items() if chave not in por_codigo),
+         for chave, item in vistos.items() if chave not in pares),
         key=lambda d: d["codigo"],
     )
     so_no_catalogo = sorted(
@@ -108,7 +158,7 @@ def comparar(produtos: list[dict], itens: list[dict]) -> dict:
           "ncm": _digitos(p.get("ncm", "")),
           "descricao": _texto(p.get("descricao", "")),
           "status": p.get("status", "")}
-         for chave, p in por_codigo.items() if chave not in vistos),
+         for chave, p in por_codigo.items() if chave not in tomados),
         key=lambda d: d["codigo"],
     )
 

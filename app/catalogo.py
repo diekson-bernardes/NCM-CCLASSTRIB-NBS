@@ -309,6 +309,30 @@ def listar(identidade: str, cliente_id: str, status: str = "",
         return [dict(linha) for linha in cursor.fetchall()]
 
 
+def listar_tudo(identidade: str, cliente_id: str, pagina: int = 2000) -> list[dict]:
+    """O catalogo inteiro do cliente, em paginas.
+
+    `listar` corta em 5000 e ordena por updated_at: serve para a tela, onde o
+    recorte recente e o que importa. Quem compara o catalogo com uma planilha
+    precisa dele todo, senao produto antigo vira "so na planilha" em silencio.
+    A ordem aqui e por codigo porque offset so e estavel sobre chave que nao
+    muda durante a leitura.
+    """
+    pagina = max(1, min(int(pagina), 5000))
+    produtos: list[dict] = []
+    while True:
+        with transacao(identidade) as cursor:
+            cursor.execute(
+                f"select * from {TABELA} where cliente_id = %s "
+                f"order by codigo limit %s offset %s",
+                (cliente_id, pagina, len(produtos)),
+            )
+            lote = [dict(linha) for linha in cursor.fetchall()]
+        produtos.extend(lote)
+        if len(lote) < pagina:
+            return produtos
+
+
 def contar_por_status(identidade: str, cliente_id: str) -> dict[str, int]:
     with transacao(identidade) as cursor:
         cursor.execute(

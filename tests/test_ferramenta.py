@@ -1682,6 +1682,15 @@ class BancoCatalogoFalso:
                 achados = [l for l in achados
                            if busca in l["codigo"].lower()
                            or busca in (l.get("descricao") or "").lower()]
+        if "order by codigo" in sql:
+            achados.sort(key=lambda l: l["codigo"])
+        # limit/offset de verdade: sem isso a paginacao de listar_tudo passaria
+        # no teste mesmo estando quebrada.
+        if "offset %s" in sql:
+            inicio = int(parametros[-1])
+            achados = achados[inicio:inicio + int(parametros[-2])]
+        elif "limit %s" in sql:
+            achados = achados[:int(parametros[-1])]
         self.resposta = achados
 
     def _preservados(self, parametros):
@@ -2588,6 +2597,97 @@ class TestCompararCatalogo(unittest.TestCase):
         self.assertGreater(len(relatorio.gerar_xlsx_conciliacao(r, {"razao_social": "X"})), 0)
 
 
+class TestConciliacaoNaoPerdeProduto(unittest.TestCase):
+    """Os quatro buracos da revisao do PR: cada um falhava em silencio."""
+
+    def _produto(self, codigo, descricao, ncm="10064000"):
+        return {"codigo": codigo, "descricao": descricao, "ncm": ncm,
+                "status": "sugerido"}
+
+    # -------------------------------------------------- caixa do codigo
+
+    def test_codigo_que_so_difere_na_caixa_nao_some_do_catalogo(self):
+        # unique (cliente_id, codigo) e sobre o texto exato: sao dois produtos.
+        catalogo_ = [self._produto("ABC", "Um"), self._produto("abc", "Dois")]
+        r = conciliacao.comparar(catalogo_, [])
+        self.assertEqual(r["total_catalogo"], 2)
+        self.assertEqual([d["codigo"] for d in r["so_no_catalogo"]], ["ABC", "abc"])
+
+    def test_casa_pelo_codigo_exato_e_nao_pelo_parecido(self):
+        # NCM diferentes: so assim da para ver se a correcao foi no produto
+        # certo. A planilha traz ABC, e o de-para tem de sair de ABC.
+        catalogo_ = [self._produto("ABC", "Um", ncm="10064000"),
+                     self._produto("abc", "Dois", ncm="04011010")]
+        r = conciliacao.comparar(catalogo_, [{"codigo": "ABC", "ncm": "30049099",
+                                              "descricao": "Um"}])
+        self.assertEqual([d["codigo"] for d in r["divergentes"]], ["ABC"])
+        self.assertEqual(r["divergentes"][0]["de"]["ncm"], "10064000")
+        self.assertEqual([d["codigo"] for d in r["so_no_catalogo"]], ["abc"])
+
+    def test_ambiguo_na_caixa_fica_de_fora_em_vez_de_corrigir_o_errado(self):
+        catalogo_ = [self._produto("ABC", "Um"), self._produto("abc", "Dois")]
+        r = conciliacao.comparar(catalogo_, [{"codigo": "AbC", "ncm": "30049099",
+                                              "descricao": "Outro"}])
+        self.assertEqual(r["divergentes"], [])
+        self.assertEqual([d["codigo"] for d in r["so_na_planilha"]], ["AbC"])
+        self.assertTrue(any("mais de um produto" in a for a in r["avisos"]))
+
+    def test_recuo_pela_caixa_quando_nao_ha_duvida_e_avisado(self):
+        r = conciliacao.comparar([self._produto("P-1", "Um")],
+                                 [{"codigo": "p-1", "ncm": "30049099",
+                                   "descricao": "Um"}])
+        self.assertEqual([d["codigo"] for d in r["divergentes"]], ["P-1"])
+        self.assertTrue(any("maiúsculas" in a for a in r["avisos"]))
+
+    def test_o_par_exato_tem_preferencia_sobre_o_recuo(self):
+        # 'p-1' nao pode tomar o produto 'P-1' que e par exato de outra linha
+        catalogo_ = [self._produto("P-1", "Um")]
+        r = conciliacao.comparar(catalogo_, [
+            {"codigo": "P-1", "ncm": "30049099", "descricao": "Um"},
+            {"codigo": "p-1", "ncm": "04011010", "descricao": "Um"},
+        ])
+        self.assertEqual([d["codigo"] for d in r["divergentes"]], ["P-1"])
+        self.assertEqual(r["divergentes"][0]["para"]["ncm"], "30049099")
+        self.assertEqual([d["codigo"] for d in r["so_na_planilha"]], ["p-1"])
+
+    # -------------------------------------------------- linha sem NCM
+
+    def _planilha(self, linhas):
+        return _planilha_de_ncms(linhas).read()
+
+    def test_linha_sem_ncm_some_na_consulta_em_lote(self):
+        dados = self._planilha([["Código", "Descrição", "NCM"],
+                                ["P-1", "Arroz", "1006.40.00"],
+                                ["P-2", "Sem ncm", ""]])
+        itens, _, _ = lote.de_planilha("x.xlsx", dados, "Código", "Descrição")
+        self.assertEqual([i["codigo"] for i in itens], ["P-1"])
+
+    def test_linha_sem_ncm_continua_na_conciliacao(self):
+        dados = self._planilha([["Código", "Descrição", "NCM"],
+                                ["P-1", "Arroz", "1006.40.00"],
+                                ["P-2", "Nome novo", "sem ncm aqui"]])
+        itens, avisos, leitura = lote.de_planilha(
+            "x.xlsx", dados, "Código", "Descrição", manter_sem_ncm=True)
+        self.assertEqual([i["codigo"] for i in itens], ["P-1", "P-2"])
+        self.assertEqual(itens[1]["ncm"], "")
+        self.assertEqual(leitura["sem_ncm"], 1)
+        self.assertTrue(any("nenhum NCM" in a for a in avisos))
+
+    def test_o_cabecalho_nao_vira_produto(self):
+        dados = self._planilha([["Código", "Descrição", "NCM"],
+                                ["P-1", "Arroz", "1006.40.00"]])
+        itens, _, _ = lote.de_planilha("x.xlsx", dados, "Código", "Descrição",
+                                       manter_sem_ncm=True)
+        self.assertEqual([i["codigo"] for i in itens], ["P-1"])
+
+    def test_produto_sem_ncm_nao_vira_so_no_catalogo(self):
+        r = conciliacao.comparar(
+            [self._produto("P-1", "Nome velho")],
+            [{"codigo": "P-1", "ncm": "", "descricao": "Nome novo"}])
+        self.assertEqual(r["so_no_catalogo"], [])
+        self.assertEqual(r["divergentes"][0]["campos"], ["descricao"])
+
+
 class TestTelaDaConciliacao(unittest.TestCase):
     """As rotas do conciliador, com o banco da plataforma simulado."""
 
@@ -2741,6 +2841,45 @@ class TestTelaDaConciliacao(unittest.TestCase):
             f"/catalogo/conciliar/download/{self._token(corpo)}/pdf")
         self.assertEqual(resposta.status_code, 404)
 
+
+    # ------------------------------------------- catalogo inteiro e descarte
+
+    def test_le_o_catalogo_inteiro_e_nao_so_a_primeira_pagina(self):
+        for n in range(3, 10):
+            codigo = f"P-{n:03d}"
+            self.banco.produtos[(self.CLIENTE, codigo)] = {
+                "id": f"id-{n}", "cliente_id": self.CLIENTE, "codigo": codigo,
+                "descricao": "Produto", "ncm": "10064000", "cclasstrib": None,
+                "cst": None, "status": "sugerido", "motivo": "",
+                "versao_tabela": "1.0",
+            }
+        todos = catalogo.listar_tudo(self.UUID, self.CLIENTE, pagina=2)
+        self.assertEqual(len(todos), 9)
+        self.assertEqual(len({p["codigo"] for p in todos}), 9)
+        paginas = [s for s, _ in self.banco.executados if "offset" in s]
+        self.assertGreater(len(paginas), 1, "nao paginou")
+
+    def test_a_comparacao_some_depois_de_aplicar(self):
+        _, corpo = self._comparar()
+        token = self._token(corpo)
+        dados = {"token": token, "codigos": ["P-001"], "motivo": "planilha nova"}
+        primeira = self.cliente.post("/catalogo/conciliar/aplicar", data=dados)
+        self.assertEqual(primeira.status_code, 200)
+        # reenviar o mesmo POST pelo historico nao pode regravar o de-para velho
+        repetida = self.cliente.post("/catalogo/conciliar/aplicar", data=dados)
+        self.assertEqual(repetida.status_code, 404)
+
+    def test_a_comparacao_fica_de_pe_se_nada_foi_gravado(self):
+        _, corpo = self._comparar()
+        token = self._token(corpo)
+        dados = {"token": token, "codigos": ["P-001"], "motivo": ""}
+        sem_motivo = self.cliente.post("/catalogo/conciliar/aplicar", data=dados)
+        self.assertEqual(sem_motivo.status_code, 200)
+        self.assertIn("motivo", sem_motivo.get_data(as_text=True).lower())
+        dados["motivo"] = "agora com motivo"
+        refeita = self.cliente.post("/catalogo/conciliar/aplicar", data=dados)
+        self.assertEqual(refeita.status_code, 200)
+        self.assertNotIn("expirada", refeita.get_data(as_text=True).lower())
 
 class TestCadastrarCliente(unittest.TestCase):
     """Rotina nova: criar o cliente na plataforma, com o minimo necessario."""

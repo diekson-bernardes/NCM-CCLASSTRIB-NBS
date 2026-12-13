@@ -193,13 +193,19 @@ def _coluna_da_descricao(cabecalho: list[str], col_ncm: int | None,
 
 
 def de_planilha(nome_arquivo: str, dados: bytes, coluna_codigo: str = "",
-                coluna_descricao: str = "") -> tuple[list[dict], list[str], dict]:
+                coluna_descricao: str = "",
+                manter_sem_ncm: bool = False) -> tuple[list[dict], list[str], dict]:
     """Devolve (itens, avisos, leitura). Reconhece .xlsx/.xlsm e .csv/.txt.
 
     `coluna_codigo` permite ao usuario indicar a coluna do codigo do produto
     pelo titulo, pela letra do Excel ou pelo numero; em branco, vale o palpite
     pelo cabecalho. `leitura` conta o que foi reconhecido, para a tela poder
     dizer de qual coluna cada coisa saiu.
+
+    `manter_sem_ncm` guarda tambem a linha que tem codigo de produto mas nao
+    tem NCM legivel, com `ncm` vazio. A consulta em lote nao tem o que fazer
+    com ela, mas a conciliacao tem: o produto existe na planilha, e descarta-lo
+    o faria aparecer como "so no catalogo".
     """
     avisos: list[str] = []
     nome = (nome_arquivo or "").lower()
@@ -217,7 +223,8 @@ def de_planilha(nome_arquivo: str, dados: bytes, coluna_codigo: str = "",
 
     leitura = {"cabecalho": [], "coluna_ncm": None, "coluna_codigo": None,
                "titulo_codigo": "", "com_codigo": 0, "sem_codigo": 0,
-               "coluna_descricao": None, "titulo_descricao": "", "com_descricao": 0}
+               "coluna_descricao": None, "titulo_descricao": "", "com_descricao": 0,
+               "sem_ncm": 0}
 
     if not linhas:
         return [], ["A planilha está vazia."], leitura
@@ -226,13 +233,15 @@ def de_planilha(nome_arquivo: str, dados: bytes, coluna_codigo: str = "",
     col_ncm = None
     cabecalho: list[str] = []
     cols_ref: list[int] = []
-    for linha in linhas[:10]:
+    linha_cabecalho = -1
+    for numero, linha in enumerate(linhas[:10]):
         for indice, celula in enumerate(linha):
             if "ncm" in celula.lower() and len(celula) <= 40:
                 col_ncm = indice
                 break
         if col_ncm is not None:
             cabecalho = list(linha)
+            linha_cabecalho = numero
             # demais colunas de texto viram a referencia do item (codigo interno,
             # descricao do produto); duas bastam para identificar a linha
             cols_ref = [
@@ -286,21 +295,26 @@ def de_planilha(nome_arquivo: str, dados: bytes, coluna_codigo: str = "",
 
     itens: list[dict] = []
     if col_ncm is not None:
-        for linha in linhas:
-            if col_ncm >= len(linha):
-                continue
-            achado = RE_NCM.search(linha[col_ncm])
+        for numero, linha in enumerate(linhas):
+            if numero <= linha_cabecalho:
+                continue  # o proprio cabecalho nao e produto
+            achado = (RE_NCM.search(linha[col_ncm])
+                      if col_ncm < len(linha) else None)
+            codigo = (linha[col_codigo]
+                      if col_codigo is not None and col_codigo < len(linha) else "")
             if not achado:
-                continue
+                # Sem NCM legivel a linha so interessa a quem casa por codigo.
+                if not (manter_sem_ncm and codigo.strip()):
+                    continue
+                leitura["sem_ncm"] += 1
             referencia = " · ".join(
                 linha[i] for i in cols_ref if i < len(linha) and linha[i]
             )
-            codigo = (linha[col_codigo]
-                      if col_codigo is not None and col_codigo < len(linha) else "")
             descricao = (linha[col_descricao]
                          if col_descricao is not None
                          and col_descricao < len(linha) else "")
-            itens.append({"ncm": _digitos(achado.group(1)), "referencia": referencia,
+            itens.append({"ncm": _digitos(achado.group(1)) if achado else "",
+                          "referencia": referencia,
                           "codigo": codigo, "descricao": descricao})
     else:
         avisos.append(
@@ -331,6 +345,12 @@ def de_planilha(nome_arquivo: str, dados: bytes, coluna_codigo: str = "",
         avisos.append(
             f"{leitura['sem_codigo']} linha(s) estão sem código do produto na "
             f"coluna “{leitura['titulo_codigo']}”: elas não entram no catálogo."
+        )
+
+    if leitura["sem_ncm"]:
+        avisos.append(
+            f"{leitura['sem_ncm']} linha(s) têm código de produto mas nenhum NCM "
+            f"legível: o NCM delas não foi comparado, só o nome."
         )
 
     return itens, avisos, leitura
