@@ -73,6 +73,7 @@ cClassTrib que citam esses anexos na tabela do Portal da NF-e. Ver
 |---|---|---|
 | `cnae-lc116/Relação_Prefeitura_Santarem.pdf` | **Relação CNAE × Subitem (Prefeitura de Santarém/PA)**, fonte única — emitida em 10/09/2026 | obtida junto à prefeitura (sem URL pública) |
 | `cnae-lc116/Santarem_Relacao_CNAE_x_Subitem.md` | Base de conhecimento em Markdown do PDF acima, gerada por `scripts/gerar_kb_markdown.py` — **é o arquivo lido pelo build** | — |
+| `cnae-lc116/servicos_stm-producao-1506807-2026-12-04.xlsx` | **Tabela de serviços em produção (Prefeitura de Santarém/PA)** — código nacional (cTribNac) × código municipal × alíquota de ISS, extração de 04/12/2026 | obtida junto à prefeitura (sem URL pública) |
 
 > Correlações municipais têm caráter indicativo. A ferramenta usa só a tabela de
 > Santarém/PA; as de Anápolis/GO, Salvador/BA e Braço do Norte/SC foram retiradas

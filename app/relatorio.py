@@ -16,11 +16,24 @@ from .dados import base
 
 CABECALHO = [
     "CNAE", "Tipo", "Descrição CNAE", "Seção CNAE", "Natureza",
-    "Item LC 116/03", "Descrição item", "NBS", "Descrição NBS",
+    "Item LC 116/03", "Descrição item",
+    "cTribNac", "Município", "Código municipal", "Alíquota ISS (%)",
+    "NBS", "Descrição NBS",
     "indOP", "Descrição indOP", "Local de incidência",
     "cClassTrib", "Nome cClassTrib", "CST IBS/CBS",
     "Confiança", "Origem", "Alertas",
 ]
+
+# Largura por nome de coluna, e nao por indice: assim acrescentar coluna no meio
+# do CABECALHO nao desloca a largura de todas as seguintes em silencio.
+LARGURAS = {
+    "CNAE": 12, "Tipo": 11, "Descrição CNAE": 45, "Seção CNAE": 30, "Natureza": 20,
+    "Item LC 116/03": 13, "Descrição item": 45,
+    "cTribNac": 14, "Município": 16, "Código municipal": 26, "Alíquota ISS (%)": 14,
+    "NBS": 15, "Descrição NBS": 45, "indOP": 10, "Descrição indOP": 40,
+    "Local de incidência": 32, "cClassTrib": 12, "Nome cClassTrib": 40,
+    "CST IBS/CBS": 12, "Confiança": 12, "Origem": 45, "Alertas": 60,
+}
 
 _AZUL = PatternFill("solid", fgColor="1F3864")
 _CINZA = PatternFill("solid", fgColor="F2F2F2")
@@ -45,8 +58,7 @@ def gerar_xlsx(cartao: dict, resultados: list[dict]) -> bytes:
         ws.append([linha.get(c, "") for c in CABECALHO])
     ws.freeze_panes = "A2"
     ws.auto_filter.ref = ws.dimensions
-    _ajusta(ws, {1: 12, 2: 11, 3: 45, 4: 30, 5: 20, 6: 13, 7: 45, 8: 15, 9: 45,
-                 10: 10, 11: 40, 12: 32, 13: 12, 14: 40, 15: 12, 16: 12, 17: 45, 18: 60})
+    _ajusta(ws, {i: LARGURAS.get(nome, 20) for i, nome in enumerate(CABECALHO, 1)})
 
     wsr = wb.create_sheet("Resumo")
     r = resumo(resultados)

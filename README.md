@@ -54,7 +54,11 @@ manual) e exporte o resultado em **XLSX**, **CSV** ou **JSON**.
 
 Telas:
 
-- **Análise do cartão CNPJ** — upload do PDF e correlação completa.
+- **Análise do cartão CNPJ** — upload do PDF e correlação completa. Cada item da LC 116 vem
+  com os códigos que vão na nota: o **cTribNac** (código de tributação nacional, do Anexo B
+  da NFS-e) e, quando o município administra aquele código, o **código de serviço municipal**
+  com a **alíquota de ISS**. Hoje a tabela municipal carregada é a de Santarém/PA; `RTC_MUNICIPIO`
+  troca de município quando houver outra.
 - **Consulta por NCM** — CST, cClassTrib, redução e indOP do produto (com export).
 - **Consulta de NCM em lote** (`/ncm/lote`) — lista colada ou planilha `.xlsx`/`.csv` com os
   códigos: devolve o enquadramento de cada NCM (anexo, cClassTrib, CST, reduções), destaca os

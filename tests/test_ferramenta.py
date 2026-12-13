@@ -24,8 +24,10 @@ from app import armazenamento, auth, catalogo, lote  # noqa: E402
 from app import supabase_auth  # noqa: E402
 from app import pgdas as mod_pgdas  # noqa: E402
 from app.cesta import COLUNAS  # noqa: E402
+from app import correlacao, dados  # noqa: E402
 from app.correlacao import correlacionar, linhas_detalhe, resumo  # noqa: E402
 from app.dados import base  # noqa: E402
+from app.parser_cnpj import Atividade  # noqa: E402
 from app.main import COOKIE_CESTA, DIAS_CESTA, app  # noqa: E402
 from app.ncm import consultar as consultar_ncm  # noqa: E402
 from app.parser_cnpj import cnaes_de_texto_livre, ler_cartao  # noqa: E402
@@ -2058,6 +2060,191 @@ class TestNomeDoProdutoDaPlanilha(unittest.TestCase):
             descricao="x" * 2500,
         )
         self.assertEqual(len(linha["descricao"]), 2000)
+
+
+def _build_dataset():
+    """O script de build, carregado pelo caminho (scripts/ nao e pacote)."""
+    import importlib.util
+
+    caminho = Path(__file__).resolve().parents[1] / "scripts" / "build_dataset.py"
+    spec = importlib.util.spec_from_file_location("build_dataset", caminho)
+    modulo = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(modulo)
+    return modulo
+
+
+class TestCodigosNacionalEMunicipal(unittest.TestCase):
+    """cTribNac do Anexo B e a camada municipal de servico por cima dele."""
+
+    IBGE = "1506807"
+
+    @classmethod
+    def setUpClass(cls) -> None:
+        cls.b = base()
+
+    # ------------------------------------------------------------ dataset
+
+    def test_o_zero_a_esquerda_sobrevive_ao_build(self):
+        """A célula vem como número: 010101 chegaria como 10101."""
+        codigos = {c["ctribnac"] for c in self.b.ctribnac}
+        self.assertIn("010101", codigos)
+        self.assertNotIn("10101", codigos)
+        self.assertTrue(all(len(c) == 6 and c.isdigit() for c in codigos))
+
+    def test_a_lista_nacional_esta_inteira(self):
+        self.assertEqual(len(self.b.ctribnac), 338)
+
+    def test_todo_codigo_municipal_aponta_para_um_nacional_conhecido(self):
+        nacionais = {c["ctribnac"] for c in self.b.ctribnac}
+        municipais = {s["ctribnac"] for s in self.b.municipios[self.IBGE]["servicos"]}
+        self.assertEqual(municipais - nacionais, set())
+
+    def test_o_codigo_sem_item_na_lc116_entra_marcado_e_fora_do_indice(self):
+        """990101 é 'sem incidência de ISSQN e ICMS': não tem item, por definição."""
+        fora = [c for c in self.b.ctribnac if not c["na_lc116"]]
+        self.assertEqual([c["ctribnac"] for c in fora], ["990101"])
+        self.assertNotIn("99.01", self.b.ctribnac_por_item)
+
+    def test_o_build_recusa_codigo_municipal_fora_do_anexo_b(self):
+        """Divergência entre a tabela do município e a nacional é para alguém olhar."""
+        bd = _build_dataset()
+        with self.assertRaises(SystemExit) as erro:
+            bd.build_municipios_servicos({"010101"})  # só um código seria válido
+        self.assertIn("fora do Anexo B", str(erro.exception))
+
+    def test_a_relacao_e_muitos_para_muitos_nos_dois_sentidos(self):
+        por_nacional, por_municipal = {}, {}
+        for s in self.b.municipios[self.IBGE]["servicos"]:
+            por_nacional.setdefault(s["ctribnac"], set()).add(s["codigo_municipal"])
+            por_municipal.setdefault(s["codigo_municipal"], set()).add(s["ctribnac"])
+        self.assertTrue(any(len(v) > 1 for v in por_nacional.values()))
+        self.assertTrue(any(len(v) > 1 for v in por_municipal.values()))
+
+    # --------------------------------------------------------- correlacao
+
+    def test_o_item_carrega_o_nacional_e_o_municipal(self):
+        codigos = correlacao._codigos_do_item("01.03")
+        self.assertEqual([c["ctribnac"] for c in codigos], ["010301", "010302"])
+        municipais = {m["codigo"] for c in codigos for m in c["municipais"]}
+        self.assertEqual(municipais, {"003", "010", "011", "012"})
+
+    def test_nacional_que_o_municipio_nao_administra_vem_sem_par(self):
+        por_codigo = {c["ctribnac"]: c["municipais"]
+                      for c in correlacao._codigos_do_item("20.01")}
+        self.assertEqual(por_codigo["200102"], [])
+
+    def test_a_aliquota_sai_por_codigo_e_nao_por_item(self):
+        """O item 08.01 tem 2% e 3% conforme o código: uma só mentiria num deles."""
+        aliquotas = {m["aliquota"]
+                     for c in correlacao._codigos_do_item("08.01")
+                     for m in c["municipais"]}
+        self.assertEqual(aliquotas, {"2", "3"})
+
+    def test_a_correlacao_de_um_cnae_traz_os_codigos(self):
+        resultados = correlacionar(
+            [Atividade(cnae="6201501", descricao="Desenvolvimento de programas",
+                       principal=True)]
+        )
+        codigos = resultados[0]["itens"][0]["codigos"]
+        self.assertEqual(codigos[0]["ctribnac"], "010101")
+        self.assertEqual([m["codigo"] for m in codigos[0]["municipais"]], ["001"])
+
+    def test_a_trilha_de_bens_nao_ganha_ctribnac(self):
+        """Mercadoria não tem código de serviço: a planilha é de ISS."""
+        resultados = correlacionar(
+            [Atividade(cnae="4711302", descricao="Comércio varejista", principal=True)]
+        )
+        self.assertTrue(resultados[0]["bens"]["aplicavel"])
+        self.assertEqual(resultados[0]["itens"], [])
+
+    # --------------------------------------------------------- exportacao
+
+    def test_o_detalhe_exportado_ganha_as_colunas(self):
+        resultados = correlacionar(
+            [Atividade(cnae="6201501", descricao="Desenvolvimento", principal=True)]
+        )
+        linha = linhas_detalhe(resultados)[0]
+        self.assertEqual(linha["cTribNac"], "010101")
+        self.assertEqual(linha["Município"], "Santarém/PA")
+        self.assertEqual(linha["Código municipal"], "010101\u2192001")
+        self.assertEqual(linha["Alíquota ISS (%)"], "3")
+
+    def test_as_colunas_chegam_ao_arquivo_e_nao_so_ao_dicionario(self):
+        """O CSV tem cabeçalho fixo e ignora chave extra em silêncio."""
+        from app import relatorio
+
+        resultados = correlacionar(
+            [Atividade(cnae="6201501", descricao="Desenvolvimento", principal=True)]
+        )
+        csv_bruto = relatorio.gerar_csv(resultados).decode("utf-8-sig")
+        cabecalho, primeira = csv_bruto.splitlines()[0], csv_bruto.splitlines()[1]
+        for coluna in ("cTribNac", "Município", "Código municipal", "Alíquota ISS (%)"):
+            self.assertIn(coluna, cabecalho, coluna)
+        self.assertIn("010101", primeira)
+        self.assertGreater(len(relatorio.gerar_xlsx({}, resultados)), 0)
+
+    def test_a_cesta_carrega_os_codigos_e_nao_quebra_com_ncm(self):
+        """A cesta remapeia os campos e o DictWriter dela exige todas as chaves."""
+        from app import cesta as mod_cesta
+        from app.ncm import consultar as consultar_ncm_
+
+        resultados = correlacionar(
+            [Atividade(cnae="6201501", descricao="Desenvolvimento", principal=True)]
+        )
+        linhas = mod_cesta.linhas_cnae(resultados)
+        self.assertEqual(linhas[0]["cTribNac"], "010101")
+        for coluna in ("cTribNac", "Município", "Código municipal", "Alíquota ISS (%)"):
+            self.assertIn(coluna, mod_cesta.COLUNAS, coluna)
+
+    def test_a_linha_de_bens_tem_as_colunas_vazias_e_nao_ausentes(self):
+        """Coluna que some numa linha e aparece noutra quebra a planilha."""
+        resultados = correlacionar(
+            [Atividade(cnae="4711302", descricao="Comércio varejista", principal=True)]
+        )
+        linha = linhas_detalhe(resultados)[0]
+        for coluna in ("cTribNac", "Município", "Código municipal", "Alíquota ISS (%)"):
+            self.assertEqual(linha[coluna], "", coluna)
+
+    # -------------------------------------------------------------- telas
+
+    def test_a_consulta_acha_pelos_dois_codigos_e_pela_descricao(self):
+        cliente = cliente_logado()
+        for termo, esperado in (("010301", "010301"), ("003", "010301"),
+                                ("hospedagem", "010302")):
+            corpo = cliente.get(
+                f"/consulta?tipo=ctribnac&q={termo}").get_data(as_text=True)
+            self.assertIn(esperado, corpo, termo)
+
+    def test_a_consulta_diz_quando_o_municipio_nao_administra(self):
+        corpo = cliente_logado().get(
+            "/consulta?tipo=ctribnac&q=990101").get_data(as_text=True)
+        self.assertIn("não administrado por Santarém", corpo)
+
+    def test_o_resultado_mostra_os_codigos_com_o_municipio_nomeado(self):
+        """Alíquota de ISS sem o município ao lado engana."""
+        corpo = cliente_logado().post(
+            "/analisar", data={"cnaes": "6201501"}).get_data(as_text=True)
+        self.assertIn("010101", corpo)
+        self.assertIn("Santarém/PA", corpo)
+
+    # ------------------------------------------------------- configuracao
+
+    def test_municipio_inexistente_deixa_o_nacional_de_pe(self):
+        anterior = os.environ.get("RTC_MUNICIPIO")
+        os.environ["RTC_MUNICIPIO"] = "9999999"
+        try:
+            self.assertIsNone(dados.municipio_ativo())
+            codigos = correlacao._codigos_do_item("01.03")
+            self.assertEqual([c["ctribnac"] for c in codigos], ["010301", "010302"])
+            self.assertEqual([m for c in codigos for m in c["municipais"]], [])
+            corpo = cliente_logado().post(
+                "/analisar", data={"cnaes": "6201501"}).get_data(as_text=True)
+            self.assertIn("Nenhuma tabela municipal carregada", corpo)
+        finally:
+            if anterior is None:
+                os.environ.pop("RTC_MUNICIPIO", None)
+            else:
+                os.environ["RTC_MUNICIPIO"] = anterior
 
 
 class TestCatalogoDeProdutos(unittest.TestCase):

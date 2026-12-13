@@ -277,6 +277,10 @@ Pontos de atenção:
 - Sem `RTC_SECRET_KEY` cada instância gera uma chave própria e o login fica instável — a
   sessão aberta numa instância não é reconhecida pela seguinte.
 - As variáveis valem a partir do deploy seguinte: depois de salvá-las, use **Redeploy**.
+- `RTC_MUNICIPIO` (código IBGE) escolhe a tabela municipal de serviços mostrada na correlação.
+  Sem ela vale Santarém/PA (`1506807`), a única carregada hoje. Código de município sem tabela
+  no dataset não derruba nada: a classificação nacional continua e a tela diz que não há
+  camada municipal.
 - Apontar os dois hosts para o mesmo banco é seguro: a migração de arquivo para banco nunca
   sobrescreve chave que já exista lá (`_migrar`), então o cadastro atual permanece.
 

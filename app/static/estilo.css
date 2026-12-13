@@ -236,6 +236,12 @@ td.num, th.num { text-align: right; font-variant-numeric: tabular-nums; }
 .rolagem { overflow-x: auto; }
 .rolagem table { min-width: 900px; }
 
+/* Codigos da nota (cTribNac e municipal) dentro de cada item da LC 116. */
+.codigos { margin: 10px 0 14px; }
+.codigos > summary { margin-bottom: 8px; }
+.codigos .rolagem table { min-width: 620px; }
+.codigos small.ausente { font-style: italic; }
+
 details summary { cursor: pointer; font-size: 13px; color: var(--accent-text); }
 .cnae-bloco .item { border-top: 1px solid var(--line); padding-top: 10px; margin-top: 14px; }
 .cnae-bloco .item.bens { background: var(--tint); border-radius: 12px; padding: 14px 16px; }

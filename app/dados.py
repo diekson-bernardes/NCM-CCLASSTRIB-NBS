@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import re
 import unicodedata
 from functools import lru_cache
@@ -58,6 +59,8 @@ class Base:
         self.cnae_lc116: list[dict] = _ler("cnae_lc116.json")
         self.ncm: list[dict] = _ler("ncm.json")
         self.lc214_anexos: list[dict] = _ler("lc214_anexos.json")
+        self.ctribnac: list[dict] = _ler("ctribnac.json")
+        self.municipios: dict = _ler("municipios_servicos.json")
         self.manifesto: dict = _ler("manifesto.json")
 
         self.por_cnae = {c["cnae"]: c for c in self.cnae}
@@ -74,6 +77,23 @@ class Base:
         self.anexo_por_item: dict[str, list[dict]] = {}
         for registro in self.anexo_viii:
             self.anexo_por_item.setdefault(registro["item"], []).append(registro)
+
+        # Codigos de tributacao nacional por item da LC 116. O 990101 ("sem a
+        # incidencia de ISSQN e ICMS") nao tem item e fica so na lista geral.
+        self.ctribnac_por_item: dict[str, list[dict]] = {}
+        self.por_ctribnac = {c["ctribnac"]: c for c in self.ctribnac}
+        for codigo in self.ctribnac:
+            if codigo["na_lc116"]:
+                self.ctribnac_por_item.setdefault(codigo["item"], []).append(codigo)
+
+        # (ibge, cTribNac) -> linhas da tabela do municipio. E lista porque a
+        # relacao e muitos-para-muitos: um codigo nacional pode ter varios
+        # municipais, e o mesmo municipal servir a varios nacionais.
+        self.municipal_por_ctribnac: dict[tuple[str, str], list[dict]] = {}
+        for ibge, municipio in self.municipios.items():
+            for servico in municipio["servicos"]:
+                chave = (ibge, servico["ctribnac"])
+                self.municipal_por_ctribnac.setdefault(chave, []).append(servico)
 
         self.por_ncm = {n["ncm"]: n for n in self.ncm}
 
@@ -208,6 +228,21 @@ class Base:
             "fontes": len(self.versao_fontes()),
             "gerado_em": self.manifesto.get("gerado_em", "")[:10],
         }
+
+
+# Municipio cuja tabela de servico a ferramenta mostra. Enquanto houver um so,
+# nao vale um seletor na tela; trocar e questao de variavel de ambiente.
+MUNICIPIO_PADRAO = "1506807"  # Santarem/PA
+
+
+def municipio_ativo() -> dict | None:
+    """Municipio configurado, ou None quando nao ha tabela dele carregada.
+
+    Devolver None em vez de levantar e proposital: sem a camada municipal a
+    classificacao nacional continua valendo, e a tela e que avisa.
+    """
+    ibge = (os.environ.get("RTC_MUNICIPIO") or MUNICIPIO_PADRAO).strip()
+    return base().municipios.get(ibge)
 
 
 @lru_cache(maxsize=1)

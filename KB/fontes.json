@@ -171,6 +171,15 @@
   "uso": "Fonte lida por build_dataset.py para o de-para CNAE x item da LC 116/2003 (base principal)"
  },
  {
+  "arquivo": "KB/cnae-lc116/servicos_stm-producao-1506807-2026-12-04.xlsx",
+  "titulo": "Tabela de servicos em producao - codigo nacional x codigo municipal x aliquota",
+  "orgao": "Prefeitura de Santarem/PA - Secretaria Municipal de Financas",
+  "versao": "Extracao de 04/12/2026 (municipio IBGE 1506807)",
+  "url": "",
+  "pagina": "",
+  "uso": "Camada municipal lida por build_dataset.py: de cada cTribNac para o codigo de servico do municipio e a aliquota de ISS"
+ },
+ {
   "arquivo": "KB/legislacao/LC_214_2025_camara.html",
   "titulo": "Lei Complementar 214/2025 - institui o IBS, a CBS e o Imposto Seletivo (texto atualizado)",
   "orgao": "Câmara dos Deputados - Legin",
