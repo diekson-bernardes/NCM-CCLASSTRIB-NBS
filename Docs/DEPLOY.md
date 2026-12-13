@@ -27,14 +27,15 @@ a pasta `KB` — sobe direto.
 3. Autorize o Render a ver o repositório `diekson-bernardes/NCM-CCLASSTRIB-NBS`
    (é privado — na tela de permissões do GitHub marque **Only select repositories** e
    selecione esse).
-4. O Render lê o `render.yaml` e propõe **dois** recursos: o serviço web `correlacao-rtc` e
-   o banco `correlacao-rtc-db`. Confirme com **Apply**.
+4. O Render lê o `render.yaml` e propõe o serviço web `correlacao-rtc`. Confirme com
+   **Apply**.
 5. O primeiro build leva alguns minutos. Ao final, a URL aparece no topo do serviço, no
    formato `https://correlacao-rtc.onrender.com`.
 
-O banco é criado junto e a variável `DATABASE_URL` já entra no serviço apontando para ele —
-não há nada a digitar. As tabelas usadas (`rtc_estado`, para o cadastro, e `rtc_trabalho`,
-para o trabalho em andamento) são criadas sozinhas na primeira subida.
+O banco **não** vem no blueprint. Cole a URI do Supabase em **Environment →
+`DATABASE_URL`**, no serviço web — veja [Banco no Supabase](#banco-no-supabase), adiante. As
+tabelas usadas (`rtc_estado`, para o cadastro, e `rtc_trabalho`, para o trabalho em
+andamento) são criadas sozinhas na primeira subida.
 
 A partir daí, todo `git push` no branch `master` dispara um novo deploy.
 
@@ -93,12 +94,9 @@ está protegido.
 As senhas dos três usuários de fábrica não dependem disso — eles vivem no código e mudam
 por variável de ambiente.
 
-> **Banco gratuito do Render:** o plano free do PostgreSQL expira depois de 30 dias, e o
-> banco é removido. Para uso contínuo, ou passe o banco para o plano pago no painel do
-> Render, ou aponte `DATABASE_URL` para um Postgres gratuito sem prazo (Neon, Supabase) —
-> nesse caso basta colar a URL em **Environment**, no serviço web, e remover o bloco
-> `databases:` do `render.yaml`. URLs externas exigem TLS; a aplicação acrescenta
-> `sslmode=require` sozinha se a URL não trouxer.
+> **Por que o banco não é do Render:** o plano free do PostgreSQL de lá expira depois de 30
+> dias e o banco é removido, levando o cadastro junto. Por isso a `DATABASE_URL` aponta para
+> o Supabase, que não tem esse prazo — veja [Banco no Supabase](#banco-no-supabase).
 
 ## Trabalho em andamento (análise, NCM, lote e cesta)
 
@@ -124,6 +122,119 @@ Render com um worker) pode dispensá-la com `RTC_ESTADO_EM_MEMORIA=1` — aceita
 se perca no deploy ou na hibernação. O painel **Usuários e uso** mostra o destino em vigor,
 com a etiqueta *compartilhado* ou *só nesta instância*.
 
+## Banco no Supabase
+
+Render e Vercel apontam para o **mesmo** Postgres no Supabase. É ele que faz o cadastro de
+usuários e o trabalho em andamento sobreviverem a deploy, hibernação e troca de instância.
+
+Não confundir com o catálogo de produtos: aquele é outro banco, outra variável
+(`RTC_CATALOGO_URL`) e outro papel — veja
+[`analise/CATALOGO_PRODUTOS_SUPABASE.md`](analise/CATALOGO_PRODUTOS_SUPABASE.md). Misturar
+os dois numa variável só apagaria essa separação.
+
+O projeto é o **DataLakeNFSe** — o mesmo do catálogo, mas em schema e papel próprios:
+
+|  | Estado da ferramenta | Catálogo de produtos |
+| --- | --- | --- |
+| Variável | `DATABASE_URL` | `RTC_CATALOGO_URL` |
+| Schema | `rtc` | `public` |
+| Papel | `classificador_estado` | `classificador` |
+| Tabelas | `rtc_estado`, `rtc_trabalho` | `produtos`, `produtos_revisoes` |
+
+Os papéis são separados de propósito: o do catálogo impersona `authenticated` para respeitar
+a RLS da plataforma, enquanto o estado da ferramenta é interno e não encosta nas contas de
+lá. Vazar um não vaza o outro.
+
+O schema `rtc` e o papel `classificador_estado` **já existem**, com o papel como dono do
+schema — por isso as duas tabelas nascem sozinhas na primeira subida. `anon`,
+`authenticated`, `service_role` e o papel do catálogo não têm acesso nenhum a esse schema, e
+ele não é exposto na API do Supabase.
+
+**Falta a senha.** O papel nasceu sem senha e por isso ainda não conecta. No SQL Editor:
+
+```sql
+alter role classificador_estado with password 'ESCOLHA_UMA_SENHA_FORTE';
+```
+
+Depois monte a URI. Em **Connect → Session pooler** (porta 5432), copie o host e troque o
+usuário pelo do estado:
+
+```
+postgresql://classificador_estado.avwgkfwahlzvepeazpxc:SENHA@HOST_DO_POOLER:5432/postgres?options=-csearch_path%3Drtc
+```
+
+Quatro detalhes fazem essa URI funcionar:
+
+- O **usuário no pooler leva o ref do projeto depois de um ponto**
+  (`classificador_estado.avwgkfwahlzvepeazpxc`); sem isso o pooler não sabe para qual
+  projeto encaminhar.
+- **Não** use o *Transaction pooler* (6543): ele não mantém *prepared statements*, que é como
+  o psycopg 3 trabalha por padrão.
+- **Não** use a conexão direta (`db.<ref>.supabase.co`): no plano free ela atende só por
+  IPv6, e nem Render nem Vercel garantem saída IPv6.
+- O `options=-csearch_path%3Drtc` é o que põe as tabelas no schema `rtc`. Sem ele vão para o
+  `public` e se misturam com as da plataforma.
+
+URLs externas exigem TLS. A aplicação acrescenta `sslmode=require` sozinha se a URL não
+trouxer, respeitando os parâmetros que já estiverem lá.
+
+### Trazer o cadastro que já existe
+
+> **Antes de trocar a URL.** Se já houver usuários criados no painel, **eles não vão
+> sozinhos.** Trocar a `DATABASE_URL` e dar Redeploy, sem mais nada, deixa o cadastro vazio:
+> ninguém entra com a senha que tinha e a contagem de consultas volta a zero.
+
+Por que não vai sozinho: o `_migrar` leva arquivo → banco e nunca banco → banco
+(`app/armazenamento.py`); e com `DATABASE_URL` definida o `_grava_usuarios` escreve só no
+banco, sem deixar cópia em JSON (`app/auth.py`). Não existe, portanto, backup local no host
+de onde a migração se faria sozinha.
+
+A cópia é pequena: a `rtc_estado` é uma tabela chave/valor e só duas linhas importam —
+`usuarios` (quem foi criado no painel) e `uso` (a contagem de consultas). O trabalho em
+andamento (`rtc_trabalho`) **não** precisa vir: tem prazo de validade e se refaz na consulta
+seguinte.
+
+**1. No banco antigo**, leia as duas linhas:
+
+```sql
+select chave, valor from rtc_estado where chave in ('usuarios', 'uso');
+```
+
+**2. No Supabase**, crie a tabela à mão — igual à que a aplicação criaria na primeira subida:
+
+```sql
+create table if not exists rtc.rtc_estado (
+  chave         text primary key,
+  valor         text not null,
+  atualizado_em timestamptz not null default now()
+);
+alter table rtc.rtc_estado owner to classificador_estado;
+```
+
+**3. Insira os dois valores.** O `valor` é JSON guardado como texto e vem cheio de aspas;
+use *dollar quoting* para não precisar escapar nada:
+
+```sql
+insert into rtc.rtc_estado (chave, valor) values
+  ('usuarios', $json$COLE_AQUI_O_VALOR$json$),
+  ('uso',      $json$COLE_AQUI_O_VALOR$json$)
+on conflict (chave) do update
+  set valor = excluded.valor, atualizado_em = now();
+```
+
+**4. Confira** antes de retirar o banco antigo:
+
+```sql
+select chave, length(valor) as bytes, atualizado_em from rtc.rtc_estado order by chave;
+```
+
+Só então troque a `DATABASE_URL` nos dois hosts e dê Redeploy. Em `/usuarios`, a lista de
+usuários criados no painel tem de ser a mesma de antes — é isso que diz que a cópia pegou.
+
+Fazendo nessa ordem não há janela com o cadastro vazio: a tabela já está preenchida quando a
+aplicação sobe apontada para o Supabase, e o `CREATE TABLE IF NOT EXISTS` dela encontra a
+tabela pronta.
+
 ## Vercel
 
 A Vercel executa a aplicação pelo preset Flask, sem arquivo de configuração no repositório,
@@ -134,7 +245,7 @@ Por isso o banco não é opcional lá.
 No painel do projeto → **Settings → Environment Variables**, defina para *Production*:
 
 ```
-DATABASE_URL      = <External Database URL do Postgres>
+DATABASE_URL      = <URI do Supabase — Session pooler, porta 5432>
 RTC_SECRET_KEY    = <string aleatória longa>
 RTC_SENHA_ADMIN   = <senha forte>
 RTC_SENHA_CLIENTE = <senha forte>
@@ -143,14 +254,14 @@ RTC_SENHA_TESTE   = <senha da demonstração>
 
 Pontos de atenção:
 
-- A URL do banco tem de ser a **externa**. A que o `render.yaml` injeta no serviço do Render
-  é interna e só resolve dentro da rede do Render.
+- A URL do banco tem de ser alcançável de fora. A URL interna de um banco hospedado no
+  próprio Render (`@dpg-…-a`, sem domínio) só resolve dentro da rede dele e falha aqui.
 - Não defina `RTC_ESTADO_EM_MEMORIA`: na Vercel o trabalho em andamento precisa do banco.
 - Sem `RTC_SECRET_KEY` cada instância gera uma chave própria e o login fica instável — a
   sessão aberta numa instância não é reconhecida pela seguinte.
 - As variáveis valem a partir do deploy seguinte: depois de salvá-las, use **Redeploy**.
-- Apontar a Vercel para o mesmo banco do Render é seguro: a migração de arquivo para banco
-  nunca sobrescreve chave que já exista lá (`_migrar`), então o cadastro atual permanece.
+- Apontar os dois hosts para o mesmo banco é seguro: a migração de arquivo para banco nunca
+  sobrescreve chave que já exista lá (`_migrar`), então o cadastro atual permanece.
 
 Depois do redeploy, confirme em `/usuarios` que a etiqueta do cadastro lê *permanente* e a do
 trabalho em andamento, *compartilhado*.

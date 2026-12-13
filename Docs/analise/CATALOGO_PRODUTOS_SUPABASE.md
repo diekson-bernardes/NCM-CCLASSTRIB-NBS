@@ -269,9 +269,11 @@ Duas decisões tomadas na implementação, diferentes do que estava escrito aqui
    seção 5 falava apenas de `validado`, mas `ajustado` é, por definição, uma
    alteração feita à mão — derrubá-la no próximo upload tem exatamente o mesmo
    defeito.
-2. **O catálogo usa `RTC_CATALOGO_URL`, não a `DATABASE_URL`.** São bancos
-   diferentes: o estado do Classificador fica no Postgres do Render, o catálogo
-   na plataforma. Reaproveitar a mesma variável misturaria os dois.
+2. **O catálogo usa `RTC_CATALOGO_URL`, não a `DATABASE_URL`.** Reaproveitar a
+   mesma variável misturaria os dois. Desde 2026-12-13 os dois moram no mesmo
+   projeto Supabase (DataLakeNFSe), mas continuam separados onde importa: o
+   estado fica no schema `rtc`, pelo papel `classificador_estado`, e o catálogo
+   no `public`, pelo `classificador`.
 
 A gravação de um lote é **uma transação só**: ou o lote inteiro entra, ou nada
 entra. Meio catálogo gravado é pior que nenhum, porque ninguém sabe o que falta.
