@@ -69,7 +69,7 @@
     <h2>Confirmar o lote</h2>
     {% for aviso in confirmar.avisos %}<div class="alerta">{{ aviso }}</div>{% endfor %}
     <p>
-      A planilha tem <strong>{{ confirmar.total }}</strong> NCM distinto(s) a consultar.
+      O lote tem <strong>{{ confirmar.total }}</strong> NCM distinto(s) a consultar.
       {% if restante is not none %}
         Isso debita {{ confirmar.total }} da sua cota, que tem
         <strong>{{ restante }}</strong> consulta(s) restante(s).

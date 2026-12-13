@@ -242,6 +242,25 @@ e faz deploy a cada push na `master`. O modelo é sem servidor: **nada sobrevive
 (o disco é somente leitura, fora de `/tmp`) e cada requisição pode cair numa instância nova.
 Por isso o banco não é opcional lá.
 
+### Tempo máximo de função
+
+A consulta em lote confere os NCM em partes de 500 (~0,9 s cada), então ela cabe em
+qualquer limite. Duas operações, porém, são de um fôlego só e crescem com o tamanho do
+lote: **exportar** um lote de 5.000 NCM numa instância fria (~7 s para remontar as
+consultas + ~2 s de XLSX) e **salvar 5.000 produtos no catálogo**, que é uma transação
+única de propósito.
+
+Se alguma delas estourar o tempo, aumente o limite com um `vercel.json`. A chave é o
+**arquivo de entrada que a Vercel resolveu** — confira o nome no log de build antes, porque
+um padrão que não casa com nenhuma função faz o build falhar:
+
+```json
+{
+  "$schema": "https://openapi.vercel.sh/vercel.json",
+  "functions": { "wsgi.py": { "maxDuration": 60 } }
+}
+```
+
 No painel do projeto → **Settings → Environment Variables**, defina para *Production*:
 
 ```

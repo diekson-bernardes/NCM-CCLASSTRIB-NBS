@@ -657,7 +657,13 @@ def ncm_lote_parte(token: str):
 
     pedaco = fila["fila"][feitos:feitos + quantos]
     resultados = mod_lote.consultar_fila(pedaco)
-    _guardar_parte(token, feitos, resultados)
+    # A chave da parte vai para a fila em vez de ser recalculada na montagem:
+    # quando a cota encurta uma fatia, o deslocamento deixa de ser multiplo do
+    # tamanho da parte, e recalcular perderia essa parte em silencio.
+    chave = f"{token}:{feitos:06d}"
+    armazenamento.trabalho().gravar_trabalho(
+        "lote_parte", chave, {"resultados": resultados})
+    fila.setdefault("partes", []).append(chave)
     auth.registrar_consulta(g.usuario["login"], len(resultados))
 
     fila["feitos"] = feitos + len(resultados)
@@ -669,23 +675,31 @@ def ncm_lote_parte(token: str):
     return _responde_parte(token, fila)
 
 
-def _guardar_parte(token: str, inicio: int, resultados: list[dict]) -> None:
-    armazenamento.trabalho().gravar_trabalho(
-        "lote_parte", f"{token}:{inicio:06d}", {"resultados": resultados})
-
-
 def _montar_lote(token: str, fila: dict) -> None:
     """Junta as partes no lote final, sob o mesmo token, e recolhe o andaime."""
     trabalho = armazenamento.trabalho()
+    chaves = fila.get("partes", [])
     resultados: list[dict] = []
-    for inicio in range(0, fila["total"], mod_lote.TAMANHO_PARTE):
-        parte = trabalho.ler_trabalho("lote_parte", f"{token}:{inicio:06d}")
+    faltando = 0
+    for chave in chaves:
+        parte = trabalho.ler_trabalho("lote_parte", chave)
         if parte:
             resultados += parte["resultados"]
+        else:
+            faltando += 1
+
     lote = mod_lote.montar(fila, resultados)
+    if faltando:
+        # Parte que o armazenamento ja descartou: dizer o que falta e melhor do
+        # que entregar um lote mais curto como se estivesse inteiro.
+        lote["avisos"].append(
+            f"{faltando} parte(s) do lote expiraram antes da montagem: o resultado "
+            f"traz {len(resultados)} dos {fila['total']} códigos. Envie de novo "
+            f"para conferir o restante."
+        )
     trabalho.gravar_trabalho("lote", token, lote)
-    for inicio in range(0, fila["total"], mod_lote.TAMANHO_PARTE):
-        trabalho.remover_trabalho("lote_parte", f"{token}:{inicio:06d}")
+    for chave in chaves:
+        trabalho.remover_trabalho("lote_parte", chave)
     trabalho.remover_trabalho("lote_fila", token)
 
 
