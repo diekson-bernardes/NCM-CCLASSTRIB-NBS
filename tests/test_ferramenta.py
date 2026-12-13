@@ -1957,6 +1957,25 @@ class TestNomeDoProdutoDaPlanilha(unittest.TestCase):
         _, _, leitura = lote.de_planilha("p.xlsx", self._arquivo(linhas))
         self.assertEqual(leitura["com_descricao"], 2)
 
+    def test_a_coluna_indicada_volta_preenchida_na_tela(self):
+        """Esvaziar o campo faria o envio seguinte parar de ler os nomes.
+
+        E em silêncio: a gravação seguinte ainda passaria por cima dos nomes
+        já guardados com a descrição genérica do NCM.
+        """
+        arquivo = self._arquivo([
+            ["SKU", "Detalhe comercial", "NCM"],      # cabeçalho não adivinhável
+            ["P-001", "Parafuso sextavado 3/8", "1006.40.00"],
+        ])
+        cliente = cliente_logado()
+        corpo = cliente.post("/ncm/lote", data={
+            "planilha": (io.BytesIO(arquivo), "p.xlsx"),
+            "coluna_codigo": "SKU", "coluna_descricao": "Detalhe comercial",
+        }, content_type="multipart/form-data").get_data(as_text=True)
+
+        self.assertIn('name="coluna_descricao" value="Detalhe comercial"', corpo)
+        self.assertIn('name="coluna_codigo" value="SKU"', corpo)
+
     # ------------------------------------------- chegar ate o catalogo
 
     def _linha_do_catalogo(self, linhas):

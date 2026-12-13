@@ -518,7 +518,7 @@ def ncm_lote():
             limite=mod_lote.LIMITE_ITENS,
             erro="Nenhum NCM foi identificado. Cole os códigos no campo ou envie uma "
                  "planilha com uma coluna de NCM.",
-            coluna_codigo=coluna_codigo,
+            coluna_codigo=coluna_codigo, coluna_descricao=coluna_descricao,
         ), 400
 
     # cada NCM consultado consome uma consulta: o lote e cortado no saldo do usuario
@@ -550,7 +550,11 @@ def ncm_lote():
         linhas=mod_lote.linhas_resumo(lote),
         token=token,
         leitura=leitura,
+        # As duas colunas indicadas voltam preenchidas: esvaziar a da descricao
+        # faria o envio seguinte da mesma planilha parar de ler os nomes em
+        # silencio - e gravar por cima deles a descricao generica do NCM.
         coluna_codigo=coluna_codigo,
+        coluna_descricao=coluna_descricao,
         clientes=clientes,
         erro_catalogo=erro_catalogo,
     )
