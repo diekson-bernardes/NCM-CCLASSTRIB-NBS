@@ -178,6 +178,63 @@ Quatro detalhes fazem essa URI funcionar:
 URLs externas exigem TLS. A aplicação acrescenta `sslmode=require` sozinha se a URL não
 trouxer, respeitando os parâmetros que já estiverem lá.
 
+### Trazer o cadastro que já existe
+
+> **Antes de trocar a URL.** Se já houver usuários criados no painel, **eles não vão
+> sozinhos.** Trocar a `DATABASE_URL` e dar Redeploy, sem mais nada, deixa o cadastro vazio:
+> ninguém entra com a senha que tinha e a contagem de consultas volta a zero.
+
+Por que não vai sozinho: o `_migrar` leva arquivo → banco e nunca banco → banco
+(`app/armazenamento.py`); e com `DATABASE_URL` definida o `_grava_usuarios` escreve só no
+banco, sem deixar cópia em JSON (`app/auth.py`). Não existe, portanto, backup local no host
+de onde a migração se faria sozinha.
+
+A cópia é pequena: a `rtc_estado` é uma tabela chave/valor e só duas linhas importam —
+`usuarios` (quem foi criado no painel) e `uso` (a contagem de consultas). O trabalho em
+andamento (`rtc_trabalho`) **não** precisa vir: tem prazo de validade e se refaz na consulta
+seguinte.
+
+**1. No banco antigo**, leia as duas linhas:
+
+```sql
+select chave, valor from rtc_estado where chave in ('usuarios', 'uso');
+```
+
+**2. No Supabase**, crie a tabela à mão — igual à que a aplicação criaria na primeira subida:
+
+```sql
+create table if not exists rtc.rtc_estado (
+  chave         text primary key,
+  valor         text not null,
+  atualizado_em timestamptz not null default now()
+);
+alter table rtc.rtc_estado owner to classificador_estado;
+```
+
+**3. Insira os dois valores.** O `valor` é JSON guardado como texto e vem cheio de aspas;
+use *dollar quoting* para não precisar escapar nada:
+
+```sql
+insert into rtc.rtc_estado (chave, valor) values
+  ('usuarios', $json$COLE_AQUI_O_VALOR$json$),
+  ('uso',      $json$COLE_AQUI_O_VALOR$json$)
+on conflict (chave) do update
+  set valor = excluded.valor, atualizado_em = now();
+```
+
+**4. Confira** antes de retirar o banco antigo:
+
+```sql
+select chave, length(valor) as bytes, atualizado_em from rtc.rtc_estado order by chave;
+```
+
+Só então troque a `DATABASE_URL` nos dois hosts e dê Redeploy. Em `/usuarios`, a lista de
+usuários criados no painel tem de ser a mesma de antes — é isso que diz que a cópia pegou.
+
+Fazendo nessa ordem não há janela com o cadastro vazio: a tabela já está preenchida quando a
+aplicação sobe apontada para o Supabase, e o `CREATE TABLE IF NOT EXISTS` dela encontra a
+tabela pronta.
+
 ## Vercel
 
 A Vercel executa a aplicação pelo preset Flask, sem arquivo de configuração no repositório,
