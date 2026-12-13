@@ -113,6 +113,13 @@
     var barra = document.getElementById("barra");
     var andamento = document.getElementById("andamento");
 
+    // Sem rede, sessao vencida ou gravacao recusada: devolve o botao em vez de
+    // travar a barra em silencio.
+    function parar(aviso) {
+      document.getElementById("continuar-sem-script").hidden = false;
+      document.getElementById("aviso-espera").textContent = aviso;
+    }
+
     function proxima() {
       fetch(secao.dataset.parte, {
         method: "POST",
@@ -124,12 +131,17 @@
         barra.max = d.total;
         barra.value = d.feitos;
         andamento.textContent = d.feitos + " de " + d.total + " conferido(s).";
-        if (d.pronto) { window.location = d.destino; } else { proxima(); }
+        if (d.erro) {
+          // Gravacao recusada: parar. Repetir em laco so bateria de novo no
+          // banco que acabou de recusar.
+          parar(d.erro);
+        } else if (d.pronto) {
+          window.location = d.destino;
+        } else {
+          proxima();
+        }
       }).catch(function () {
-        // Sem rede ou sessao vencida: devolve o botao em vez de travar a barra.
-        document.getElementById("continuar-sem-script").hidden = false;
-        document.getElementById("aviso-espera").textContent =
-          "A conferência parou. Use Continuar para retomar de onde parou.";
+        parar("A conferência parou. Use Continuar para retomar de onde parou.");
       });
     }
     proxima();

@@ -647,36 +647,62 @@ def ncm_lote_parte(token: str):
             return _responde_parte(token, fila=None, pronto=True)
         abort(404, "Lote expirado. Envie a planilha de novo.")
 
+    trabalho = armazenamento.trabalho()
     feitos = fila["feitos"]
+
+    # A fila ainda esta aqui com tudo conferido: a montagem anterior falhou.
+    # Tentar de novo e melhor que consultar uma fatia vazia.
+    if feitos >= fila["total"]:
+        return _fecha_lote(token, fila)
+
     restante = auth.restante(g.usuario["login"])
     quantos = mod_lote.TAMANHO_PARTE
     if restante is not None:
         quantos = min(quantos, restante)
     if quantos <= 0:
-        return _responde_parte(token, fila, esgotou=True)
+        return _fecha_lote(token, fila)   # cota esgotada: fecha com o que deu
 
     pedaco = fila["fila"][feitos:feitos + quantos]
-    resultados = mod_lote.consultar_fila(pedaco)
-    # A chave da parte vai para a fila em vez de ser recalculada na montagem:
+
+    # Reservar ANTES de consultar. Duas abas no mesmo lote leriam o mesmo
+    # `feitos`, consultariam a mesma fatia e debitariam a cota duas vezes pela
+    # mesma coisa. Quem perde a corrida devolve o andamento e nao consulta.
+    # A chave da parte entra na fila aqui, e nao e recalculada na montagem:
     # quando a cota encurta uma fatia, o deslocamento deixa de ser multiplo do
     # tamanho da parte, e recalcular perderia essa parte em silencio.
     chave = f"{token}:{feitos:06d}"
-    armazenamento.trabalho().gravar_trabalho(
-        "lote_parte", chave, {"resultados": resultados})
-    fila.setdefault("partes", []).append(chave)
+    if not trabalho.reservar_fatia("lote_fila", token, feitos,
+                                   feitos + len(pedaco), chave):
+        return _responde_parte(token, _recuperar("lote_fila", token) or fila)
+
+    resultados = mod_lote.consultar_fila(pedaco)
+    trabalho.gravar_trabalho("lote_parte", chave, {"resultados": resultados})
     auth.registrar_consulta(g.usuario["login"], len(resultados))
 
-    fila["feitos"] = feitos + len(resultados)
-    armazenamento.trabalho().gravar_trabalho("lote_fila", token, fila)
-
+    fila = _recuperar("lote_fila", token) or fila
     if fila["feitos"] >= fila["total"]:
-        _montar_lote(token, fila)
-        return _responde_parte(token, fila, pronto=True)
+        return _fecha_lote(token, fila)
     return _responde_parte(token, fila)
 
 
-def _montar_lote(token: str, fila: dict) -> None:
-    """Junta as partes no lote final, sob o mesmo token, e recolhe o andaime."""
+def _fecha_lote(token: str, fila: dict):
+    """Monta o lote e responde. Montagem recusada nao vira lote pronto."""
+    if _montar_lote(token, fila):
+        return _responde_parte(token, fila, pronto=True)
+    # O banco recusou a gravacao: nada foi apagado, entao a proxima chamada
+    # remonta a partir das mesmas partes. Dizer "pronto" aqui mandaria a pessoa
+    # para um 404.
+    return _responde_parte(token, fila, erro=(
+        "A conferência terminou, mas o resultado não pôde ser gravado. "
+        "Use Continuar para tentar de novo."))
+
+
+def _montar_lote(token: str, fila: dict) -> bool:
+    """Junta as partes no lote final, sob o mesmo token, e recolhe o andaime.
+
+    Devolve False quando o banco recusou a gravacao: nesse caso nada e apagado,
+    e a proxima tentativa remonta a partir das mesmas partes.
+    """
     trabalho = armazenamento.trabalho()
     chaves = fila.get("partes", [])
     resultados: list[dict] = []
@@ -697,28 +723,29 @@ def _montar_lote(token: str, fila: dict) -> None:
             f"traz {len(resultados)} dos {fila['total']} códigos. Envie de novo "
             f"para conferir o restante."
         )
-    trabalho.gravar_trabalho("lote", token, lote)
+    # So recolher o andaime depois que o lote estiver gravado. `gravar_trabalho`
+    # devolve False em vez de levantar: apagar as partes sem conferir destruiria
+    # um lote ja cobrado, e o redirecionamento cairia num 404.
+    if not trabalho.gravar_trabalho("lote", token, lote):
+        return False
     for chave in chaves:
         trabalho.remover_trabalho("lote_parte", chave)
     trabalho.remover_trabalho("lote_fila", token)
+    return True
 
 
-def _responde_parte(token, fila, pronto=False, esgotou=False):
-    """JSON para o laco da barra; redirecionamento para quem esta sem script."""
+def _responde_parte(token, fila, pronto=False, erro=""):
+    """JSON para o laco da barra; a propria tela para quem esta sem script."""
     feitos = fila["feitos"] if fila else 0
     total = fila["total"] if fila else feitos
-    if esgotou:
-        # A cota acabou no meio (outra aba, outro lote): fecha com o que deu.
-        _montar_lote(token, fila)
-        pronto = True
     destino = url_for("ncm_lote_resultado", token=token)
     if request.headers.get("X-Requested-With") == "fetch":
         return jsonify({"feitos": feitos, "total": total, "pronto": pronto,
-                        "destino": destino})
+                        "destino": destino, "erro": erro})
     if pronto:
         return redirect(destino)
     return render_template("ncm_lote.html", limite=mod_lote.LIMITE_ITENS,
-                           progresso=fila, token=token)
+                           progresso=fila, token=token, erro=erro)
 
 
 @app.get("/ncm/lote/<token>")

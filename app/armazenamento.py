@@ -298,6 +298,34 @@ class ArmazemPostgres:
         except Exception as exc:
             self.erro = f"falha ao remover {colecao} no banco: {exc}"
 
+    def reservar_fatia(self, colecao: str, chave: str, de: int, para: int,
+                       parte: str) -> bool:
+        """Avanca `feitos` de `de` para `para` e registra a parte, de uma vez.
+
+        Devolve False quando outra requisicao ja levou essa fatia. E uma
+        instrucao SQL so porque e isso que torna a reserva atomica: duas abas
+        no mesmo lote leriam o mesmo `feitos`, consultariam a mesma fatia e
+        cobrariam duas vezes pela mesma coisa. Quem perde a corrida nao
+        consulta nada.
+        """
+        try:
+            linha = self._executar(
+                f"UPDATE {TABELA_TRABALHO} SET valor = jsonb_set("
+                "   jsonb_set(valor::jsonb, '{feitos}', to_jsonb(%s::int)),"
+                "   '{partes}',"
+                "   coalesce(valor::jsonb->'partes', '[]'::jsonb) || to_jsonb(%s::text)"
+                " )::text, atualizado_em = now()"
+                " WHERE colecao = %s AND chave = %s"
+                "   AND (valor::jsonb->>'feitos')::int = %s"
+                " RETURNING chave",
+                (para, parte, colecao, chave, de), busca=True,
+            )
+        except Exception as exc:
+            self.erro = f"falha ao reservar {colecao} no banco: {exc}"
+            return False
+        self.erro = ""
+        return bool(linha)
+
 
 # ------------------------------------------------------- trabalho em memoria
 
@@ -337,10 +365,24 @@ class TrabalhoMemoria:
     def remover_trabalho(self, colecao: str, chave: str) -> None:
         self._itens[colecao].pop(chave, None)
 
+    def reservar_fatia(self, colecao: str, chave: str, de: int, para: int,
+                       parte: str) -> bool:
+        """Mesma reserva do banco, para o processo unico. Ver a versao la."""
+        with _TRAVA_FATIA:
+            dados = self._itens[colecao].get(chave)
+            if not dados or dados.get("feitos") != de:
+                return False
+            dados["feitos"] = para
+            dados.setdefault("partes", []).append(parte)
+            return True
+
 
 # -------------------------------------------------------------- escolha do destino
 
 _TRAVA = threading.Lock()
+# Trava so da reserva de fatia no modo em memoria; no banco quem serializa e o
+# proprio UPDATE condicional.
+_TRAVA_FATIA = threading.Lock()
 _ARMAZEM = None
 _MEMORIA = None
 

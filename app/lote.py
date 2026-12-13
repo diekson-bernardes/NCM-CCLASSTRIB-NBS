@@ -515,14 +515,36 @@ def consultar_fila(pedaco: list[dict]) -> list[dict]:
 
 
 def montar(fila: dict, resultados: list[dict]) -> dict:
-    """Junta fila e resultados no lote que o resto do sistema ja espera."""
+    """Junta fila e resultados no lote que o resto do sistema ja espera.
+
+    Pode receber menos resultados do que a fila tinha: a cota do usuario pode
+    acabar no meio, gasta em outra aba. Nesse caso o lote sai dizendo quantos
+    ficaram de fora, e a lista de produtos encolhe junto - produto cujo NCM nao
+    chegou a ser consultado nao tem o que gravar no catalogo, e deixa-lo na
+    lista faria a tela prometer um numero que `itens_para_catalogo` depois
+    descartaria em silencio.
+    """
+    consultados = {r["ncm"] for r in resultados}
+    produtos = [p for p in fila["produtos"] if p["ncm"] in consultados]
+
+    avisos = list(fila["avisos"])
+    fora_da_cota = fila["fora_da_cota"]
+    faltaram = fila["total"] - len(resultados)
+    if faltaram > 0:
+        fora_da_cota += faltaram
+        avisos.append(
+            f"A cota acabou durante a conferência: {len(resultados)} de "
+            f"{fila['total']} código(s) foram conferidos e {faltaram} ficaram de "
+            f"fora. O que está na tela e no arquivo é só o que foi conferido."
+        )
+
     return {
         "resultados": resultados,
-        "avisos": list(fila["avisos"]),
+        "avisos": avisos,
         "resumo": resumo(resultados),
         "consultas": len(resultados),   # o que sera debitado da cota
-        "fora_da_cota": fila["fora_da_cota"],
-        "produtos": fila["produtos"],
+        "fora_da_cota": fora_da_cota,
+        "produtos": produtos,
     }
 
 
