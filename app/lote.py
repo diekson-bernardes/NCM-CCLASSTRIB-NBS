@@ -46,6 +46,14 @@ PISTAS_CODIGO = ("sku", "cod. interno", "codigo interno", "cód. interno",
                  "codigo", "código", "cod.", "cód.", "referencia", "referência",
                  "ref.")
 
+# Cabecalhos que denunciam a coluna da descricao do produto. Aqui palavra
+# generica ("produto", "nome") entra, ao contrario da lista do codigo: errar a
+# descricao poe um nome feio na tela, enquanto errar o codigo duplica produto
+# no catalogo do cliente.
+PISTAS_DESCRICAO = ("descricao do produto", "descricao do item", "nome do produto",
+                    "descricao", "discriminacao", "especificacao", "mercadoria",
+                    "produto", "nome")
+
 
 def _digitos(valor: str) -> str:
     return re.sub(r"\D", "", valor or "")
@@ -161,8 +169,31 @@ def _coluna_do_codigo(cabecalho: list[str], col_ncm: int | None) -> int | None:
     return melhor[1] if melhor else None
 
 
-def de_planilha(nome_arquivo: str, dados: bytes,
-                coluna_codigo: str = "") -> tuple[list[dict], list[str], dict]:
+def _coluna_da_descricao(cabecalho: list[str], col_ncm: int | None,
+                         col_codigo: int | None) -> int | None:
+    """Palpite da coluna da descricao do produto, pelo cabecalho.
+
+    Mesma logica do codigo, com duas exclusoes: a coluna do NCM - cujo titulo
+    costuma ser "Descricao NCM", que e outra coisa - e a que ja ficou com o
+    codigo.
+    """
+    melhor: tuple[int, int] | None = None
+    for indice, titulo in enumerate(cabecalho):
+        if indice in (col_ncm, col_codigo) or not titulo:
+            continue
+        limpo = _sem_acento(titulo)
+        if "ncm" in limpo:
+            continue
+        for posicao, pista in enumerate(PISTAS_DESCRICAO):
+            if _sem_acento(pista) in limpo:
+                if melhor is None or posicao < melhor[0]:
+                    melhor = (posicao, indice)
+                break
+    return melhor[1] if melhor else None
+
+
+def de_planilha(nome_arquivo: str, dados: bytes, coluna_codigo: str = "",
+                coluna_descricao: str = "") -> tuple[list[dict], list[str], dict]:
     """Devolve (itens, avisos, leitura). Reconhece .xlsx/.xlsm e .csv/.txt.
 
     `coluna_codigo` permite ao usuario indicar a coluna do codigo do produto
@@ -185,7 +216,8 @@ def de_planilha(nome_arquivo: str, dados: bytes,
         raise ValueError("Envie uma planilha .xlsx ou um arquivo .csv.")
 
     leitura = {"cabecalho": [], "coluna_ncm": None, "coluna_codigo": None,
-               "titulo_codigo": "", "com_codigo": 0, "sem_codigo": 0}
+               "titulo_codigo": "", "com_codigo": 0, "sem_codigo": 0,
+               "coluna_descricao": None, "titulo_descricao": "", "com_descricao": 0}
 
     if not linhas:
         return [], ["A planilha está vazia."], leitura
@@ -224,10 +256,29 @@ def de_planilha(nome_arquivo: str, dados: bytes,
         )
         col_codigo = None
 
+    col_descricao = _coluna_pedida(cabecalho, coluna_descricao)
+    if coluna_descricao and col_descricao is None:
+        avisos.append(
+            f"Não encontrei a coluna “{coluna_descricao}” na planilha; a descrição "
+            f"do produto foi procurada pelo cabeçalho."
+        )
+    if col_descricao is None:
+        col_descricao = _coluna_da_descricao(cabecalho, col_ncm, col_codigo)
+    if col_descricao is not None and col_descricao in (col_ncm, col_codigo):
+        avisos.append(
+            "A coluna indicada para a descrição do produto é a mesma do NCM ou a do "
+            "código; a descrição foi ignorada."
+        )
+        col_descricao = None
+
     leitura.update({
         "cabecalho": cabecalho,
         "coluna_ncm": col_ncm,
         "coluna_codigo": col_codigo,
+        "coluna_descricao": col_descricao,
+        "titulo_descricao": (cabecalho[col_descricao]
+                             if col_descricao is not None
+                             and col_descricao < len(cabecalho) else ""),
         "titulo_codigo": (cabecalho[col_codigo]
                           if col_codigo is not None and col_codigo < len(cabecalho)
                           else ""),
@@ -246,8 +297,11 @@ def de_planilha(nome_arquivo: str, dados: bytes,
             )
             codigo = (linha[col_codigo]
                       if col_codigo is not None and col_codigo < len(linha) else "")
+            descricao = (linha[col_descricao]
+                         if col_descricao is not None
+                         and col_descricao < len(linha) else "")
             itens.append({"ncm": _digitos(achado.group(1)), "referencia": referencia,
-                          "codigo": codigo})
+                          "codigo": codigo, "descricao": descricao})
     else:
         avisos.append(
             "Nenhuma coluna com cabeçalho 'NCM' foi encontrada; os códigos foram "
@@ -259,12 +313,13 @@ def de_planilha(nome_arquivo: str, dados: bytes,
                 if achado:
                     itens.append(
                         {"ncm": _digitos(achado.group(1)), "referencia": "",
-                         "codigo": ""}
+                         "codigo": "", "descricao": ""}
                     )
                     break
 
     leitura["com_codigo"] = sum(1 for i in itens if i["codigo"])
     leitura["sem_codigo"] = len(itens) - leitura["com_codigo"]
+    leitura["com_descricao"] = sum(1 for i in itens if i.get("descricao"))
 
     if col_codigo is None and itens:
         avisos.append(
@@ -395,7 +450,8 @@ def processar(itens: list[dict], cota: int | None = None) -> dict:
     consultados = {r["ncm"] for r in resultados}
     produtos = [
         {"codigo": item["codigo"].strip(), "ncm": item["ncm"],
-         "referencia": item.get("referencia", "")}
+         "referencia": item.get("referencia", ""),
+         "descricao": (item.get("descricao") or "").strip()}
         for item in itens
         if (item.get("codigo") or "").strip() and item["ncm"] in consultados
     ]
@@ -420,7 +476,9 @@ def itens_para_catalogo(lote: dict) -> list[dict]:
     """
     por_ncm = {r["ncm"]: r for r in lote.get("resultados", [])}
     return [
-        {"codigo": produto["codigo"], "resultado": por_ncm[produto["ncm"]]}
+        {"codigo": produto["codigo"],
+         "descricao": produto.get("descricao", ""),
+         "resultado": por_ncm[produto["ncm"]]}
         for produto in lote.get("produtos", [])
         if produto["ncm"] in por_ncm
     ]

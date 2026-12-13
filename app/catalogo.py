@@ -300,7 +300,8 @@ def _confianca(resultado: dict) -> str:
 
 
 def linha_do_resultado(resultado: dict, codigo: str, cliente_id: str,
-                       versao: str = "", origem: str = "lote") -> dict:
+                       versao: str = "", origem: str = "lote",
+                       descricao: str = "") -> dict:
     """Converte um item de `lote.processar` na linha de `produtos`.
 
     Levanta ValueError quando o item nao pode virar produto - e o chamador
@@ -325,7 +326,11 @@ def linha_do_resultado(resultado: dict, codigo: str, cliente_id: str,
     return {
         "cliente_id": cliente_id,
         "codigo": codigo,
-        "descricao": (resultado.get("descricao") or "")[:2000],
+        # O nome do produto vem da planilha do cliente quando ela traz um. Sem
+        # isso sobra a descricao oficial do NCM, generica demais para reconhecer
+        # o produto na tela ("Outros", "Partes e acessorios").
+        "descricao": ((descricao or "").strip()
+                      or (resultado.get("descricao") or ""))[:2000],
         "ncm": ncm,
         "cclasstrib": escolhida.get("cclasstrib") or None,
         "cst": escolhida.get("cst") or None,
@@ -389,7 +394,8 @@ def gravar_lote(identidade: str, cliente_id: str, itens: list[dict],
         try:
             linhas.append(
                 linha_do_resultado(item.get("resultado") or {}, item.get("codigo", ""),
-                                   cliente_id, versao, origem)
+                                   cliente_id, versao, origem,
+                                   item.get("descricao", ""))
             )
         except ValueError as exc:
             recusados.append({"codigo": item.get("codigo", ""), "motivo": str(exc)})

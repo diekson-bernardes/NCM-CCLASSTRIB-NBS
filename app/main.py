@@ -494,17 +494,18 @@ def ncm_lote():
     arquivo = request.files.get("planilha")
     texto = request.form.get("ncms", "").strip()
     coluna_codigo = request.form.get("coluna_codigo", "").strip()
+    coluna_descricao = request.form.get("coluna_descricao", "").strip()
     leitura: dict = {}
 
     if arquivo and arquivo.filename:
         try:
             do_arquivo, avisos_arquivo, leitura = mod_lote.de_planilha(
-                arquivo.filename, arquivo.read(), coluna_codigo
+                arquivo.filename, arquivo.read(), coluna_codigo, coluna_descricao
             )
         except Exception as exc:
             return render_template(
                 "ncm_lote.html", limite=mod_lote.LIMITE_ITENS, erro=str(exc),
-                coluna_codigo=coluna_codigo
+                coluna_codigo=coluna_codigo, coluna_descricao=coluna_descricao
             ), 400
         itens += do_arquivo
         avisos += avisos_arquivo

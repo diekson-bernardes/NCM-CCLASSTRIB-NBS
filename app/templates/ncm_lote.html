@@ -35,6 +35,18 @@
     </label>
 
     <label class="campo">
+      <span>Coluna da descrição do produto (opcional)</span>
+      <input type="text" name="coluna_descricao" value="{{ coluna_descricao or '' }}"
+             maxlength="60" placeholder="ex.: Descrição do produto, ou D">
+      <small>
+        Quando a planilha traz o nome que o cliente usa, ele vai para o catálogo no lugar
+        da descrição oficial do NCM, genérica demais para reconhecer o produto (“Outros”,
+        “Partes e acessórios”). Em branco, é procurada pelo cabeçalho. Aceita o título da
+        coluna, a letra do Excel ou o número.
+      </small>
+    </label>
+
+    <label class="campo">
       <span>Ou cole os códigos (um por linha)</span>
       <textarea name="ncms" rows="6" placeholder="1006.40.00 ARROZ TIPO 1&#10;04011010 LEITE INTEGRAL&#10;30049099&#10;8703.23.10 SEDAN 1.0"></textarea>
       <small>O texto após o código vira a referência daquele item. Até {{ limite }} códigos por lote.</small>
@@ -61,6 +73,14 @@
     Código do produto lido da coluna <strong>{{ leitura.titulo_codigo }}</strong> —
     {{ leitura.com_codigo }} produto(s) prontos para o catálogo{% if leitura.sem_codigo %},
     {{ leitura.sem_codigo }} sem código{% endif %}.
+  </div>
+  {% endif %}
+
+  {% if leitura and leitura.coluna_descricao is not none %}
+  <div class="alerta">
+    Descrição lida da coluna <strong>{{ leitura.titulo_descricao }}</strong> —
+    {{ leitura.com_descricao }} produto(s) vão para o catálogo com o nome do cliente, em
+    vez da descrição oficial do NCM.
   </div>
   {% endif %}
 
