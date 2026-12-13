@@ -66,6 +66,7 @@ ROTINA_DO_ENDPOINT = {
     "catalogo": "catalogo", "catalogo_salvar": "catalogo",
     "catalogo_ajustar": "catalogo", "catalogo_ajustar_salvar": "catalogo",
     "catalogo_validar": "catalogo", "download_catalogo": "catalogo",
+    "catalogo_apagar": "catalogo",
     "pgdas": "pgdas", "pgdas_ferramenta": "pgdas", "pgdas_registrar": "pgdas",
     "cesta_ver": "cesta", "cesta_adicionar": "cesta", "cesta_remover": "cesta",
     "cesta_limpar": "cesta", "cesta_download": "cesta",
@@ -692,6 +693,50 @@ def catalogo_validar():
     except mod_catalogo.ErroCatalogo as exc:
         return _tela_catalogo(cliente_id=cliente_id, erro=str(exc))
     return _tela_catalogo(cliente_id=cliente_id, validados=quantos)
+
+
+def _mesma_razao(digitada: str, cadastrada: str) -> bool:
+    """Compara razao social ignorando caixa e espaco repetido, nada mais.
+
+    Acento e pontuacao contam: a ideia e fazer a pessoa ler o nome do cliente,
+    e aceitar qualquer aproximacao esvaziaria a trava.
+    """
+    def limpa(texto: str) -> str:
+        return " ".join((texto or "").split()).casefold()
+    return bool(limpa(digitada)) and limpa(digitada) == limpa(cadastrada)
+
+
+@app.post("/catalogo/apagar")
+def catalogo_apagar():
+    """Apaga o catalogo inteiro de um cliente, mediante razao social digitada."""
+    cliente_id = request.form.get("cliente", "").strip()
+    identidade = _identidade()
+    if not cliente_id or not identidade:
+        return _tela_catalogo(erro="Escolha o cliente antes de apagar o catálogo.")
+
+    try:
+        alvo = next((c for c in mod_catalogo.clientes(identidade)
+                     if str(c["id"]) == cliente_id), None)
+    except mod_catalogo.ErroCatalogo as exc:
+        return _tela_catalogo(cliente_id=cliente_id, erro=str(exc))
+    if not alvo:
+        abort(404, "Cliente não encontrado para esta conta.")
+
+    # A razao social digitada e a trava. Apagar catalogo inteiro nao pode sair
+    # de um clique errado, e ter de escrever o nome obriga a olhar em qual
+    # cliente se esta mexendo.
+    if not _mesma_razao(request.form.get("razao_social", ""), alvo["razao_social"]):
+        return _tela_catalogo(
+            cliente_id=cliente_id,
+            erro="Para apagar, escreva a razão social exatamente como está no "
+                 f"cadastro: “{alvo['razao_social']}”. Nada foi apagado.",
+        )
+
+    try:
+        resultado = mod_catalogo.apagar_catalogo(identidade, cliente_id)
+    except mod_catalogo.ErroCatalogo as exc:
+        return _tela_catalogo(cliente_id=cliente_id, erro=str(exc))
+    return _tela_catalogo(cliente_id=cliente_id, apagado=resultado)
 
 
 @app.get("/catalogo/download/<cliente_id>/<formato>")

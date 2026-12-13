@@ -541,6 +541,28 @@ def ajustar(identidade: str, cliente_id: str, codigo: str,
     return dict(depois)
 
 
+def apagar_catalogo(identidade: str, cliente_id: str) -> dict:
+    """Apaga todos os produtos de um cliente. A trilha de revisoes permanece.
+
+    `produtos_revisoes.produto_id` e ON DELETE SET NULL: a revisao perde o
+    vinculo com a linha apagada, mas guarda cliente, codigo, de, para, motivo e
+    autor. O catalogo some e a prova do que foi conferido fica - e e isso que
+    permite apagar em bloco numa ferramenta fiscal sem destruir o historico.
+
+    Nao poupa `validado` nem `ajustado`: quem apaga o catalogo inteiro quer o
+    catalogo inteiro fora. A tela diz quantos deles existem antes de perguntar.
+    """
+    with transacao(identidade) as cursor:
+        cursor.execute(f"delete from {TABELA} where cliente_id = %s", (cliente_id,))
+        apagados = cursor.rowcount
+        cursor.execute(
+            f"select count(*) as quantos from {TABELA_REVISOES} where cliente_id = %s",
+            (cliente_id,),
+        )
+        linha = cursor.fetchone()
+    return {"apagados": apagados, "revisoes": (linha or {}).get("quantos", 0)}
+
+
 def validar(identidade: str, cliente_id: str, codigos: list[str]) -> int:
     """Marca produtos como conferidos por gente. Devolve quantos mudaram.
 
