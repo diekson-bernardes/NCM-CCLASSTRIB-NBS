@@ -11,6 +11,13 @@ repositorio. Em servidor, cada senha pode ser trocada por variavel de ambiente
 (RTC_SENHA_ADMIN, RTC_SENHA_TESTE, RTC_SENHA_CLIENTE) - util para publicar sem
 usar as senhas de desenvolvimento.
 
+Cada usuario pode carregar um `supabase_user_id`: o uuid da conta em
+auth.users da plataforma (DataLakeNFSe) que o Classificador impersona ao gravar
+no catalogo de produtos. Sem ele nao ha identidade para impersonar, e o RLS do
+Supabase nao devolve nem aceita nada. Nos usuarios de fabrica o uuid vem de
+variavel de ambiente (RTC_SUPABASE_UID_ADMIN, _CLIENTE, _TESTE); nos criados no
+painel, do proprio cadastro.
+
 Os usuarios criados no painel e a contagem de consultas vao para o destino
 escolhido em `armazenamento` (banco PostgreSQL quando ha DATABASE_URL, arquivos
 JSON em var/ caso contrario), de modo que sobrevivam a um novo deploy.
@@ -24,6 +31,7 @@ from __future__ import annotations
 
 import os
 import threading
+import uuid as _uuid
 from datetime import datetime
 
 from werkzeug.security import check_password_hash, generate_password_hash
@@ -57,6 +65,11 @@ ROTINAS: dict[str, dict] = {
         "descricao": "Carga efetiva por tributo, estabelecimento e atividade do Simples Nacional",
         "rota": "pgdas",
     },
+    "catalogo": {
+        "nome": "Catálogo de produtos",
+        "descricao": "De-para de produtos do cliente, salvo na plataforma do escritório",
+        "rota": "catalogo",
+    },
     "cesta": {
         "nome": "Cesta e relatório consolidado",
         "descricao": "Acúmulo das consultas e exportação consolidada",
@@ -88,6 +101,8 @@ USUARIOS: dict[str, dict] = {
         "hash": "pbkdf2:sha256:600000$oflE0nGciW1cxFfK$"
                 "6a8c6527eb05ad02fa725dceb6a6f4ad422eab3a812cdf8bf35ab0c7aa2188ef",
         "env": "RTC_SENHA_ADMIN",
+        "supabase_user_id": "",
+        "env_uid": "RTC_SUPABASE_UID_ADMIN",
     },
     "Cliente": {
         "nome": "Cliente",
@@ -97,6 +112,8 @@ USUARIOS: dict[str, dict] = {
         "hash": "pbkdf2:sha256:600000$0tbachYHAUYg0EG6$"
                 "5386a6bffb5cef49c1684bef3f341916a2ef6499e822daf2abfc534de7c4f052",
         "env": "RTC_SENHA_CLIENTE",
+        "supabase_user_id": "",
+        "env_uid": "RTC_SUPABASE_UID_CLIENTE",
     },
     "Teste": {
         "nome": "Usuário de teste",
@@ -106,6 +123,8 @@ USUARIOS: dict[str, dict] = {
         "hash": "pbkdf2:sha256:600000$NTiLb52dEhLUG7QS$"
                 "1b65ede152b6970325fd93605908204ce13f0eaa093c1ede95ff71d2d7d10fdc",
         "env": "RTC_SENHA_TESTE",
+        "supabase_user_id": "",
+        "env_uid": "RTC_SUPABASE_UID_TESTE",
     },
 }
 
@@ -137,6 +156,8 @@ def _carrega_usuarios() -> None:
             "rotinas": registro.get("rotinas"),
             "hash": registro.get("hash", ""),
             "env": "",
+            "supabase_user_id": registro.get("supabase_user_id", ""),
+            "env_uid": "",
             "criado_em": registro.get("criado_em", ""),
             "alterado_em": registro.get("alterado_em", ""),
         }
@@ -144,7 +165,7 @@ def _carrega_usuarios() -> None:
 
 def _grava_usuarios() -> None:
     criados = {
-        login: {k: v for k, v in dados.items() if k != "env"}
+        login: {k: v for k, v in dados.items() if k not in {"env", "env_uid"}}
         for login, dados in USUARIOS.items()
         if login not in EMBUTIDOS
     }
@@ -188,6 +209,26 @@ def validar_limite(valor: str | int | None) -> int | None:
     return numero
 
 
+def validar_identidade(valor: str | None) -> str:
+    """Normaliza o uuid da conta no Supabase. Vazio = usuario sem identidade.
+
+    So confere o formato: a existencia da conta em auth.users e do vinculo em
+    membros/usuario_cliente quem decide e o banco, pelo RLS, na hora de gravar.
+    Validar aqui contra o banco exigiria conexao a cada cadastro e daria uma
+    falsa sensacao de garantia - o vinculo pode ser desfeito depois.
+    """
+    texto = (valor or "").strip()
+    if not texto:
+        return ""
+    try:
+        return str(_uuid.UUID(texto))
+    except (ValueError, AttributeError, TypeError):
+        raise ValueError(
+            "O identificador do Supabase deve ser um uuid, no formato "
+            "00000000-0000-0000-0000-000000000000."
+        )
+
+
 def validar_rotinas(rotinas) -> list[str] | None:
     """Normaliza a lista de rotinas liberadas. None = todas."""
     if rotinas is None:
@@ -219,7 +260,7 @@ def rotinas_do_usuario(usuario: dict | None) -> list[str]:
 
 
 def criar_usuario(login: str, senha: str, limite: str | int | None,
-                  nome: str = "", rotinas=None) -> dict:
+                  nome: str = "", rotinas=None, supabase_user_id: str = "") -> dict:
     """Cadastra um usuario novo. Levanta ValueError com a mensagem do problema."""
     _carrega_usuarios()
     login = (login or "").strip()
@@ -234,6 +275,7 @@ def criar_usuario(login: str, senha: str, limite: str | int | None,
 
     quantidade = validar_limite(limite)
     liberadas = validar_rotinas(rotinas)
+    identidade_supabase = validar_identidade(supabase_user_id)
 
     with _TRAVA:
         USUARIOS[login] = {
@@ -243,6 +285,8 @@ def criar_usuario(login: str, senha: str, limite: str | int | None,
             "rotinas": liberadas,
             "hash": generate_password_hash(senha, method="pbkdf2:sha256:600000"),
             "env": "",
+            "supabase_user_id": identidade_supabase,
+            "env_uid": "",
             "criado_em": datetime.now().strftime("%d/%m/%Y %H:%M"),
         }
         _grava_usuarios()
@@ -253,7 +297,7 @@ MANTER = object()  # sentinela: campo nao enviado no formulario de edicao
 
 
 def editar_usuario(login: str, nome=MANTER, senha=MANTER, limite=MANTER,
-                   rotinas=MANTER) -> dict:
+                   rotinas=MANTER, supabase_user_id=MANTER) -> dict:
     """Altera um usuario criado no painel. Campos omitidos ficam como estao.
 
     Senha em branco mantem a atual. Os usuarios de fabrica nao sao editaveis por
@@ -277,6 +321,8 @@ def editar_usuario(login: str, nome=MANTER, senha=MANTER, limite=MANTER,
         novos["limite"] = validar_limite(limite)
     if rotinas is not MANTER:
         novos["rotinas"] = validar_rotinas(rotinas)
+    if supabase_user_id is not MANTER:
+        novos["supabase_user_id"] = validar_identidade(supabase_user_id)
     if senha is not MANTER and senha:
         if len(senha) < MINIMO_SENHA:
             raise ValueError(f"A senha deve ter ao menos {MINIMO_SENHA} caracteres.")
@@ -315,15 +361,39 @@ def autenticar(login: str, senha: str) -> dict | None:
         confere = check_password_hash(usuario["hash"], senha or "")
     if not confere:
         return None
-    return {"login": nome, **{k: v for k, v in usuario.items() if k not in {"hash", "env"}}}
+    return {"login": nome,
+            **{k: v for k, v in usuario.items() if k not in {"hash", "env", "env_uid"}},
+            "supabase_user_id": identidade(nome)}
 
 
 def obter(login: str) -> dict | None:
     nome = _busca_login(login)
     if not nome:
         return None
-    return {"login": nome, **{k: v for k, v in USUARIOS[nome].items()
-                              if k not in {"hash", "env"}}}
+    return {"login": nome,
+            **{k: v for k, v in USUARIOS[nome].items()
+               if k not in {"hash", "env", "env_uid"}},
+            "supabase_user_id": identidade(nome)}
+
+
+def identidade(login: str) -> str:
+    """Uuid da conta no Supabase que este login impersona ("" se nao houver).
+
+    Nos usuarios de fabrica a variavel de ambiente tem a ultima palavra, como ja
+    acontece com a senha: assim o servidor aponta para a conta certa sem que o
+    uuid entre no repositorio.
+    """
+    nome = _busca_login(login)
+    if not nome:
+        return ""
+    usuario = USUARIOS[nome]
+    do_ambiente = os.environ.get(usuario.get("env_uid") or "", "").strip()
+    if do_ambiente:
+        try:
+            return str(_uuid.UUID(do_ambiente))
+        except (ValueError, AttributeError, TypeError):
+            return ""
+    return usuario.get("supabase_user_id", "")
 
 
 def definir_senha(login: str, senha: str) -> None:
@@ -430,6 +500,7 @@ def painel() -> list[dict]:
                 "restante": None if usuario["limite"] is None
                             else max(0, usuario["limite"] - usadas),
                 "embutido": login in EMBUTIDOS,
+                "supabase_user_id": identidade(login),
                 "criado_em": usuario.get("criado_em", ""),
                 "alterado_em": usuario.get("alterado_em", ""),
                 "rotinas": rotinas_do_usuario({"papel": usuario["papel"],

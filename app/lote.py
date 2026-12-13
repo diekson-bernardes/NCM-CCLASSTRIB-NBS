@@ -8,6 +8,14 @@ Entradas aceitas:
     houver cabecalho reconhecivel, varre as celulas atras de codigos validos;
   * arquivo .csv/.txt - mesma logica, detectando separador e codificacao.
 
+Da planilha sai tambem, quando houver, o **codigo do produto** - a coluna cujo
+cabecalho fala de codigo, SKU ou referencia. Ele nao serve a consulta (que so
+precisa do NCM), e sim ao catalogo: e a chave que faz o segundo upload
+atualizar os produtos em vez de duplicar todos. Sem codigo o lote continua
+valendo como consulta; so nao pode virar catalogo. Texto digitado nunca tem
+codigo - o que vem depois do NCM na linha e descricao, nao chave -, e inventar
+um a partir dela falsificaria um de-para fiscal.
+
 A saida traz, para cada NCM, o enquadramento candidato (anexo da LC 214/2025,
 cClassTrib, CST e reducoes) e o que exige conferencia: codigos nao localizados,
 bens do Imposto Seletivo e citacoes em clausula de excecao.
@@ -28,6 +36,15 @@ LIMITE_ITENS = 500
 
 # 8 digitos, aceitando 1234.56.78 / 1234.5678 / 12345678
 RE_NCM = re.compile(r"(?<![\d.])(\d{4}\.?\d{2}\.?\d{2})(?![\d.])")
+
+# Cabecalhos que denunciam a coluna do codigo do produto, do mais especifico
+# para o menos. Palavra generica ("item", "produto") fica de fora de proposito:
+# costuma ser numero da linha ou descricao, e um palpite errado aqui vira
+# produto duplicado no catalogo do cliente.
+PISTAS_CODIGO = ("sku", "cod. interno", "codigo interno", "cód. interno",
+                 "código interno", "codigo do produto", "código do produto",
+                 "codigo", "código", "cod.", "cód.", "referencia", "referência",
+                 "ref.")
 
 
 def _digitos(valor: str) -> str:
@@ -53,7 +70,9 @@ def de_texto(texto: str) -> list[dict]:
         if not achado:
             continue
         resto = (linha[: achado.start()] + " " + linha[achado.end():]).strip(" -–—\t|")
-        itens.append({"ncm": _digitos(achado.group(1)), "referencia": _limpa(resto)})
+        itens.append({"ncm": _digitos(achado.group(1)),
+                      "referencia": _limpa(resto),
+                      "codigo": ""})
     return itens
 
 
@@ -84,8 +103,73 @@ def _linhas_de_csv(dados: bytes) -> list[list[str]]:
                                                                delimiter=separador)]
 
 
-def de_planilha(nome_arquivo: str, dados: bytes) -> tuple[list[dict], list[str]]:
-    """Devolve (itens, avisos). Reconhece .xlsx/.xlsm e .csv/.txt."""
+def _sem_acento(texto: str) -> str:
+    return (texto.lower()
+            .replace("ó", "o").replace("ô", "o").replace("é", "e")
+            .replace("ê", "e").replace("í", "i").replace("á", "a")
+            .replace("ã", "a").replace("ç", "c").replace("ú", "u"))
+
+
+def _coluna_pedida(cabecalho: list[str], pedido: str) -> int | None:
+    """Coluna que o usuario indicou: pelo titulo, pela letra ou pelo numero."""
+    pedido = (pedido or "").strip()
+    if not pedido:
+        return None
+    alvo = _sem_acento(pedido)
+
+    # 1. titulo exato
+    for indice, titulo in enumerate(cabecalho):
+        if titulo and _sem_acento(titulo) == alvo:
+            return indice
+
+    # 2. letra do Excel ou numero da coluna. Vem antes da busca por pedaco do
+    # titulo porque uma letra sozinha casa com quase qualquer palavra - "A"
+    # acharia "Descricao" e o codigo sairia da coluna errada, sem erro nenhum.
+    if re.fullmatch(r"[A-Za-z]{1,2}", pedido):
+        numero = 0
+        for letra in pedido.upper():
+            numero = numero * 26 + (ord(letra) - 64)
+        return numero - 1
+    if pedido.isdigit() and int(pedido) > 0:
+        return int(pedido) - 1
+
+    # 3. pedaco do titulo
+    for indice, titulo in enumerate(cabecalho):
+        if titulo and alvo in _sem_acento(titulo):
+            return indice
+    return None
+
+
+def _coluna_do_codigo(cabecalho: list[str], col_ncm: int | None) -> int | None:
+    """Palpite da coluna do codigo, pelo cabecalho.
+
+    Coluna cujo titulo cita NCM esta fora: "Codigo NCM" e a coluna do NCM, nao
+    a do produto. Havendo empate, vale a mais a esquerda.
+    """
+    melhor: tuple[int, int] | None = None
+    for indice, titulo in enumerate(cabecalho):
+        if indice == col_ncm or not titulo:
+            continue
+        limpo = _sem_acento(titulo)
+        if "ncm" in limpo:
+            continue
+        for posicao, pista in enumerate(PISTAS_CODIGO):
+            if _sem_acento(pista) in limpo:
+                if melhor is None or posicao < melhor[0]:
+                    melhor = (posicao, indice)
+                break
+    return melhor[1] if melhor else None
+
+
+def de_planilha(nome_arquivo: str, dados: bytes,
+                coluna_codigo: str = "") -> tuple[list[dict], list[str], dict]:
+    """Devolve (itens, avisos, leitura). Reconhece .xlsx/.xlsm e .csv/.txt.
+
+    `coluna_codigo` permite ao usuario indicar a coluna do codigo do produto
+    pelo titulo, pela letra do Excel ou pelo numero; em branco, vale o palpite
+    pelo cabecalho. `leitura` conta o que foi reconhecido, para a tela poder
+    dizer de qual coluna cada coisa saiu.
+    """
     avisos: list[str] = []
     nome = (nome_arquivo or "").lower()
 
@@ -100,11 +184,15 @@ def de_planilha(nome_arquivo: str, dados: bytes) -> tuple[list[dict], list[str]]
     else:
         raise ValueError("Envie uma planilha .xlsx ou um arquivo .csv.")
 
+    leitura = {"cabecalho": [], "coluna_ncm": None, "coluna_codigo": None,
+               "titulo_codigo": "", "com_codigo": 0, "sem_codigo": 0}
+
     if not linhas:
-        return [], ["A planilha está vazia."]
+        return [], ["A planilha está vazia."], leitura
 
     # procura a coluna de NCM pelo cabecalho, nas primeiras linhas
     col_ncm = None
+    cabecalho: list[str] = []
     cols_ref: list[int] = []
     for linha in linhas[:10]:
         for indice, celula in enumerate(linha):
@@ -112,6 +200,7 @@ def de_planilha(nome_arquivo: str, dados: bytes) -> tuple[list[dict], list[str]]
                 col_ncm = indice
                 break
         if col_ncm is not None:
+            cabecalho = list(linha)
             # demais colunas de texto viram a referencia do item (codigo interno,
             # descricao do produto); duas bastam para identificar a linha
             cols_ref = [
@@ -119,6 +208,30 @@ def de_planilha(nome_arquivo: str, dados: bytes) -> tuple[list[dict], list[str]]
                 if i != col_ncm and c and not c.isdigit()
             ][:2]
             break
+
+    col_codigo = _coluna_pedida(cabecalho, coluna_codigo)
+    if coluna_codigo and col_codigo is None:
+        avisos.append(
+            f"Não encontrei a coluna “{coluna_codigo}” na planilha; o código do "
+            f"produto foi procurado pelo cabeçalho."
+        )
+    if col_codigo is None:
+        col_codigo = _coluna_do_codigo(cabecalho, col_ncm)
+    if col_codigo == col_ncm:
+        avisos.append(
+            "A coluna indicada para o código do produto é a mesma do NCM; "
+            "o código foi ignorado."
+        )
+        col_codigo = None
+
+    leitura.update({
+        "cabecalho": cabecalho,
+        "coluna_ncm": col_ncm,
+        "coluna_codigo": col_codigo,
+        "titulo_codigo": (cabecalho[col_codigo]
+                          if col_codigo is not None and col_codigo < len(cabecalho)
+                          else ""),
+    })
 
     itens: list[dict] = []
     if col_ncm is not None:
@@ -131,7 +244,10 @@ def de_planilha(nome_arquivo: str, dados: bytes) -> tuple[list[dict], list[str]]
             referencia = " · ".join(
                 linha[i] for i in cols_ref if i < len(linha) and linha[i]
             )
-            itens.append({"ncm": _digitos(achado.group(1)), "referencia": referencia})
+            codigo = (linha[col_codigo]
+                      if col_codigo is not None and col_codigo < len(linha) else "")
+            itens.append({"ncm": _digitos(achado.group(1)), "referencia": referencia,
+                          "codigo": codigo})
     else:
         avisos.append(
             "Nenhuma coluna com cabeçalho 'NCM' foi encontrada; os códigos foram "
@@ -142,11 +258,27 @@ def de_planilha(nome_arquivo: str, dados: bytes) -> tuple[list[dict], list[str]]
                 achado = RE_NCM.search(celula)
                 if achado:
                     itens.append(
-                        {"ncm": _digitos(achado.group(1)), "referencia": ""}
+                        {"ncm": _digitos(achado.group(1)), "referencia": "",
+                         "codigo": ""}
                     )
                     break
 
-    return itens, avisos
+    leitura["com_codigo"] = sum(1 for i in itens if i["codigo"])
+    leitura["sem_codigo"] = len(itens) - leitura["com_codigo"]
+
+    if col_codigo is None and itens:
+        avisos.append(
+            "Nenhuma coluna de código de produto foi reconhecida: o lote serve "
+            "como consulta, mas não pode ser salvo no catálogo. Indique a coluna "
+            "do código e envie de novo."
+        )
+    elif leitura["sem_codigo"]:
+        avisos.append(
+            f"{leitura['sem_codigo']} linha(s) estão sem código do produto na "
+            f"coluna “{leitura['titulo_codigo']}”: elas não entram no catálogo."
+        )
+
+    return itens, avisos, leitura
 
 
 # ---------------------------------------------------------------- processamento
@@ -174,6 +306,12 @@ def processar(itens: list[dict], cota: int | None = None) -> dict:
     Cada codigo consultado consome uma consulta da cota do usuario. Quando `cota`
     e informada (usuario com limite), o lote e cortado no saldo disponivel e o
     que ficou de fora e relatado nos avisos - a exportacao sai com o que coube.
+
+    A consulta e por NCM (NCM repetido custa uma consulta so), mas o catalogo e
+    por produto: dois produtos diferentes com o mesmo NCM sao duas linhas la.
+    Por isso o resultado carrega tambem `produtos`, a lista de (codigo, ncm) da
+    planilha - e o que permite, depois, casar cada produto com o resultado do
+    seu NCM sem reprocessar nada.
     """
     avisos: list[str] = []
     vistos: dict[str, dict] = {}
@@ -252,13 +390,40 @@ def processar(itens: list[dict], cota: int | None = None) -> dict:
             }
         )
 
+    # produtos da planilha cujo NCM chegou a ser consultado; os cortados pelo
+    # limite ou pela cota ficam de fora, porque nao ha resultado para eles
+    consultados = {r["ncm"] for r in resultados}
+    produtos = [
+        {"codigo": item["codigo"].strip(), "ncm": item["ncm"],
+         "referencia": item.get("referencia", "")}
+        for item in itens
+        if (item.get("codigo") or "").strip() and item["ncm"] in consultados
+    ]
+
     return {
         "resultados": resultados,
         "avisos": avisos,
         "resumo": resumo(resultados),
         "consultas": len(resultados),   # o que sera debitado da cota
         "fora_da_cota": fora_da_cota,
+        "produtos": produtos,
     }
+
+
+def itens_para_catalogo(lote: dict) -> list[dict]:
+    """Casa cada produto da planilha com o resultado do seu NCM.
+
+    Saida no formato que `catalogo.gravar_lote` espera. Produto repetido na
+    planilha sai repetido aqui de proposito: quem recusa o lote por codigo
+    duplicado e o catalogo, com a mensagem certa, em vez de este modulo
+    escolher em silencio qual das duas linhas vale.
+    """
+    por_ncm = {r["ncm"]: r for r in lote.get("resultados", [])}
+    return [
+        {"codigo": produto["codigo"], "resultado": por_ncm[produto["ncm"]]}
+        for produto in lote.get("produtos", [])
+        if produto["ncm"] in por_ncm
+    ]
 
 
 def resumo(resultados: list[dict]) -> dict:

@@ -1,0 +1,241 @@
+{% extends "base.html" %}
+{% block titulo %}Catálogo de produtos{% endblock %}
+{% block conteudo %}
+
+{% if erro %}<div class="alerta erro">{{ erro }}</div>{% endif %}
+
+{% if gravacao %}
+<div class="alerta">
+  <strong>Lote salvo no catálogo.</strong>
+  {{ gravacao.gravados }} produto(s) novo(s), {{ gravacao.atualizados }} atualizado(s){%
+  if gravacao.preservados %}, {{ gravacao.preservados|length }} preservado(s) por já terem
+  decisão humana{% endif %}{% if gravacao.recusados %}, {{ gravacao.recusados|length }}
+  recusado(s){% endif %}. Tabelas da versão {{ gravacao.versao }}.
+</div>
+
+{% if gravacao.preservados %}
+<section class="cartao">
+  <h2>Preservados — conferir a divergência</h2>
+  <p class="ajuda">
+    Estes produtos já tinham classificação conferida ou ajustada à mão, e por isso
+    <strong>não foram sobrescritos</strong>. Abaixo, o que está no catálogo e o que a
+    ferramenta sugeriria agora. Trocar é decisão sua, produto a produto.
+  </p>
+  <div class="rolagem">
+    <table>
+      <thead>
+        <tr>
+          <th>Código</th><th>Situação</th><th>No catálogo</th><th>Sugerido agora</th><th></th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for p in gravacao.preservados %}
+        <tr>
+          <td><code>{{ p.codigo }}</code></td>
+          <td><span class="tag {{ 'alta' if p.status == 'validado' else 'media' }}">{{ p.status }}</span></td>
+          <td>
+            <code>{{ p.no_catalogo.cclasstrib or '—' }}</code> · CST {{ p.no_catalogo.cst or '—' }}
+            <small>NCM {{ p.no_catalogo.ncm }} · tabelas {{ p.no_catalogo.versao }}</small>
+          </td>
+          <td>
+            {% if p.diverge %}
+            <code>{{ p.sugerido_agora.cclasstrib or '—' }}</code> · CST {{ p.sugerido_agora.cst or '—' }}
+            <small>NCM {{ p.sugerido_agora.ncm }} · tabelas {{ p.sugerido_agora.versao }}</small>
+            {% else %}<span class="tag alta">igual</span>{% endif %}
+          </td>
+          <td>
+            <a href="{{ url_for('catalogo_ajustar', cliente_id=cliente.id, codigo=p.codigo) }}">abrir</a>
+          </td>
+        </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endif %}
+
+{% if gravacao.recusados %}
+<section class="cartao">
+  <h2>Não entraram no catálogo</h2>
+  <ul class="ajuda">
+    {% for r in gravacao.recusados %}
+    <li><code>{{ r.codigo or '(sem código)' }}</code> — {{ r.motivo }}</li>
+    {% endfor %}
+  </ul>
+</section>
+{% endif %}
+{% endif %}
+
+{% if validados is defined %}
+<div class="alerta">{{ validados }} produto(s) marcados como validados.</div>
+{% endif %}
+
+{% if request.args.get('ajustado') %}
+<div class="alerta">Produto <code>{{ request.args.get('ajustado') }}</code> ajustado; a revisão ficou registrada.</div>
+{% endif %}
+
+<section class="cartao">
+  <h1>Catálogo de produtos</h1>
+  <p class="ajuda">
+    O de-para de cada produto do cliente para IBS/CBS — NCM, cClassTrib, CST e reduções —
+    guardado na plataforma do escritório, com a versão das tabelas usada na classificação.
+    Alimentado pela <a href="{{ url_for('ncm_lote') }}">consulta de NCM em lote</a>.
+  </p>
+
+  {% if not situacao.ligado %}
+    <div class="alerta erro">
+      <strong>Catálogo não configurado.</strong> {{ situacao.detalhe }}. Enquanto isso, a
+      consulta em lote funciona normalmente — só não é possível guardar o resultado.
+    </div>
+  {% elif not tem_identidade %}
+    <div class="alerta erro">
+      <strong>Seu usuário não tem identificador na plataforma.</strong> Sem ele não há
+      identidade para gravar no catálogo, e o banco não devolve nem aceita nada. Peça ao
+      administrador para preencher o campo no seu cadastro.
+    </div>
+  {% else %}
+
+  <form method="get" class="form-usuario" id="filtro-catalogo">
+    <label class="campo">
+      <span>Cliente</span>
+      <select name="cliente" onchange="this.form.submit()">
+        <option value="">— escolha o cliente —</option>
+        {% for c in clientes %}
+        <option value="{{ c.id }}" {% if cliente and cliente.id == c.id %}selected{% endif %}>
+          {{ c.razao_social }}
+        </option>
+        {% endfor %}
+      </select>
+      {% if not clientes %}
+      <small>Nenhum cliente desta plataforma está vinculado à sua conta.</small>
+      {% endif %}
+    </label>
+
+    {% if cliente %}
+    <label class="campo">
+      <span>Situação</span>
+      <select name="status" onchange="this.form.submit()">
+        <option value="">Todas</option>
+        {% for chave, rotulo in situacoes.items() %}
+        <option value="{{ chave }}" {% if status == chave %}selected{% endif %}>{{ rotulo }}</option>
+        {% endfor %}
+      </select>
+    </label>
+
+    <label class="campo">
+      <span>Buscar</span>
+      <input type="search" name="busca" value="{{ busca }}" placeholder="código, descrição ou NCM">
+    </label>
+    {% endif %}
+  </form>
+  {% endif %}
+</section>
+
+{% if situacao.ligado and tem_identidade and cliente %}
+  <section class="cartao empresa">
+    <div>
+      <h2>{{ cliente.razao_social }}</h2>
+      <p class="ajuda">
+        CNPJ {{ cliente.cnpj }} ·
+        {{ contagem.values()|sum }} produto(s) no catálogo ·
+        tabelas da versão {{ versao }}
+      </p>
+    </div>
+    <div class="acoes">
+      <a class="botao" href="{{ url_for('download_catalogo', cliente_id=cliente.id, formato='xlsx', status=status, busca=busca) }}">XLSX</a>
+      <a class="botao" href="{{ url_for('download_catalogo', cliente_id=cliente.id, formato='csv', status=status, busca=busca) }}">CSV</a>
+      <a class="botao" href="{{ url_for('download_catalogo', cliente_id=cliente.id, formato='json', status=status, busca=busca) }}">JSON</a>
+    </div>
+  </section>
+
+  <section class="cartao">
+    <div class="indicadores">
+      {% for chave, rotulo in situacoes.items() %}
+      <div class="indicador">
+        <strong>{{ contagem.get(chave, 0) }}</strong>
+        <span>{{ rotulo }}</span>
+      </div>
+      {% endfor %}
+      <div class="indicador">
+        <strong>{{ desatualizados }}</strong>
+        <span>classificados com tabela antiga</span>
+      </div>
+    </div>
+    {% if desatualizados %}
+    <div class="alerta">
+      {{ desatualizados }} produto(s) foram classificados com uma versão anterior das
+      tabelas. Reenvie a planilha pela consulta em lote para reclassificá-los — os
+      validados e ajustados continuam preservados.
+    </div>
+    {% endif %}
+  </section>
+
+  <section class="cartao">
+    <h2>Produtos</h2>
+    {% if not produtos %}
+      <p class="ajuda">
+        {% if busca or status %}Nenhum produto com esse filtro.{% else %}
+        Este cliente ainda não tem produtos no catálogo. Faça uma consulta em lote com a
+        coluna do código do produto e use “Salvar no catálogo”.{% endif %}
+      </p>
+    {% else %}
+    <form method="post" action="{{ url_for('catalogo_validar') }}">
+      <input type="hidden" name="cliente" value="{{ cliente.id }}">
+      <div class="rolagem">
+        <table>
+          <thead>
+            <tr>
+              <th></th><th>Código</th><th>Produto</th><th>NCM</th>
+              <th>cClassTrib</th><th>CST</th><th>Reduções</th>
+              <th>Situação</th><th>Tabelas</th><th></th>
+            </tr>
+          </thead>
+          <tbody>
+            {% for p in produtos %}
+            <tr>
+              <td><input type="checkbox" name="codigos" value="{{ p.codigo }}"
+                         aria-label="Validar {{ p.codigo }}"></td>
+              <td><code>{{ p.codigo }}</code></td>
+              <td>
+                {{ p.descricao }}
+                {% if p.motivo %}<small>{{ p.motivo }}</small>{% endif %}
+              </td>
+              <td><code>{{ p.ncm }}</code></td>
+              <td><code>{{ p.cclasstrib or '—' }}</code></td>
+              <td>{{ p.cst or '—' }}</td>
+              <td>
+                {% if p.p_red_ibs is not none or p.p_red_cbs is not none %}
+                  IBS {{ p.p_red_ibs if p.p_red_ibs is not none else '—' }}% ·
+                  CBS {{ p.p_red_cbs if p.p_red_cbs is not none else '—' }}%
+                {% else %}—{% endif %}
+              </td>
+              <td>
+                {% if p.status == 'validado' %}<span class="tag alta">validado</span>
+                {% elif p.status == 'ajustado' %}<span class="tag media">ajustado</span>
+                {% else %}<span class="tag baixa">sugerido</span>{% endif %}
+                {% if p.confianca %}<small>confiança {{ p.confianca }}</small>{% endif %}
+              </td>
+              <td>
+                {% if p.versao_tabela == versao %}{{ p.versao_tabela }}
+                {% else %}<span class="tag baixa" title="classificado com tabela anterior">{{ p.versao_tabela }}</span>{% endif %}
+              </td>
+              <td>
+                <a href="{{ url_for('catalogo_ajustar', cliente_id=cliente.id, codigo=p.codigo) }}">ajustar</a>
+              </td>
+            </tr>
+            {% endfor %}
+          </tbody>
+        </table>
+      </div>
+      <div class="acao-criar">
+        <button type="submit">Validar os marcados</button>
+        <small>
+          Validar diz que a classificação foi conferida por gente: ela deixa de ser
+          substituída quando a planilha for reenviada.
+        </small>
+      </div>
+    </form>
+    {% endif %}
+  </section>
+{% endif %}
+{% endblock %}

@@ -20,7 +20,7 @@ _TEMP = Path(tempfile.mkdtemp())
 os.environ.setdefault("RTC_ARQUIVO_USO", str(_TEMP / "uso_teste.json"))
 os.environ.setdefault("RTC_ARQUIVO_USUARIOS", str(_TEMP / "usuarios_teste.json"))
 
-from app import armazenamento, auth, lote  # noqa: E402
+from app import armazenamento, auth, catalogo, lote  # noqa: E402
 from app import pgdas as mod_pgdas  # noqa: E402
 from app.cesta import COLUNAS  # noqa: E402
 from app.correlacao import correlacionar, linhas_detalhe, resumo  # noqa: E402
@@ -645,6 +645,117 @@ class TestGestaoDeUsuarios(unittest.TestCase):
         self.assertIsNone(auth.obter("invasor"))
 
 
+class TestIdentidadeSupabase(unittest.TestCase):
+    """O uuid da conta na plataforma que cada usuario representa no catalogo."""
+
+    UUID = "3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+
+    def setUp(self) -> None:
+        app.config["TESTING"] = True
+        self.admin = cliente_logado("admin", "2026")
+        self._criados: list[str] = []
+        self._ambiente = {v: os.environ.get(v)
+                          for v in ("RTC_SUPABASE_UID_ADMIN", "RTC_SUPABASE_UID_TESTE")}
+
+    def tearDown(self) -> None:
+        for login in self._criados:
+            try:
+                auth.remover_usuario(login)
+            except ValueError:
+                pass
+        for variavel, valor in self._ambiente.items():
+            if valor is None:
+                os.environ.pop(variavel, None)
+            else:
+                os.environ[variavel] = valor
+        auth.zerar()
+
+    def _criar(self, login, **extra):
+        self._criados.append(login)
+        dados = {"login": login, "senha": "segredo123", "limite": "100",
+                 "rotinas": list(auth.ROTINAS), **extra}
+        return self.admin.post("/usuarios/criar", data=dados, follow_redirects=True)
+
+    def test_usuario_nasce_sem_identidade(self):
+        self._criar("sem_catalogo")
+        self.assertEqual(auth.obter("sem_catalogo")["supabase_user_id"], "")
+        self.assertEqual(auth.identidade("sem_catalogo"), "")
+
+    def test_grava_e_devolve_o_uuid_informado(self):
+        resposta = self._criar("com_catalogo", supabase_user_id=self.UUID)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertEqual(auth.obter("com_catalogo")["supabase_user_id"], self.UUID)
+        self.assertEqual(auth.identidade("com_catalogo"), self.UUID)
+
+    def test_recusa_uuid_malformado_e_nao_cria_o_usuario(self):
+        resposta = self._criar("torto", supabase_user_id="nao-e-uuid")
+        self.assertEqual(resposta.status_code, 400)
+        self.assertIn("uuid", resposta.get_data(as_text=True))
+        self.assertIsNone(auth.obter("torto"))
+
+    def test_normaliza_maiusculas_e_espacos(self):
+        self._criar("normaliza", supabase_user_id=f"  {self.UUID.upper()}  ")
+        self.assertEqual(auth.obter("normaliza")["supabase_user_id"], self.UUID)
+
+    def test_edicao_define_e_apaga_a_identidade(self):
+        self._criar("editavel")
+        self.admin.post("/usuarios/editar/editavel",
+                        data={"nome": "Editável", "senha": "", "limite": "100",
+                              "rotinas": list(auth.ROTINAS),
+                              "supabase_user_id": self.UUID},
+                        follow_redirects=True)
+        self.assertEqual(auth.identidade("editavel"), self.UUID)
+
+        self.admin.post("/usuarios/editar/editavel",
+                        data={"nome": "Editável", "senha": "", "limite": "100",
+                              "rotinas": list(auth.ROTINAS),
+                              "supabase_user_id": ""},
+                        follow_redirects=True)
+        self.assertEqual(auth.identidade("editavel"), "")
+
+    def test_edicao_recusa_uuid_malformado_e_mantem_o_anterior(self):
+        self._criar("preserva", supabase_user_id=self.UUID)
+        resposta = self.admin.post("/usuarios/editar/preserva",
+                                   data={"nome": "Preserva", "senha": "", "limite": "100",
+                                         "rotinas": list(auth.ROTINAS),
+                                         "supabase_user_id": "12345"})
+        self.assertEqual(resposta.status_code, 400)
+        self.assertEqual(auth.identidade("preserva"), self.UUID)
+
+    def test_variavel_de_ambiente_manda_no_usuario_de_fabrica(self):
+        self.assertEqual(auth.identidade("admin"), "")
+        os.environ["RTC_SUPABASE_UID_ADMIN"] = self.UUID
+        self.assertEqual(auth.identidade("admin"), self.UUID)
+        self.assertEqual(auth.obter("admin")["supabase_user_id"], self.UUID)
+
+    def test_variavel_de_ambiente_invalida_nao_vira_identidade(self):
+        os.environ["RTC_SUPABASE_UID_TESTE"] = "isto-nao-e-uuid"
+        self.assertEqual(auth.identidade("Teste"), "")
+
+    def test_o_uuid_nunca_sai_junto_com_o_hash_da_senha(self):
+        self._criar("discreto", supabase_user_id=self.UUID)
+        for registro in (auth.obter("discreto"),
+                         auth.autenticar("discreto", "segredo123")):
+            self.assertNotIn("hash", registro)
+            self.assertNotIn("env", registro)
+            self.assertNotIn("env_uid", registro)
+            self.assertEqual(registro["supabase_user_id"], self.UUID)
+
+    def test_painel_marca_quem_tem_identidade(self):
+        self._criar("marcado", supabase_user_id=self.UUID)
+        self._criar("nao_marcado")
+        painel = {l["login"]: l["supabase_user_id"] for l in auth.painel()}
+        self.assertEqual(painel["marcado"], self.UUID)
+        self.assertEqual(painel["nao_marcado"], "")
+        pagina = self.admin.get("/usuarios").get_data(as_text=True)
+        self.assertIn(self.UUID, pagina)
+
+    def test_identidade_sobrevive_ao_recarregar_do_armazenamento(self):
+        self._criar("perene_catalogo", supabase_user_id=self.UUID)
+        auth.recarregar()
+        self.assertEqual(auth.identidade("perene_catalogo"), self.UUID)
+
+
 class ArmazemFalso:
     """Destino de teste persistente: os documentos JSON ficam so na memoria.
 
@@ -1172,10 +1283,13 @@ class TestLoteNCM(unittest.TestCase):
             ["P-001", "Arroz tipo 1 5kg", "1006.40.00"],
             ["P-002", "Leite integral", "04011010"],
         ])
-        itens, avisos = lote.de_planilha("produtos.xlsx", arquivo.read())
+        itens, avisos, leitura = lote.de_planilha("produtos.xlsx", arquivo.read())
         self.assertEqual([i["ncm"] for i in itens], ["10064000", "04011010"])
         # as colunas de texto viram a referencia do item
         self.assertEqual(itens[0]["referencia"], "P-001 · Arroz tipo 1 5kg")
+        # a coluna do codigo do produto e reconhecida pelo cabecalho
+        self.assertEqual([i["codigo"] for i in itens], ["P-001", "P-002"])
+        self.assertEqual(leitura["titulo_codigo"], "Código interno")
         self.assertEqual(avisos, [])
 
     def test_planilha_sem_coluna_ncm_avisa_e_varre(self):
@@ -1183,9 +1297,11 @@ class TestLoteNCM(unittest.TestCase):
             ["produto", "codigo"],
             ["Arroz", "1006.40.00"],
         ])
-        itens, avisos = lote.de_planilha("sem_cabecalho.xlsx", arquivo.read())
+        itens, avisos, leitura = lote.de_planilha("sem_cabecalho.xlsx", arquivo.read())
         self.assertEqual([i["ncm"] for i in itens], ["10064000"])
         self.assertTrue(any("célula a célula" in a for a in avisos))
+        self.assertTrue(any("catálogo" in a for a in avisos))
+        self.assertIsNone(leitura["coluna_codigo"])
 
     def test_formato_nao_suportado(self):
         with self.assertRaises(ValueError):
@@ -1366,6 +1482,845 @@ class TestCesta(unittest.TestCase):
         self.assertEqual(
             self.cliente.post("/cesta/adicionar", data={"tipo": "ncm", "token": "xxx"}).status_code,
             404,
+        )
+
+
+class CursorCatalogoFalso:
+    """Imita o pedaco do Postgres que o catalogo usa, guardando o que recebeu.
+
+    Serve para provar o que nao da para ver num banco de verdade sem rede: que
+    o preambulo de impersonacao sai antes de qualquer outra instrucao, em toda
+    transacao, com o uuid certo.
+    """
+
+    def __init__(self, banco):
+        self.banco = banco
+
+    def __enter__(self):
+        return self
+
+    def __exit__(self, *erro):
+        return False
+
+    @property
+    def rowcount(self):
+        return self.banco.ultimo_rowcount
+
+    def execute(self, sql, parametros=()):
+        self.banco.executados.append((" ".join(sql.split()), parametros))
+        return self.banco.responder(sql, parametros)
+
+    def fetchall(self):
+        return list(self.banco.resposta)
+
+    def fetchone(self):
+        return self.banco.resposta[0] if self.banco.resposta else None
+
+
+class ConexaoCatalogoFalsa:
+    def __init__(self, banco):
+        self.banco = banco
+
+    def transaction(self):
+        banco = self.banco
+
+        class Transacao:
+            def __enter__(self):
+                return self
+
+            def __exit__(self, tipo, *resto):
+                if tipo is not None:
+                    banco.desfeita = True
+                else:
+                    banco.commits += 1
+                return False
+
+        return Transacao()
+
+    def cursor(self):
+        return CursorCatalogoFalso(self.banco)
+
+    def close(self):
+        self.banco.fechadas += 1
+
+
+class BancoCatalogoFalso:
+    """Catalogo de mentira: um dicionario (cliente, codigo) -> linha."""
+
+    def __init__(self):
+        self.produtos: dict[tuple, dict] = {}
+        self.revisoes: list[dict] = []
+        self.executados: list[tuple] = []
+        self.resposta: list[dict] = []
+        self.claims: list[str] = []
+        self.papeis: list[str] = []
+        self.commits = 0
+        self.fechadas = 0
+        self.desfeita = False
+        self.ultimo_rowcount = 0
+        self.erro_em = ""
+
+    # ---- o que o cursor chama
+
+    def responder(self, sql, parametros):
+        limpo = " ".join(sql.split())
+        self.resposta = []
+        if self.erro_em and self.erro_em in limpo:
+            raise RuntimeError("explodiu de proposito")
+        if "set_config" in limpo:
+            self.claims.append(parametros[0])
+            return
+        if limpo.startswith("set local role"):
+            self.papeis.append(limpo.split()[-1])
+            return
+        if limpo.startswith("insert into public.produtos_revisoes"):
+            return self._revisao(parametros)
+        if limpo.startswith("insert into public.produtos"):
+            return self._upsert(limpo, parametros)
+        if limpo.startswith("update public.produtos set status = 'validado'"):
+            return self._validar(parametros)
+        if limpo.startswith("update public.produtos set"):
+            return self._ajustar(limpo, parametros)
+        if "from public.clientes" in limpo:
+            self.resposta = [{"id": "cli-1", "cnpj": "00000000000191",
+                              "razao_social": "Cliente Um", "regime": "lucro_presumido"}]
+            return
+        if limpo.startswith("select codigo, status"):
+            return self._preservados(parametros)
+        if limpo.startswith("select * from public.produtos_revisoes"):
+            self.resposta = [dict(r, criado_em=None) for r in self.revisoes
+                             if r["cliente_id"] == parametros[0]
+                             and (len(parametros) < 3 or r["codigo"] == parametros[1])]
+            return
+        if limpo.startswith("select * from public.produtos") and "order by" in limpo:
+            return self._listar(limpo, parametros)
+        if limpo.startswith("select * from public.produtos"):
+            linha = self.produtos.get((parametros[0], parametros[1]))
+            self.resposta = [dict(linha)] if linha else []
+            return
+        if limpo.startswith("select status, count(*)"):
+            contagem: dict[str, int] = {}
+            for (cliente, _), linha in self.produtos.items():
+                if cliente == parametros[0]:
+                    contagem[linha["status"]] = contagem.get(linha["status"], 0) + 1
+            self.resposta = [{"status": s, "quantos": q} for s, q in contagem.items()]
+            return
+        if "count(*)" in limpo and "versao_tabela" in limpo:
+            self.resposta = [{"quantos": sum(
+                1 for (cliente, _), linha in self.produtos.items()
+                if cliente == parametros[0] and linha["versao_tabela"] != parametros[1]
+            )}]
+            return
+        if "count(*)" in limpo:
+            self.resposta = [{"quantos": len(self.produtos)}]
+            return
+        raise AssertionError(f"SQL nao previsto no banco falso: {limpo[:120]}")
+
+    # ---- imitacoes
+
+    def _upsert(self, sql, parametros):
+        colunas = catalogo.COLUNAS_LOTE
+        devolvidas = []
+        for inicio in range(0, len(parametros), len(colunas)):
+            valores = parametros[inicio:inicio + len(colunas)]
+            linha = dict(zip(colunas, valores))
+            chave = (linha["cliente_id"], linha["codigo"])
+            atual = self.produtos.get(chave)
+            if atual is None:
+                linha["id"] = f"id-{len(self.produtos) + 1}"
+                self.produtos[chave] = linha
+                devolvidas.append({"codigo": linha["codigo"], "inserido": True})
+            elif atual["status"] in catalogo.PROTEGIDOS:
+                continue  # a clausula WHERE do upsert nao devolve linha
+            else:
+                guardado = atual["status"]
+                atual.update({c: linha[c] for c in colunas
+                              if c not in ("cliente_id", "codigo", "status", "motivo")})
+                atual["status"] = guardado
+                devolvidas.append({"codigo": linha["codigo"], "inserido": False})
+        self.resposta = devolvidas
+
+    def _listar(self, sql, parametros):
+        cliente = parametros[0]
+        achados = [dict(linha, id=linha.get("id", ""), updated_at=None,
+                        classificado_em=None, validado_em=None)
+                   for (c, _), linha in self.produtos.items() if c == cliente]
+        if " and status = %s" in sql:
+            achados = [l for l in achados if l["status"] == parametros[1]]
+        if "ilike" in sql:
+            alvo = [p for p in parametros if isinstance(p, str) and p.startswith("%")]
+            if alvo:
+                busca = alvo[0].strip("%").lower()
+                achados = [l for l in achados
+                           if busca in l["codigo"].lower()
+                           or busca in (l.get("descricao") or "").lower()]
+        self.resposta = achados
+
+    def _preservados(self, parametros):
+        cliente, codigos = parametros
+        self.resposta = [
+            {"codigo": c, "status": self.produtos[(cliente, c)]["status"],
+             "cclasstrib": self.produtos[(cliente, c)]["cclasstrib"],
+             "cst": self.produtos[(cliente, c)]["cst"],
+             "ncm": self.produtos[(cliente, c)]["ncm"],
+             "versao_tabela": self.produtos[(cliente, c)]["versao_tabela"]}
+            for c in codigos if (cliente, c) in self.produtos
+        ]
+
+    def _ajustar(self, sql, parametros):
+        cliente, codigo = parametros[-2], parametros[-1]
+        motivo = parametros[-3]
+        campos = [p.split(" = ")[0].strip()
+                  for p in sql.split(" set ")[1].split(" where ")[0].split(",")]
+        campos = [c for c in campos if c in catalogo.AJUSTAVEIS]
+        linha = self.produtos[(cliente, codigo)]
+        for nome, valor in zip(campos, parametros[:len(campos)]):
+            linha[nome] = valor
+        linha["status"] = "ajustado"
+        linha["motivo"] = motivo
+        self.resposta = [dict(linha)]
+
+    def _validar(self, parametros):
+        cliente, codigos = parametros
+        mudados = 0
+        for codigo in codigos:
+            linha = self.produtos.get((cliente, codigo))
+            if linha and linha["status"] != "validado":
+                linha["status"] = "validado"
+                mudados += 1
+        self.ultimo_rowcount = mudados
+
+    def _revisao(self, parametros):
+        self.revisoes.append({
+            "produto_id": parametros[0], "cliente_id": parametros[1],
+            "codigo": parametros[2], "de": json.loads(parametros[3]),
+            "para": json.loads(parametros[4]), "motivo": parametros[5],
+        })
+
+
+class TestColunaDoCodigo(unittest.TestCase):
+    """O codigo do produto na planilha - a chave do catalogo."""
+
+    def _arquivo(self, linhas):
+        return _planilha_de_ncms(linhas).read()
+
+    def _basica(self, titulo_codigo="Código interno"):
+        return [
+            [titulo_codigo, "Descrição", "NCM"],
+            ["P-001", "Arroz tipo 1", "1006.40.00"],
+            ["P-002", "Leite", "04011010"],
+        ]
+
+    def test_reconhece_codigo_sku_e_referencia_pelo_cabecalho(self):
+        for titulo in ("Código interno", "SKU", "Cod. interno", "Referência",
+                       "CODIGO DO PRODUTO"):
+            itens, _, leitura = lote.de_planilha("p.xlsx", self._arquivo(self._basica(titulo)))
+            self.assertEqual([i["codigo"] for i in itens], ["P-001", "P-002"], titulo)
+            self.assertEqual(leitura["titulo_codigo"], titulo)
+
+    def test_coluna_chamada_codigo_ncm_nao_vira_codigo_do_produto(self):
+        linhas = [
+            ["Código NCM", "Descrição"],
+            ["1006.40.00", "Arroz"],
+        ]
+        itens, avisos, leitura = lote.de_planilha("p.xlsx", self._arquivo(linhas))
+        self.assertEqual([i["ncm"] for i in itens], ["10064000"])
+        self.assertIsNone(leitura["coluna_codigo"])
+        self.assertEqual(itens[0]["codigo"], "")
+        self.assertTrue(any("catálogo" in a for a in avisos))
+
+    def test_palavra_generica_nao_e_tomada_por_codigo(self):
+        linhas = [
+            ["Item", "Produto", "NCM"],
+            ["1", "Arroz tipo 1", "1006.40.00"],
+        ]
+        _, _, leitura = lote.de_planilha("p.xlsx", self._arquivo(linhas))
+        self.assertIsNone(leitura["coluna_codigo"])
+
+    def test_usuario_indica_a_coluna_por_titulo_letra_ou_numero(self):
+        linhas = [
+            ["Interno", "Descrição", "NCM"],
+            ["X-9", "Arroz", "1006.40.00"],
+        ]
+        arquivo = self._arquivo(linhas)
+        for pedido in ("Interno", "interno", "A", "1"):
+            itens, _, leitura = lote.de_planilha("p.xlsx", arquivo, pedido)
+            self.assertEqual(itens[0]["codigo"], "X-9", pedido)
+            self.assertEqual(leitura["coluna_codigo"], 0, pedido)
+
+    def test_coluna_pedida_que_nao_existe_avisa_e_cai_no_palpite(self):
+        arquivo = self._arquivo(self._basica())
+        itens, avisos, leitura = lote.de_planilha("p.xlsx", arquivo, "Coluna Inventada")
+        self.assertTrue(any("não encontrei" in a.lower() for a in avisos))
+        self.assertEqual(itens[0]["codigo"], "P-001")  # usou o palpite
+
+    def test_pedir_a_coluna_do_ncm_como_codigo_e_recusado(self):
+        arquivo = self._arquivo(self._basica())
+        itens, avisos, leitura = lote.de_planilha("p.xlsx", arquivo, "NCM")
+        self.assertIsNone(leitura["coluna_codigo"])
+        self.assertEqual(itens[0]["codigo"], "")
+        self.assertTrue(any("mesma do NCM" in a for a in avisos))
+
+    def test_linha_sem_codigo_e_contada_e_avisada(self):
+        linhas = [
+            ["Código interno", "Descrição", "NCM"],
+            ["P-001", "Arroz", "1006.40.00"],
+            ["", "Leite", "04011010"],
+        ]
+        itens, avisos, leitura = lote.de_planilha("p.xlsx", self._arquivo(linhas))
+        self.assertEqual(leitura["com_codigo"], 1)
+        self.assertEqual(leitura["sem_codigo"], 1)
+        self.assertTrue(any("não entram no catálogo" in a for a in avisos))
+
+    def test_texto_digitado_nunca_tem_codigo(self):
+        itens = lote.de_texto("1006.40.00 ARROZ TIPO 1")
+        self.assertEqual(itens[0]["codigo"], "")
+        self.assertEqual(itens[0]["referencia"], "ARROZ TIPO 1")
+
+    # ------------------------------------------------- do lote ao catalogo
+
+    def test_dois_produtos_com_o_mesmo_ncm_viram_duas_linhas(self):
+        linhas = [
+            ["Código interno", "Descrição", "NCM"],
+            ["P-001", "Arroz tipo 1 5kg", "1006.40.00"],
+            ["P-002", "Arroz tipo 1 1kg", "1006.40.00"],
+        ]
+        itens, _, _ = lote.de_planilha("p.xlsx", self._arquivo(linhas))
+        processado = lote.processar(itens)
+
+        # a consulta e por NCM: um resultado so, uma consulta so
+        self.assertEqual(processado["consultas"], 1)
+        # o catalogo e por produto: duas linhas
+        para_catalogo = lote.itens_para_catalogo(processado)
+        self.assertEqual([i["codigo"] for i in para_catalogo], ["P-001", "P-002"])
+        self.assertEqual(para_catalogo[0]["resultado"]["ncm"],
+                         para_catalogo[1]["resultado"]["ncm"])
+
+    def test_produto_cortado_pela_cota_nao_vai_para_o_catalogo(self):
+        linhas = [
+            ["Código interno", "Descrição", "NCM"],
+            ["P-001", "Arroz", "1006.40.00"],
+            ["P-002", "Leite", "04011010"],
+            ["P-003", "Sedan", "8703.23.10"],
+        ]
+        itens, _, _ = lote.de_planilha("p.xlsx", self._arquivo(linhas))
+        processado = lote.processar(itens, cota=2)
+
+        self.assertEqual(processado["consultas"], 2)
+        codigos = [i["codigo"] for i in lote.itens_para_catalogo(processado)]
+        self.assertEqual(codigos, ["P-001", "P-002"])
+
+    def test_lote_de_texto_nao_produz_nada_para_o_catalogo(self):
+        processado = lote.processar(lote.de_texto("1006.40.00 ARROZ\n04011010 LEITE"))
+        self.assertEqual(processado["produtos"], [])
+        self.assertEqual(lote.itens_para_catalogo(processado), [])
+
+    # ------------------------------------------------- na tela
+
+    def test_a_tela_do_lote_diz_de_que_coluna_veio_o_codigo(self):
+        cliente = cliente_logado()
+        arquivo = _planilha_de_ncms(self._basica())
+        resposta = cliente.post(
+            "/ncm/lote",
+            data={"planilha": (arquivo, "produtos.xlsx")},
+            content_type="multipart/form-data",
+        )
+        corpo = resposta.get_data(as_text=True)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertIn("Código do produto lido da coluna", corpo)
+        self.assertIn("Código interno", corpo)
+        self.assertIn("2 produto(s) prontos para o catálogo", corpo)
+
+    def test_a_tela_avisa_quando_nao_ha_coluna_de_codigo(self):
+        cliente = cliente_logado()
+        arquivo = _planilha_de_ncms([["NCM", "Descrição"], ["1006.40.00", "Arroz"]])
+        resposta = cliente.post(
+            "/ncm/lote",
+            data={"planilha": (arquivo, "produtos.xlsx")},
+            content_type="multipart/form-data",
+        )
+        corpo = resposta.get_data(as_text=True)
+        self.assertNotIn("Código do produto lido da coluna", corpo)
+        self.assertIn("não pode ser salvo no catálogo", corpo)
+
+    def test_a_coluna_indicada_na_tela_chega_ao_leitor(self):
+        cliente = cliente_logado()
+        arquivo = _planilha_de_ncms([
+            ["Interno", "Descrição", "NCM"],
+            ["X-9", "Arroz", "1006.40.00"],
+        ])
+        resposta = cliente.post(
+            "/ncm/lote",
+            data={"planilha": (arquivo, "produtos.xlsx"), "coluna_codigo": "Interno"},
+            content_type="multipart/form-data",
+        )
+        corpo = resposta.get_data(as_text=True)
+        self.assertIn("Código do produto lido da coluna", corpo)
+        self.assertIn("Interno", corpo)
+
+    def test_o_que_sai_do_lote_e_o_que_o_catalogo_espera(self):
+        linhas = [
+            ["SKU", "Descrição", "NCM"],
+            ["P-001", "Arroz tipo 1", "1006.40.00"],
+        ]
+        itens, _, _ = lote.de_planilha("p.xlsx", self._arquivo(linhas))
+        para_catalogo = lote.itens_para_catalogo(lote.processar(itens))
+
+        # a conversao do catalogo aceita o formato sem adaptacao nenhuma
+        linha = catalogo.linha_do_resultado(
+            para_catalogo[0]["resultado"], para_catalogo[0]["codigo"], "cli-1"
+        )
+        self.assertEqual(linha["codigo"], "P-001")
+        self.assertEqual(linha["ncm"], "10064000")
+        self.assertEqual(linha["status"], "sugerido")
+
+
+class TestCatalogoDeProdutos(unittest.TestCase):
+    """Gravacao do catalogo com impersonacao por transacao."""
+
+    UUID = "3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+    CLIENTE = "cli-1"
+
+    def setUp(self) -> None:
+        self.banco = BancoCatalogoFalso()
+        self._abrir = catalogo._abrir
+        catalogo._abrir = lambda: ConexaoCatalogoFalsa(self.banco)
+        self._url = os.environ.get("RTC_CATALOGO_URL")
+        os.environ["RTC_CATALOGO_URL"] = "postgresql://classificador@exemplo/postgres"
+
+    def tearDown(self) -> None:
+        catalogo._abrir = self._abrir
+        if self._url is None:
+            os.environ.pop("RTC_CATALOGO_URL", None)
+        else:
+            os.environ["RTC_CATALOGO_URL"] = self._url
+
+    def _item(self, codigo, ncm="10063021", classes=None, encontrado=True, vigente=True):
+        return {
+            "codigo": codigo,
+            "resultado": {
+                "ncm": ncm,
+                "descricao": f"Produto {codigo}",
+                "encontrado": encontrado,
+                "vigente": vigente,
+                "enquadramento": "Regime diferenciado",
+                "anexos": ["Anexo I item 1"],
+                "alertas": ["confira o anexo"],
+                "cclasstrib": classes if classes is not None else [
+                    {"cclasstrib": "200001", "cst": "200", "p_red_ibs": "60",
+                     "p_red_cbs": "60", "anexo": "I", "item": "1.1"}
+                ],
+            },
+        }
+
+    # ------------------------------------------------- impersonacao
+
+    def test_toda_transacao_impersona_antes_de_qualquer_consulta(self):
+        catalogo.clientes(self.UUID)
+        self.assertEqual(self.banco.claims, [json.dumps({"sub": self.UUID,
+                                                         "role": "authenticated"})])
+        self.assertEqual(self.banco.papeis, ["authenticated"])
+        primeiras = [sql for sql, _ in self.banco.executados[:2]]
+        self.assertIn("set_config", primeiras[0])
+        self.assertEqual(primeiras[1], "set local role authenticated")
+
+    def test_sem_identidade_nem_chega_a_abrir_conexao(self):
+        for ruim in ("", None, "nao-e-uuid", "123"):
+            with self.assertRaises(catalogo.ErroCatalogo) as caso:
+                catalogo.clientes(ruim)
+            self.assertIn("identificador no Supabase", str(caso.exception))
+        self.assertEqual(self.banco.executados, [])
+        self.assertEqual(self.banco.fechadas, 0)
+
+    def test_erro_no_meio_desfaz_a_transacao(self):
+        self.banco.erro_em = "insert into public.produtos"
+        with self.assertRaises(catalogo.ErroCatalogo):
+            catalogo.gravar_lote(self.UUID, self.CLIENTE, [self._item("A1")])
+        self.assertTrue(self.banco.desfeita)
+        self.assertEqual(self.banco.commits, 0)
+        self.assertEqual(self.banco.fechadas, 1)
+
+    def test_a_conexao_fecha_mesmo_dando_erro(self):
+        self.banco.erro_em = "from public.clientes"
+        with self.assertRaises(catalogo.ErroCatalogo):
+            catalogo.clientes(self.UUID)
+        self.assertEqual(self.banco.fechadas, 1)
+
+    # ------------------------------------------------- gravacao do lote
+
+    def test_grava_insere_e_depois_atualiza(self):
+        resultado = catalogo.gravar_lote(self.UUID, self.CLIENTE,
+                                         [self._item("A1"), self._item("A2")])
+        self.assertEqual((resultado["gravados"], resultado["atualizados"]), (2, 0))
+        self.assertEqual(len(self.banco.produtos), 2)
+
+        de_novo = catalogo.gravar_lote(self.UUID, self.CLIENTE, [self._item("A1")])
+        self.assertEqual((de_novo["gravados"], de_novo["atualizados"]), (0, 1))
+        self.assertEqual(len(self.banco.produtos), 2)
+
+    def test_decisao_humana_nao_e_derrubada_por_reprocessamento(self):
+        catalogo.gravar_lote(self.UUID, self.CLIENTE, [self._item("A1")])
+        self.banco.produtos[(self.CLIENTE, "A1")]["status"] = "validado"
+        self.banco.produtos[(self.CLIENTE, "A1")]["cclasstrib"] = "000001"
+
+        outro = [{"cclasstrib": "999999", "cst": "900", "p_red_ibs": "",
+                  "p_red_cbs": "", "anexo": "X", "item": "9"}]
+        resultado = catalogo.gravar_lote(self.UUID, self.CLIENTE,
+                                         [self._item("A1", classes=outro)])
+
+        self.assertEqual((resultado["gravados"], resultado["atualizados"]), (0, 0))
+        self.assertEqual(self.banco.produtos[(self.CLIENTE, "A1")]["cclasstrib"], "000001")
+        preservado = resultado["preservados"][0]
+        self.assertEqual(preservado["status"], "validado")
+        self.assertTrue(preservado["diverge"])
+        self.assertEqual(preservado["no_catalogo"]["cclasstrib"], "000001")
+        self.assertEqual(preservado["sugerido_agora"]["cclasstrib"], "999999")
+
+    def test_ajustado_tambem_e_protegido(self):
+        catalogo.gravar_lote(self.UUID, self.CLIENTE, [self._item("A1")])
+        self.banco.produtos[(self.CLIENTE, "A1")]["status"] = "ajustado"
+        resultado = catalogo.gravar_lote(self.UUID, self.CLIENTE, [self._item("A1")])
+        self.assertEqual(resultado["atualizados"], 0)
+        self.assertEqual(resultado["preservados"][0]["status"], "ajustado")
+
+    def test_recusa_item_sem_codigo_ou_com_ncm_curto_sem_perder_o_resto(self):
+        resultado = catalogo.gravar_lote(self.UUID, self.CLIENTE, [
+            self._item("A1"),
+            self._item("", ncm="10063021"),
+            self._item("A3", ncm="1006"),
+        ])
+        self.assertEqual(resultado["gravados"], 1)
+        motivos = " ".join(r["motivo"] for r in resultado["recusados"])
+        self.assertIn("sem código", motivos)
+        self.assertIn("8 dígitos", motivos)
+        self.assertEqual(len(self.banco.produtos), 1)
+
+    def test_codigo_repetido_na_planilha_para_antes_de_gravar(self):
+        with self.assertRaises(catalogo.ErroCatalogo) as caso:
+            catalogo.gravar_lote(self.UUID, self.CLIENTE,
+                                 [self._item("A1"), self._item("A1")])
+        self.assertIn("mesmo código", str(caso.exception))
+        self.assertEqual(self.banco.executados, [])
+
+    def test_lote_grande_vai_em_partes_numa_transacao_so(self):
+        itens = [self._item(f"P{n:04d}") for n in range(catalogo.LOTE_POR_VEZ + 25)]
+        resultado = catalogo.gravar_lote(self.UUID, self.CLIENTE, itens)
+        self.assertEqual(resultado["gravados"], len(itens))
+        inserts = [sql for sql, _ in self.banco.executados
+                   if sql.startswith("insert into public.produtos (")]
+        self.assertEqual(len(inserts), 2)
+        self.assertEqual(self.banco.commits, 1)
+        self.assertEqual(self.banco.claims.count(
+            json.dumps({"sub": self.UUID, "role": "authenticated"})), 1)
+
+    # ------------------------------------------------- conversao
+
+    def test_primeiro_cclasstrib_vale_e_os_outros_viram_candidatos(self):
+        classes = [
+            {"cclasstrib": "200001", "cst": "200", "p_red_ibs": "60",
+             "p_red_cbs": "60", "anexo": "I", "item": "1.1"},
+            {"cclasstrib": "000001", "cst": "000", "p_red_ibs": "",
+             "p_red_cbs": "", "anexo": "", "item": ""},
+        ]
+        linha = catalogo.linha_do_resultado(
+            self._item("A1", classes=classes)["resultado"], "A1", self.CLIENTE)
+        self.assertEqual(linha["cclasstrib"], "200001")
+        self.assertEqual(linha["p_red_ibs"], 60.0)
+        self.assertEqual(json.loads(linha["candidatos"])[0]["cclasstrib"], "000001")
+        self.assertEqual(linha["confianca"], "media")
+        self.assertEqual(linha["status"], "sugerido")
+
+    def test_reducao_vazia_vira_nulo_e_nao_zero(self):
+        self.assertIsNone(catalogo._numero(""))
+        self.assertIsNone(catalogo._numero(None))
+        self.assertEqual(catalogo._numero("0"), 0.0)
+        self.assertEqual(catalogo._numero("60,5"), 60.5)
+
+    def test_confianca_baixa_quando_o_ncm_nao_esta_vigente(self):
+        self.assertEqual(catalogo._confianca({"encontrado": True, "vigente": False,
+                                              "cclasstrib": [{}]}), "baixa")
+        self.assertEqual(catalogo._confianca({"encontrado": False, "vigente": False,
+                                              "cclasstrib": []}), "baixa")
+        self.assertEqual(catalogo._confianca({"encontrado": True, "vigente": True,
+                                              "cclasstrib": [{}]}), "alta")
+
+    def test_todo_produto_sai_datado_com_a_versao_das_tabelas(self):
+        linha = catalogo.linha_do_resultado(self._item("A1")["resultado"], "A1",
+                                            self.CLIENTE)
+        self.assertEqual(linha["versao_tabela"], catalogo.versao_das_tabelas())
+        self.assertRegex(linha["versao_tabela"], r"^\d{4}-\d{2}-\d{2}$")
+
+    # ------------------------------------------------- ajuste e validacao
+
+    def test_ajuste_exige_motivo_e_registra_a_revisao(self):
+        catalogo.gravar_lote(self.UUID, self.CLIENTE, [self._item("A1")])
+
+        with self.assertRaises(catalogo.ErroCatalogo):
+            catalogo.ajustar(self.UUID, self.CLIENTE, "A1",
+                             {"cclasstrib": "000001"}, motivo="   ")
+        self.assertEqual(self.banco.revisoes, [])
+
+        catalogo.ajustar(self.UUID, self.CLIENTE, "A1",
+                         {"cclasstrib": "000001", "cst": "000"},
+                         motivo="produto não se enquadra no anexo I")
+
+        linha = self.banco.produtos[(self.CLIENTE, "A1")]
+        self.assertEqual(linha["status"], "ajustado")
+        self.assertEqual(linha["cclasstrib"], "000001")
+
+        revisao = self.banco.revisoes[0]
+        self.assertEqual(revisao["de"]["cclasstrib"], "200001")
+        self.assertEqual(revisao["para"]["cclasstrib"], "000001")
+        self.assertIn("anexo I", revisao["motivo"])
+
+    def test_ajuste_ignora_campo_que_nao_e_da_classificacao(self):
+        catalogo.gravar_lote(self.UUID, self.CLIENTE, [self._item("A1")])
+        with self.assertRaises(catalogo.ErroCatalogo) as caso:
+            catalogo.ajustar(self.UUID, self.CLIENTE, "A1",
+                             {"status": "validado", "cliente_id": "outro"},
+                             motivo="tentativa")
+        self.assertIn("Nada a ajustar", str(caso.exception))
+
+    def test_ajuste_recusa_ncm_que_nao_tem_8_digitos(self):
+        catalogo.gravar_lote(self.UUID, self.CLIENTE, [self._item("A1")])
+        with self.assertRaises(catalogo.ErroCatalogo):
+            catalogo.ajustar(self.UUID, self.CLIENTE, "A1", {"ncm": "1006"},
+                             motivo="corrigindo")
+
+    def test_validacao_conta_so_o_que_mudou(self):
+        catalogo.gravar_lote(self.UUID, self.CLIENTE,
+                             [self._item("A1"), self._item("A2")])
+        self.assertEqual(catalogo.validar(self.UUID, self.CLIENTE, ["A1", "A2"]), 2)
+        self.assertEqual(catalogo.validar(self.UUID, self.CLIENTE, ["A1"]), 0)
+        self.assertEqual(catalogo.validar(self.UUID, self.CLIENTE, []), 0)
+
+    # ------------------------------------------------- configuracao
+
+    def test_sem_url_configurada_o_catalogo_se_declara_desligado(self):
+        catalogo._abrir = self._abrir
+        os.environ.pop("RTC_CATALOGO_URL", None)
+        self.assertFalse(catalogo.disponivel())
+        self.assertFalse(catalogo.situacao()["ligado"])
+        with self.assertRaises(catalogo.ErroCatalogo) as caso:
+            catalogo.clientes(self.UUID)
+        self.assertIn("RTC_CATALOGO_URL", str(caso.exception))
+
+    def test_a_senha_do_banco_nunca_vai_para_a_tela(self):
+        os.environ["RTC_CATALOGO_URL"] = (
+            "postgresql://classificador:SENHA_SECRETA@pooler.exemplo.com:5432/postgres"
+        )
+        detalhe = catalogo.situacao()["detalhe"]
+        self.assertNotIn("SENHA_SECRETA", detalhe)
+        self.assertIn("pooler.exemplo.com", detalhe)
+
+
+class TestTelasDoCatalogo(unittest.TestCase):
+    """Rotas e telas do catalogo, com o banco da plataforma simulado."""
+
+    UUID = "3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+    CLIENTE = "cli-1"
+
+    def setUp(self) -> None:
+        self.banco = BancoCatalogoFalso()
+        self._abrir = catalogo._abrir
+        catalogo._abrir = lambda: ConexaoCatalogoFalsa(self.banco)
+        self._ambiente = {v: os.environ.get(v) for v in
+                          ("RTC_CATALOGO_URL", "RTC_SUPABASE_UID_ADMIN")}
+        os.environ["RTC_CATALOGO_URL"] = "postgresql://classificador@exemplo/postgres"
+        os.environ["RTC_SUPABASE_UID_ADMIN"] = self.UUID
+        self.cliente = cliente_logado()
+
+    def tearDown(self) -> None:
+        catalogo._abrir = self._abrir
+        for variavel, valor in self._ambiente.items():
+            if valor is None:
+                os.environ.pop(variavel, None)
+            else:
+                os.environ[variavel] = valor
+
+    def _planilha(self):
+        return _planilha_de_ncms([
+            ["Código interno", "Descrição", "NCM"],
+            ["P-001", "Arroz tipo 1", "1006.40.00"],
+            ["P-002", "Leite integral", "04011010"],
+        ])
+
+    def _lote_com_codigo(self):
+        resposta = self.cliente.post(
+            "/ncm/lote",
+            data={"planilha": (self._planilha(), "produtos.xlsx")},
+            content_type="multipart/form-data",
+        )
+        corpo = resposta.get_data(as_text=True)
+        return corpo, corpo.split('name="token" value="')[1].split('"')[0]
+
+    # ------------------------------------------------- aba e permissao
+
+    def test_a_aba_do_catalogo_aparece_para_quem_tem_a_rotina(self):
+        corpo = self.cliente.get("/catalogo").get_data(as_text=True)
+        self.assertIn("Catálogo de produtos", corpo)
+        self.assertIn('href="/catalogo"', corpo)
+
+    def test_usuario_sem_a_rotina_nao_entra(self):
+        try:
+            auth.criar_usuario("so_ncm_cat", "senha123", 50, rotinas=["ncm"])
+            outro = cliente_logado("so_ncm_cat", "senha123")
+            self.assertEqual(outro.get("/catalogo").status_code, 403)
+        finally:
+            auth.remover_usuario("so_ncm_cat")
+
+    # ------------------------------------------------- estados sem configuracao
+
+    def test_sem_url_a_tela_explica_em_vez_de_quebrar(self):
+        os.environ.pop("RTC_CATALOGO_URL", None)
+        resposta = self.cliente.get("/catalogo")
+        self.assertEqual(resposta.status_code, 200)
+        corpo = resposta.get_data(as_text=True)
+        self.assertIn("Catálogo não configurado", corpo)
+        self.assertEqual(self.banco.executados, [])
+
+    def test_usuario_sem_identidade_recebe_explicacao(self):
+        os.environ.pop("RTC_SUPABASE_UID_ADMIN", None)
+        corpo = self.cliente.get("/catalogo").get_data(as_text=True)
+        self.assertIn("não tem identificador na plataforma", corpo)
+        self.assertEqual(self.banco.executados, [])
+
+    def test_banco_fora_do_ar_vira_recado_e_nao_erro_500(self):
+        self.banco.erro_em = "from public.clientes"
+        resposta = self.cliente.get("/catalogo")
+        self.assertEqual(resposta.status_code, 200)
+        self.assertIn("falha no catálogo", resposta.get_data(as_text=True))
+
+    # ------------------------------------------------- salvar o lote
+
+    def test_botao_salvar_aparece_so_quando_ha_codigo(self):
+        corpo, _ = self._lote_com_codigo()
+        self.assertIn("Salvar no catálogo", corpo)
+        self.assertIn("Cliente Um", corpo)
+
+        sem_codigo = self.cliente.post(
+            "/ncm/lote", data={"ncms": "1006.40.00 ARROZ"}
+        ).get_data(as_text=True)
+        self.assertNotIn("Salvar no catálogo", sem_codigo)
+
+    def test_salva_o_lote_e_relata_o_que_entrou(self):
+        _, token = self._lote_com_codigo()
+        resposta = self.cliente.post("/catalogo/salvar",
+                                     data={"token": token, "cliente": self.CLIENTE})
+        corpo = resposta.get_data(as_text=True)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertIn("Lote salvo no catálogo", corpo)
+        self.assertIn("2 produto(s) novo(s)", corpo)
+        self.assertEqual(len(self.banco.produtos), 2)
+
+    def test_salvar_sem_escolher_cliente_avisa(self):
+        _, token = self._lote_com_codigo()
+        corpo = self.cliente.post("/catalogo/salvar",
+                                  data={"token": token, "cliente": ""}).get_data(as_text=True)
+        self.assertIn("Escolha o cliente", corpo)
+        self.assertEqual(self.banco.produtos, {})
+
+    def test_lote_expirado_nao_salva(self):
+        self.assertEqual(
+            self.cliente.post("/catalogo/salvar",
+                              data={"token": "xxx", "cliente": self.CLIENTE}).status_code,
+            404,
+        )
+
+    def test_lote_sem_codigo_recusa_com_explicacao(self):
+        corpo = self.cliente.post("/ncm/lote", data={"ncms": "1006.40.00 ARROZ"}
+                                  ).get_data(as_text=True)
+        token = corpo.split("/download-lote/")[1].split("/")[0]
+        resposta = self.cliente.post("/catalogo/salvar",
+                                     data={"token": token, "cliente": self.CLIENTE})
+        self.assertIn("não pode virar catálogo", resposta.get_data(as_text=True))
+
+    # ------------------------------------------------- listar, ajustar, validar
+
+    def _com_produtos(self):
+        _, token = self._lote_com_codigo()
+        self.cliente.post("/catalogo/salvar",
+                          data={"token": token, "cliente": self.CLIENTE})
+
+    def test_lista_os_produtos_do_cliente_escolhido(self):
+        self._com_produtos()
+        corpo = self.cliente.get(f"/catalogo?cliente={self.CLIENTE}").get_data(as_text=True)
+        self.assertIn("P-001", corpo)
+        self.assertIn("P-002", corpo)
+        self.assertIn("Cliente Um", corpo)
+
+    def test_ajuste_pela_tela_muda_o_produto_e_grava_a_revisao(self):
+        self._com_produtos()
+        resposta = self.cliente.post(
+            f"/catalogo/ajustar/{self.CLIENTE}/P-001",
+            data={"ncm": "10064000", "cclasstrib": "000001", "cst": "000",
+                  "descricao": "Arroz tipo 1", "p_red_ibs": "", "p_red_cbs": "",
+                  "anexo": "", "item_anexo": "",
+                  "motivo": "produto não se enquadra no anexo I"},
+        )
+        self.assertEqual(resposta.status_code, 302)
+        linha = self.banco.produtos[(self.CLIENTE, "P-001")]
+        self.assertEqual(linha["status"], "ajustado")
+        self.assertEqual(linha["cclasstrib"], "000001")
+        self.assertEqual(len(self.banco.revisoes), 1)
+
+    def test_ajuste_sem_motivo_volta_400_e_nao_muda_nada(self):
+        self._com_produtos()
+        antes = dict(self.banco.produtos[(self.CLIENTE, "P-001")])
+        resposta = self.cliente.post(
+            f"/catalogo/ajustar/{self.CLIENTE}/P-001",
+            data={"ncm": "10064000", "cclasstrib": "000001", "motivo": "  "},
+        )
+        self.assertEqual(resposta.status_code, 400)
+        self.assertIn("motivo", resposta.get_data(as_text=True).lower())
+        self.assertEqual(self.banco.produtos[(self.CLIENTE, "P-001")], antes)
+        self.assertEqual(self.banco.revisoes, [])
+
+    def test_validar_pela_tela_marca_os_escolhidos(self):
+        self._com_produtos()
+        resposta = self.cliente.post("/catalogo/validar",
+                                     data={"cliente": self.CLIENTE, "codigos": ["P-001"]})
+        self.assertIn("1 produto(s) marcados como validados",
+                      resposta.get_data(as_text=True))
+        self.assertEqual(self.banco.produtos[(self.CLIENTE, "P-001")]["status"], "validado")
+        self.assertEqual(self.banco.produtos[(self.CLIENTE, "P-002")]["status"], "sugerido")
+
+    def test_validar_sem_marcar_nada_avisa(self):
+        self._com_produtos()
+        corpo = self.cliente.post("/catalogo/validar",
+                                  data={"cliente": self.CLIENTE}).get_data(as_text=True)
+        self.assertIn("Marque ao menos um produto", corpo)
+
+    def test_reenvio_preserva_o_validado_e_mostra_a_divergencia(self):
+        self._com_produtos()
+        self.cliente.post("/catalogo/validar",
+                          data={"cliente": self.CLIENTE, "codigos": ["P-001"]})
+        self.banco.produtos[(self.CLIENTE, "P-001")]["cclasstrib"] = "000001"
+
+        _, token = self._lote_com_codigo()
+        corpo = self.cliente.post("/catalogo/salvar",
+                                  data={"token": token, "cliente": self.CLIENTE}
+                                  ).get_data(as_text=True)
+        self.assertIn("Preservados", corpo)
+        self.assertIn("1 atualizado(s)", corpo)
+        self.assertEqual(self.banco.produtos[(self.CLIENTE, "P-001")]["cclasstrib"], "000001")
+
+    # ------------------------------------------------- exportacao
+
+    def test_exporta_nos_tres_formatos(self):
+        self._com_produtos()
+        for formato, assinatura in (("xlsx", b"PK"), ("csv", "Código".encode("utf-8-sig")),
+                                    ("json", b"{")):
+            resposta = self.cliente.get(
+                f"/catalogo/download/{self.CLIENTE}/{formato}")
+            self.assertEqual(resposta.status_code, 200, formato)
+            self.assertTrue(resposta.data.startswith(assinatura), formato)
+            self.assertIn("catalogo.", resposta.headers["Content-Disposition"])
+
+    def test_exportar_sem_identidade_e_recusado(self):
+        os.environ.pop("RTC_SUPABASE_UID_ADMIN", None)
+        self.assertEqual(
+            self.cliente.get(f"/catalogo/download/{self.CLIENTE}/csv").status_code, 403
         )
 
 

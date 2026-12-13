@@ -60,7 +60,17 @@ Telas:
   códigos: devolve o enquadramento de cada NCM (anexo, cClassTrib, CST, reduções), destaca os
   não localizados, os do Imposto Seletivo e os citados em exceção, e exporta em XLSX (abas
   *Resumo por NCM*, *Detalhado*, *Indicadores* e *Fontes*), CSV e JSON. A coluna de NCM é
-  achada pelo cabeçalho; as demais colunas de texto viram a referência do item.
+  achada pelo cabeçalho; as demais colunas de texto viram a referência do item. Há ainda um
+  campo opcional para indicar a **coluna do código do produto** (por título, letra do Excel ou
+  número) — ela não entra na consulta, serve de chave para salvar o lote no catálogo de
+  produtos do cliente; em branco, é procurada pelo cabeçalho (código, SKU, referência).
+- **Catálogo de produtos** (`/catalogo`) — o de-para de cada produto do cliente (NCM,
+  cClassTrib, CST, reduções) guardado na plataforma do escritório, com a versão das tabelas
+  usada na classificação. Alimentado pela consulta em lote: produto que já existe é
+  atualizado pelo código, exceto os validados ou ajustados à mão, que são preservados e
+  listados para conferência. Ajuste exige motivo e entra numa trilha de revisão que só
+  cresce. Exporta em XLSX, CSV e JSON. Exige `RTC_CATALOGO_URL` e o identificador do usuário
+  na plataforma; sem eles a tela explica o que falta e o resto da ferramenta segue normal.
 - **Declaração PGDAS-D** (`/pgdas`) — importa o PDF da declaração do Simples Nacional e
   mostra a carga tributária efetiva por tributo, por estabelecimento (matriz e filiais) e por
   atividade, com o enquadramento nos Anexos I (comércio) e III (serviços), a segregação de
@@ -251,8 +261,11 @@ guarda o trabalho em andamento; sem ele os downloads falhariam de forma intermit
 
 Defina `RTC_SECRET_KEY` no host para que as sessões de login sobrevivam a um reinício, e
 `RTC_SENHA_ADMIN` / `RTC_SENHA_CLIENTE` / `RTC_SENHA_TESTE` para publicar com senhas
-diferentes das de desenvolvimento. O `render.yaml` já cria o banco e injeta a
-`DATABASE_URL`, para que os usuários cadastrados no painel não se percam no deploy seguinte.
+diferentes das de desenvolvimento. Para que um usuário de fábrica grave no catálogo de
+produtos, defina também o `RTC_SUPABASE_UID_*` correspondente — o uuid da conta dele na
+plataforma; sem ele o usuário continua usando a ferramenta, mas não grava no catálogo.
+O `render.yaml` já cria o banco e injeta a `DATABASE_URL`, para que os usuários cadastrados
+no painel não se percam no deploy seguinte.
 
 ## Manutenção
 

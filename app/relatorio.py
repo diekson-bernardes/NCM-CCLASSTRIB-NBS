@@ -420,3 +420,89 @@ def gerar_json_lote(lote: dict) -> bytes:
         "fontes": base().versao_fontes(),
     }
     return json.dumps(payload, ensure_ascii=False, indent=1).encode("utf-8")
+
+
+# ------------------------------------------------------ catalogo de produtos
+
+
+def gerar_xlsx_catalogo(produtos: list[dict], cliente: dict | None = None) -> bytes:
+    """Planilha do catalogo de um cliente: produtos, situacao e procedencia."""
+    from .catalogo import COLUNAS_PLANILHA, SITUACAO, linhas_para_planilha
+
+    wb = Workbook()
+    ws = wb.active
+    ws.title = "Catálogo"
+    ws.append(COLUNAS_PLANILHA)
+    for celula in ws[1]:
+        celula.font = Font(bold=True, color="FFFFFF")
+        celula.fill = _AZUL
+        celula.alignment = Alignment(vertical="center", wrap_text=True)
+    for linha in linhas_para_planilha(produtos):
+        ws.append([linha.get(c, "") for c in COLUNAS_PLANILHA])
+    ws.freeze_panes = "A2"
+    ws.auto_filter.ref = ws.dimensions
+    _ajusta(ws, {1: 18, 2: 46, 3: 14, 4: 13, 5: 13, 6: 15, 7: 15, 8: 18,
+                 9: 14, 10: 26, 11: 24, 12: 12, 13: 45, 14: 18, 15: 18, 16: 18})
+
+    wsi = wb.create_sheet("Indicadores")
+    contagem: dict[str, int] = {}
+    for produto in produtos:
+        contagem[produto.get("status", "")] = contagem.get(produto.get("status", ""), 0) + 1
+    for chave, valor in [
+        ("Gerado em", datetime.now().strftime("%d/%m/%Y %H:%M")),
+        ("Cliente", (cliente or {}).get("razao_social", "")),
+        ("CNPJ", (cliente or {}).get("cnpj", "")),
+        ("", ""),
+        ("Produtos no catálogo", len(produtos)),
+    ]:
+        wsi.append([chave, valor])
+    wsi.append([])
+    wsi.append(["Situação", "Produtos"])
+    for celula in wsi[wsi.max_row]:
+        celula.font = Font(bold=True)
+        celula.fill = _CINZA
+    for status, rotulo in SITUACAO.items():
+        wsi.append([rotulo, contagem.get(status, 0)])
+    wsi.append([])
+    wsi.append(["Versão das tabelas", "Produtos"])
+    for celula in wsi[wsi.max_row]:
+        celula.font = Font(bold=True)
+        celula.fill = _CINZA
+    versoes: dict[str, int] = {}
+    for produto in produtos:
+        versoes[produto.get("versao_tabela", "")] = \
+            versoes.get(produto.get("versao_tabela", ""), 0) + 1
+    for versao, quantos in sorted(versoes.items()):
+        wsi.append([versao, quantos])
+    _ajusta(wsi, {1: 36, 2: 50})
+
+    _aba_fontes(wb)
+
+    buffer = io.BytesIO()
+    wb.save(buffer)
+    return buffer.getvalue()
+
+
+def gerar_csv_catalogo(produtos: list[dict], cliente: dict | None = None) -> bytes:
+    from .catalogo import COLUNAS_PLANILHA, linhas_para_planilha
+
+    buffer = io.StringIO()
+    escritor = csv.DictWriter(buffer, fieldnames=COLUNAS_PLANILHA, delimiter=";",
+                              extrasaction="ignore")
+    escritor.writeheader()
+    for linha in linhas_para_planilha(produtos):
+        escritor.writerow(linha)
+    return buffer.getvalue().encode("utf-8-sig")
+
+
+def gerar_json_catalogo(produtos: list[dict], cliente: dict | None = None) -> bytes:
+    from .catalogo import linhas_para_planilha
+
+    payload = {
+        "gerado_em": datetime.now().isoformat(timespec="seconds"),
+        "cliente": {"razao_social": (cliente or {}).get("razao_social", ""),
+                    "cnpj": (cliente or {}).get("cnpj", "")},
+        "produtos": linhas_para_planilha(produtos),
+        "fontes": base().versao_fontes(),
+    }
+    return json.dumps(payload, ensure_ascii=False, indent=2).encode("utf-8")
