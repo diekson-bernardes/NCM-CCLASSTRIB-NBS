@@ -1,0 +1,93 @@
+{% extends "base.html" %}
+{% block titulo %}Cadastro de clientes{% endblock %}
+{% block conteudo %}
+
+{% if erro %}<div class="alerta erro">{{ erro }}</div>{% endif %}
+
+<section class="cartao">
+  <h1>Cadastrar cliente</h1>
+  <p class="ajuda">
+    Cria o cliente na plataforma do escritório, que é onde o
+    <a href="{{ url_for('catalogo') }}">catálogo de produtos</a> fica guardado. Só o
+    mínimo: CNPJ, razão social e regime. CNAE, critério da base e os regimes especiais
+    continuam no painel da plataforma, que é a dona desse cadastro — manter os dois em
+    sincronia seria pior do que abrir o painel quando precisar deles.
+  </p>
+
+  {% if not situacao.ligado %}
+    <div class="alerta erro">
+      <strong>Plataforma não configurada.</strong> {{ situacao.detalhe }}. Sem isso não há
+      onde cadastrar o cliente.
+    </div>
+  {% elif not tem_identidade %}
+    <div class="alerta erro">
+      <strong>Seu usuário não tem identificador na plataforma.</strong> Sem ele a
+      plataforma não sabe em nome de quem o cliente seria cadastrado. Peça ao
+      administrador para preencher o campo no seu cadastro.
+    </div>
+  {% elif not escritorios %}
+    <div class="alerta erro">
+      <strong>Sua conta não é membro de nenhum escritório.</strong> O cliente é sempre
+      cadastrado dentro de um escritório, e a plataforma não encontrou nenhum para esta
+      conta. Peça para ser incluído como membro no painel da plataforma.
+    </div>
+  {% else %}
+
+  <form method="post" action="{{ url_for('clientes_novo') }}" class="form-usuario">
+    {% if escritorios|length == 1 %}
+      <input type="hidden" name="escritorio" value="{{ escritorios[0].id }}">
+      <p class="ajuda">
+        Será cadastrado em <strong>{{ escritorios[0].nome }}</strong>, o único escritório
+        da sua conta.
+      </p>
+    {% else %}
+    <label class="campo">
+      <span>Escritório</span>
+      <select name="escritorio" required>
+        <option value="">escolha o escritório…</option>
+        {% for e in escritorios %}
+        <option value="{{ e.id }}"{% if form.escritorio == e.id|string %} selected{% endif %}>
+          {{ e.nome }}
+        </option>
+        {% endfor %}
+      </select>
+      <small>Sua conta é membro de mais de um; o cliente fica dentro do escolhido.</small>
+    </label>
+    {% endif %}
+
+    <label class="campo">
+      <span>CNPJ</span>
+      <input type="text" name="cnpj" value="{{ form.cnpj }}" maxlength="18"
+             autocomplete="off" placeholder="00.000.000/0001-91" required>
+      <small>
+        Com ou sem pontuação. O dígito verificador é conferido antes de gravar: CNPJ
+        digitado errado não casa com nota nenhuma depois.
+      </small>
+    </label>
+
+    <label class="campo">
+      <span>Razão social</span>
+      <input type="text" name="razao_social" value="{{ form.razao_social }}"
+             maxlength="200" autocomplete="off" required>
+      <small>Como está no cartão CNPJ.</small>
+    </label>
+
+    <label class="campo">
+      <span>Regime</span>
+      <select name="regime" required>
+        <option value="">escolha o regime…</option>
+        {% for chave, rotulo in regimes.items() %}
+        <option value="{{ chave }}"{% if form.regime == chave %} selected{% endif %}>
+          {{ rotulo }}
+        </option>
+        {% endfor %}
+      </select>
+      <small>Define como a plataforma trata o cliente no cálculo.</small>
+    </label>
+
+    <button class="botao" type="submit">Cadastrar cliente</button>
+  </form>
+
+  {% endif %}
+</section>
+{% endblock %}

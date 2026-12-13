@@ -67,6 +67,7 @@ ROTINA_DO_ENDPOINT = {
     "catalogo_ajustar": "catalogo", "catalogo_ajustar_salvar": "catalogo",
     "catalogo_validar": "catalogo", "download_catalogo": "catalogo",
     "catalogo_apagar": "catalogo",
+    "clientes_novo": "clientes",
     "pgdas": "pgdas", "pgdas_ferramenta": "pgdas", "pgdas_registrar": "pgdas",
     "cesta_ver": "cesta", "cesta_adicionar": "cesta", "cesta_remover": "cesta",
     "cesta_limpar": "cesta", "cesta_download": "cesta",
@@ -693,6 +694,50 @@ def catalogo_validar():
     except mod_catalogo.ErroCatalogo as exc:
         return _tela_catalogo(cliente_id=cliente_id, erro=str(exc))
     return _tela_catalogo(cliente_id=cliente_id, validados=quantos)
+
+
+@app.route("/clientes/novo", methods=["GET", "POST"])
+def clientes_novo():
+    """Cadastra um cliente na plataforma do escritorio."""
+    identidade = _identidade()
+    contexto = {
+        "situacao": mod_catalogo.situacao(),
+        "tem_identidade": bool(identidade),
+        "escritorios": [],
+        "regimes": mod_catalogo.REGIMES,
+        "form": {"cnpj": "", "razao_social": "", "regime": "", "escritorio": ""},
+    }
+    if not contexto["situacao"]["ligado"] or not identidade:
+        return render_template("cliente_novo.html", **contexto), 200
+
+    try:
+        contexto["escritorios"] = mod_catalogo.escritorios(identidade)
+    except mod_catalogo.ErroCatalogo as exc:
+        contexto["erro"] = str(exc)
+        return render_template("cliente_novo.html", **contexto), 200
+
+    if request.method == "GET":
+        return render_template("cliente_novo.html", **contexto), 200
+
+    # Com um escritorio so, nao ha o que perguntar: ele ja vem escolhido.
+    unico = (contexto["escritorios"][0]["id"]
+             if len(contexto["escritorios"]) == 1 else "")
+    contexto["form"] = {
+        "cnpj": request.form.get("cnpj", "").strip(),
+        "razao_social": request.form.get("razao_social", "").strip(),
+        "regime": request.form.get("regime", "").strip(),
+        "escritorio": request.form.get("escritorio", "").strip() or str(unico),
+    }
+    try:
+        criado = mod_catalogo.criar_cliente(
+            identidade, contexto["form"]["escritorio"], contexto["form"]["cnpj"],
+            contexto["form"]["razao_social"], contexto["form"]["regime"],
+        )
+    except mod_catalogo.ErroCatalogo as exc:
+        contexto["erro"] = str(exc)
+        return render_template("cliente_novo.html", **contexto), 400
+    return redirect(url_for("catalogo", cliente=criado["id"],
+                            criado=criado["razao_social"]))
 
 
 def _mesma_razao(digitada: str, cadastrada: str) -> bool:

@@ -73,6 +73,13 @@ LOTE_POR_VEZ = 200
 COLUNAS_JSON = ("fundamentos", "alertas", "candidatos")
 
 
+# Regimes que `clientes_regime_check` aceita. Escolha de dois, nao texto livre.
+REGIMES = {
+    "normal": "Normal (lucro real ou presumido)",
+    "simples": "Simples Nacional",
+}
+
+
 class ErroCatalogo(Exception):
     """Falha ao falar com o catalogo - mensagem ja pronta para a tela."""
 
@@ -193,6 +200,11 @@ def _traduz(exc: Exception) -> str:
             "cliente informado. Confira o cadastro do usuário na plataforma."
         )
     if codigo == "23505":
+        # Duas chaves unicas diferentes caem aqui. Sem olhar qual, o cadastro de
+        # cliente responderia "ja existe produto com esse codigo", que e mentira.
+        restricao = getattr(getattr(exc, "diag", None), "constraint_name", "") or ""
+        if "cnpj" in restricao:
+            return "este CNPJ já está cadastrado neste escritório."
         return "já existe produto com esse código para este cliente."
     if codigo == "23503":
         return "o cliente informado não existe na plataforma."
@@ -210,6 +222,71 @@ def clientes(identidade: str) -> list[dict]:
             "order by razao_social"
         )
         return [dict(linha) for linha in cursor.fetchall()]
+
+
+def escritorios(identidade: str) -> list[dict]:
+    """Escritorios de que esta identidade e membro. O RLS e quem filtra.
+
+    `escritorios_select` e `eh_membro(id)`, entao o SQL nao precisa de filtro
+    nenhum: o banco so devolve os que a conta pode ver.
+    """
+    with transacao(identidade) as cursor:
+        cursor.execute("select id, nome from public.escritorios order by nome")
+        return [dict(linha) for linha in cursor.fetchall()]
+
+
+def cnpj_valido(cnpj: str) -> bool:
+    """Confere os dois digitos verificadores.
+
+    O banco exige so 14 digitos (`clientes_cnpj_check`). Conferir o verificador
+    aqui evita cadastrar cliente com CNPJ digitado errado, que depois nao casa
+    com nota nenhuma e ninguem entende por que.
+    """
+    numero = re.sub(r"\D", "", cnpj or "")
+    if len(numero) != 14 or numero == numero[0] * 14:
+        return False
+    for corte, pesos in ((12, (5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2)),
+                         (13, (6, 5, 4, 3, 2, 9, 8, 7, 6, 5, 4, 3, 2))):
+        resto = sum(int(d) * p for d, p in zip(numero[:corte], pesos)) % 11
+        if int(numero[corte]) != (0 if resto < 2 else 11 - resto):
+            return False
+    return True
+
+
+def criar_cliente(identidade: str, escritorio_id: str, cnpj: str,
+                  razao_social: str, regime: str) -> dict:
+    """Cadastra um cliente na plataforma - so o minimo que o banco exige.
+
+    CNAE, criterio da base e os regimes especiais continuam no painel da
+    plataforma, que e a dona do cadastro. Duplicar aqui criaria dois lugares
+    para manter em sincronia, e o segundo sempre atrasa.
+
+    O RLS exige `eh_membro(escritorio_id)` para inserir: escritorio que nao e
+    da conta e recusado pelo banco, nao por este codigo.
+    """
+    numero = re.sub(r"\D", "", cnpj or "")
+    razao_social = " ".join((razao_social or "").split())
+    regime = (regime or "").strip()
+
+    if not str(escritorio_id or "").strip():
+        raise ErroCatalogo("Escolha o escritório em que o cliente será cadastrado.")
+    if not cnpj_valido(numero):
+        raise ErroCatalogo(
+            "CNPJ inválido: confira os 14 dígitos, porque o dígito verificador "
+            "não confere."
+        )
+    if not razao_social:
+        raise ErroCatalogo("Informe a razão social do cliente.")
+    if regime not in REGIMES:
+        raise ErroCatalogo("Escolha o regime do cliente: normal ou Simples Nacional.")
+
+    with transacao(identidade) as cursor:
+        cursor.execute(
+            "insert into public.clientes (escritorio_id, cnpj, razao_social, regime) "
+            "values (%s, %s, %s, %s) returning id, cnpj, razao_social, regime",
+            (str(escritorio_id), numero, razao_social, regime),
+        )
+        return dict(cursor.fetchone())
 
 
 def listar(identidade: str, cliente_id: str, status: str = "",
