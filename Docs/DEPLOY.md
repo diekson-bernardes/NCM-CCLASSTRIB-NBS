@@ -252,6 +252,19 @@ RTC_SENHA_CLIENTE = <senha forte>
 RTC_SENHA_TESTE   = <senha da demonstração>
 ```
 
+Para que o login seja por e-mail, conferido no Supabase Auth, acrescente:
+
+```
+RTC_SUPABASE_URL      = https://<ref>.supabase.co
+RTC_SUPABASE_ANON_KEY = <chave publicável do projeto>
+RTC_ADMIN_SUPABASE    = <e-mail de quem administra>
+```
+
+> **Cuidado ao ligar isto.** Com as duas primeiras definidas, os usuários de fábrica deixam
+> de entrar e só valem as contas do Supabase. Se o `RTC_ADMIN_SUPABASE` estiver errado,
+> ninguém administra — quem entra chega sem rotina liberada. Confira o e-mail antes do
+> redeploy; para voltar atrás, remova `RTC_SUPABASE_URL` e publique de novo.
+
 Pontos de atenção:
 
 - A URL do banco tem de ser alcançável de fora. A URL interna de um banco hospedado no
