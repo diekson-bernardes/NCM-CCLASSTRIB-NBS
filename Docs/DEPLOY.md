@@ -156,24 +156,37 @@ nslookup -type=A db.<ref>.supabase.co     # sem resposta = só IPv6
 nslookup -type=AAAA db.<ref>.supabase.co  # o endereço aparece aqui
 ```
 
-Use o **Shared Pooler (Supavisor) em transaction mode**, que é IPv4 em qualquer plano. O
-endereço exato sai no botão **Connect** do painel do projeto; o formato é:
+Use o **Shared Pooler (Supavisor)**, que é IPv4 em qualquer plano, em **session mode
+(porta 5432)** — a URI completa está em [Trazer o cadastro que já
+existe](#trazer-o-cadastro-que-ja-existe), adiante, e ela **precisa** do
+`options=-csearch_path%3Drtc`.
 
-```
-postgresql://<papel>.<ref>@aws-<n>-<região>.pooler.supabase.com:6543/postgres
-```
-
-Repare que o usuário leva o ref do projeto junto (`classificador_estado.<ref>`), e que a
-porta é **6543**, não 5432.
+Não troque essa porta por 6543 sem ler o parágrafo seguinte.
 
 > **Senha com caractere especial tem de ser codificada.** `@`, `#`, `/`, `:` e `?` têm
 > significado dentro da URL. Uma senha terminada em `@` quebra a URL inteira: o que vem
 > depois vira host. Codifique (`@` → `%40`) ou escolha uma senha sem esses caracteres.
 
-Transaction mode **não aceita prepared statement**, e o psycopg 3 passa a usá-los sozinho
-depois de algumas execuções da mesma consulta. Os dois módulos já desligam isso
-(`prepare_threshold=None`, em `app/catalogo.py` e `app/armazenamento.py`); sem isso o erro
-apareceria só sob uso, intermitente.
+**O `options=-csearch_path%3Drtc` continua obrigatório na URI**, mas não mais porque o
+servidor precisa dele: é de lá que `app/armazenamento.py` lê o nome do schema. As tabelas
+entram no SQL já qualificadas (`rtc.rtc_estado`), então um pooler que engula o parâmetro de
+início de sessão não consegue mais mandar as tabelas para o schema errado. `RTC_SCHEMA`
+tem a última palavra, se você preferir dizer explicitamente.
+
+Essa era a armadilha antiga, e vale reconhecê-la para o caso de ela voltar por outro
+caminho: sem o `search_path`, as tabelas iam para o `public` — onde o papel do estado não
+tem CREATE — e o erro saía assim:
+
+```
+permission denied for schema public
+LINE 1: CREATE TABLE IF NOT EXISTS rtc_estado (...
+```
+
+**Sobre a porta.** Session mode (5432) é o que está documentado abaixo e funciona. Com o
+schema resolvido no código e os prepared statements desligados (`prepare_threshold=None`,
+nos dois módulos), o transaction mode (6543) também passou a servir — e é o recomendado
+para hospedagem sem servidor, por aguentar muito mais conexões curtas. Nada no estado da
+ferramenta depende de sessão: sem `LISTEN`, sem advisory lock, sem tabela temporária.
 
 Para conferir se ficou de pé, a tela de **Usuários** mostra onde o estado está sendo
 guardado. Tem de dizer que é compartilhado — "memória do processo" significa que o banco
@@ -206,12 +219,15 @@ Quatro detalhes fazem essa URI funcionar:
 - O **usuário no pooler leva o ref do projeto depois de um ponto**
   (`classificador_estado.avwgkfwahlzvepeazpxc`); sem isso o pooler não sabe para qual
   projeto encaminhar.
-- **Não** use o *Transaction pooler* (6543): ele não mantém *prepared statements*, que é como
-  o psycopg 3 trabalha por padrão.
+- A porta **5432** (*Session pooler*) é a desta linha e funciona. O *Transaction pooler*
+  (6543) também serve hoje — veja [As duas URLs têm de passar pelo
+  pooler](#as-duas-urls-tem-de-passar-pelo-pooler). Os dois motivos que antes prendiam em
+  5432 (prepared statements e schema) estão resolvidos no código.
 - **Não** use a conexão direta (`db.<ref>.supabase.co`): no plano free ela atende só por
   IPv6, e nem Render nem Vercel garantem saída IPv6.
-- O `options=-csearch_path%3Drtc` é o que põe as tabelas no schema `rtc`. Sem ele vão para o
-  `public` e se misturam com as da plataforma.
+- O `options=-csearch_path%3Drtc` é de onde a aplicação lê o schema `rtc` — ela qualifica as
+  tabelas sozinha a partir dele. Sem o parâmetro elas vão para o `public`, se misturam com as
+  da plataforma e, como o papel não tem CREATE lá, nem chegam a ser criadas.
 
 URLs externas exigem TLS. A aplicação acrescenta `sslmode=require` sozinha se a URL não
 trouxer, respeitando os parâmetros que já estiverem lá.

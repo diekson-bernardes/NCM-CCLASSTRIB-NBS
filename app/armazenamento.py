@@ -33,9 +33,11 @@ from __future__ import annotations
 import functools
 import json
 import os
+import re
 import threading
 from collections import OrderedDict
 from pathlib import Path
+from urllib.parse import unquote
 
 RAIZ = Path(__file__).resolve().parents[1]
 
@@ -88,6 +90,39 @@ def _acrescenta(url: str, **parametros: str) -> str:
         if f"{chave}=" not in url:
             url += ("&" if "?" in url else "?") + f"{chave}={valor}"
     return url
+
+
+_NOME_SIMPLES = re.compile(r"^[A-Za-z_][A-Za-z0-9_]*$")
+
+
+def _esquema(url: str) -> str:
+    """O schema onde as tabelas da ferramenta vivem, ou vazio.
+
+    Vem do `options=-csearch_path=...` que a propria URL ja traz, ou de
+    RTC_SCHEMA. Lido aqui e aplicado ao nome da tabela, o schema deixa de
+    depender de o pooler repassar um parametro de inicio de sessao - coisa que
+    o transaction mode nao garante. Com o parametro engolido as tabelas iam
+    para o `public`, onde o papel do estado nem pode criar, e o erro saia como
+    "permission denied for schema public": longe o bastante da causa para
+    custar uma investigacao inteira.
+
+    Vazio quando nada diz qual e. Ai vale o search_path da conexao, que e o
+    comportamento de sempre para quem nao usa schema proprio.
+    """
+    escolhido = os.environ.get("RTC_SCHEMA", "").strip()
+    if not escolhido:
+        achado = re.search(r"search_path\s*=\s*([^\s&,]+)",
+                           unquote(url or ""), re.IGNORECASE)
+        escolhido = achado.group(1).strip() if achado else ""
+    if not escolhido:
+        return ""
+    if not _NOME_SIMPLES.match(escolhido):
+        # O nome entra em SQL por interpolacao, nao por parametro.
+        raise RuntimeError(
+            f"Nome de schema inválido para o estado da ferramenta: {escolhido!r}. "
+            "Use apenas letras, números e _."
+        )
+    return escolhido
 
 
 def _conectar():
@@ -165,21 +200,29 @@ class ArmazemPostgres:
     def __init__(self, url: str):
         self.url = url
         self.erro = ""
+        self.esquema = _esquema(url)
+        self._tabela = self._qualifica(TABELA)
+        self._trabalho = self._qualifica(TABELA_TRABALHO)
         self._connect = _conectar()
         self._executar_varios([
-            (f"CREATE TABLE IF NOT EXISTS {TABELA} ("
+            (f"CREATE TABLE IF NOT EXISTS {self._tabela} ("
              " chave TEXT PRIMARY KEY,"
              " valor TEXT NOT NULL,"
              " atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now())", ()),
-            (f"CREATE TABLE IF NOT EXISTS {TABELA_TRABALHO} ("
+            (f"CREATE TABLE IF NOT EXISTS {self._trabalho} ("
              " colecao TEXT NOT NULL,"
              " chave TEXT NOT NULL,"
              " valor TEXT NOT NULL,"
              " atualizado_em TIMESTAMPTZ NOT NULL DEFAULT now(),"
              " PRIMARY KEY (colecao, chave))", ()),
+            # o nome do indice nunca leva schema; a tabela, sim
             (f"CREATE INDEX IF NOT EXISTS {TABELA_TRABALHO}_idade"
-             f" ON {TABELA_TRABALHO} (colecao, atualizado_em)", ()),
+             f" ON {self._trabalho} (colecao, atualizado_em)", ()),
         ])
+
+    def _qualifica(self, tabela: str) -> str:
+        """Nome da tabela com o schema na frente, quando ha schema."""
+        return f"{self.esquema}.{tabela}" if self.esquema else tabela
 
     @property
     def detalhe(self) -> str:
@@ -229,7 +272,7 @@ class ArmazemPostgres:
     def ler(self, chave: str) -> dict | None:
         try:
             linha = self._executar(
-                f"SELECT valor FROM {TABELA} WHERE chave = %s", (chave,), busca=True
+                f"SELECT valor FROM {self._tabela} WHERE chave = %s", (chave,), busca=True
             )
         except Exception as exc:
             self.erro = f"falha ao ler “{chave}” no banco: {exc}"
@@ -244,7 +287,7 @@ class ArmazemPostgres:
     def gravar(self, chave: str, dados: dict) -> bool:
         try:
             self._executar(
-                f"INSERT INTO {TABELA} (chave, valor, atualizado_em)"
+                f"INSERT INTO {self._tabela} (chave, valor, atualizado_em)"
                 " VALUES (%s, %s, now())"
                 " ON CONFLICT (chave) DO UPDATE SET"
                 " valor = EXCLUDED.valor, atualizado_em = now()",
@@ -261,7 +304,7 @@ class ArmazemPostgres:
     def ler_trabalho(self, colecao: str, chave: str) -> dict | None:
         try:
             linha = self._executar(
-                f"SELECT valor FROM {TABELA_TRABALHO}"
+                f"SELECT valor FROM {self._trabalho}"
                 " WHERE colecao = %s AND chave = %s",
                 (colecao, chave), busca=True,
             )
@@ -279,17 +322,17 @@ class ArmazemPostgres:
         limite, dias = TRABALHO[colecao]
         try:
             self._executar_varios([
-                (f"INSERT INTO {TABELA_TRABALHO} (colecao, chave, valor, atualizado_em)"
+                (f"INSERT INTO {self._trabalho} (colecao, chave, valor, atualizado_em)"
                  " VALUES (%s, %s, %s, now())"
                  " ON CONFLICT (colecao, chave) DO UPDATE SET"
                  " valor = EXCLUDED.valor, atualizado_em = now()",
                  (colecao, chave, json.dumps(dados, ensure_ascii=False))),
                 # o trabalho e transitorio: nada de contribuinte fica alem do prazo
-                (f"DELETE FROM {TABELA_TRABALHO} WHERE colecao = %s"
+                (f"DELETE FROM {self._trabalho} WHERE colecao = %s"
                  " AND atualizado_em < now() - make_interval(days => %s)",
                  (colecao, dias)),
-                (f"DELETE FROM {TABELA_TRABALHO} WHERE colecao = %s AND chave NOT IN"
-                 f" (SELECT chave FROM {TABELA_TRABALHO} WHERE colecao = %s"
+                (f"DELETE FROM {self._trabalho} WHERE colecao = %s AND chave NOT IN"
+                 f" (SELECT chave FROM {self._trabalho} WHERE colecao = %s"
                  "  ORDER BY atualizado_em DESC LIMIT %s)",
                  (colecao, colecao, limite)),
             ])
@@ -302,7 +345,7 @@ class ArmazemPostgres:
     def remover_trabalho(self, colecao: str, chave: str) -> None:
         try:
             self._executar(
-                f"DELETE FROM {TABELA_TRABALHO} WHERE colecao = %s AND chave = %s",
+                f"DELETE FROM {self._trabalho} WHERE colecao = %s AND chave = %s",
                 (colecao, chave),
             )
         except Exception as exc:
@@ -320,7 +363,7 @@ class ArmazemPostgres:
         """
         try:
             linha = self._executar(
-                f"UPDATE {TABELA_TRABALHO} SET valor = jsonb_set("
+                f"UPDATE {self._trabalho} SET valor = jsonb_set("
                 "   jsonb_set(valor::jsonb, '{feitos}', to_jsonb(%s::int)),"
                 "   '{partes}',"
                 "   coalesce(valor::jsonb->'partes', '[]'::jsonb) || to_jsonb(%s::text)"
