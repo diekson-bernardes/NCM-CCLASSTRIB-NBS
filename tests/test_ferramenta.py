@@ -1486,6 +1486,15 @@ class TestCesta(unittest.TestCase):
         )
 
 
+class ErroPostgresFalso(RuntimeError):
+    """Erro de banco com `diag`, que e por onde o catalogo le o sqlstate."""
+
+    def __init__(self, sqlstate: str, restricao: str = ""):
+        super().__init__(f"erro de banco {sqlstate}")
+        self.diag = type("Diag", (), {"sqlstate": sqlstate,
+                                      "constraint_name": restricao})()
+
+
 class CursorCatalogoFalso:
     """Imita o pedaco do Postgres que o catalogo usa, guardando o que recebeu.
 
@@ -1551,6 +1560,11 @@ class BancoCatalogoFalso:
     def __init__(self):
         self.produtos: dict[tuple, dict] = {}
         self.revisoes: list[dict] = []
+        self.escritorios: list[dict] = [{"id": "esc-1", "nome": "Escritório Um"}]
+        self.clientes_cadastrados: list[dict] = [
+            {"id": "cli-1", "cnpj": "00000000000191",
+             "razao_social": "Cliente Um", "regime": "lucro_presumido"},
+        ]
         self.executados: list[tuple] = []
         self.resposta: list[dict] = []
         self.claims: list[str] = []
@@ -1588,9 +1602,13 @@ class BancoCatalogoFalso:
             return self._validar(parametros)
         if limpo.startswith("update public.produtos set"):
             return self._ajustar(limpo, parametros)
+        if limpo.startswith("insert into public.clientes"):
+            return self._criar_cliente(parametros)
+        if "from public.escritorios" in limpo:
+            self.resposta = [dict(e) for e in self.escritorios]
+            return
         if "from public.clientes" in limpo:
-            self.resposta = [{"id": "cli-1", "cnpj": "00000000000191",
-                              "razao_social": "Cliente Um", "regime": "lucro_presumido"}]
+            self.resposta = [dict(c) for c in self.clientes_cadastrados]
             return
         if limpo.startswith("select codigo, status"):
             return self._preservados(parametros)
@@ -1686,6 +1704,17 @@ class BancoCatalogoFalso:
         linha["status"] = "ajustado"
         linha["motivo"] = motivo
         self.resposta = [dict(linha)]
+
+    def _criar_cliente(self, parametros):
+        escritorio, cnpj, razao, regime = parametros
+        if any(c["cnpj"] == cnpj for c in self.clientes_cadastrados):
+            # UNIQUE (escritorio_id, cnpj) - a chave que o 23505 denuncia aqui
+            raise ErroPostgresFalso("23505", "clientes_escritorio_id_cnpj_key")
+        novo = {"id": f"cli-{len(self.clientes_cadastrados) + 1}", "cnpj": cnpj,
+                "razao_social": razao, "regime": regime,
+                "escritorio_id": escritorio}
+        self.clientes_cadastrados.append(novo)
+        self.resposta = [dict(novo)]
 
     def _apagar(self, parametros):
         cliente = parametros[0]
@@ -2268,6 +2297,157 @@ class TestCatalogoDeProdutos(unittest.TestCase):
         detalhe = catalogo.situacao()["detalhe"]
         self.assertNotIn("SENHA_SECRETA", detalhe)
         self.assertIn("pooler.exemplo.com", detalhe)
+
+
+class TestCadastrarCliente(unittest.TestCase):
+    """Rotina nova: criar o cliente na plataforma, com o minimo necessario."""
+
+    UUID = "3f2b1c4d-5e6f-4a7b-8c9d-0e1f2a3b4c5d"
+    # Ficticio, com verificador valido - nao e de cliente nenhum
+    CNPJ = "11222333000181"
+
+    def setUp(self) -> None:
+        self.banco = BancoCatalogoFalso()
+        self._abrir = catalogo._abrir
+        catalogo._abrir = lambda: ConexaoCatalogoFalsa(self.banco)
+        self._ambiente = {v: os.environ.get(v) for v in
+                          ("RTC_CATALOGO_URL", "RTC_SUPABASE_UID_ADMIN")}
+        os.environ["RTC_CATALOGO_URL"] = "postgresql://classificador@exemplo/postgres"
+        os.environ["RTC_SUPABASE_UID_ADMIN"] = self.UUID
+        self.cliente = cliente_logado()
+
+    def tearDown(self) -> None:
+        catalogo._abrir = self._abrir
+        for variavel, valor in self._ambiente.items():
+            if valor is None:
+                os.environ.pop(variavel, None)
+            else:
+                os.environ[variavel] = valor
+
+    def _cadastrar(self, **campos):
+        dados = {"cnpj": self.CNPJ, "razao_social": "Padaria Teste Ltda",
+                 "regime": "simples"}
+        dados.update(campos)
+        return self.cliente.post("/clientes/novo", data=dados)
+
+    # ------------------------------------------------ digito verificador
+
+    def test_cnpj_valido_reconhece_verificador_certo_e_errado(self):
+        self.assertTrue(catalogo.cnpj_valido("00.000.000/0001-91"))
+        self.assertTrue(catalogo.cnpj_valido("11222333000181"))
+        self.assertFalse(catalogo.cnpj_valido("00000000000192"))  # ultimo digito trocado
+        self.assertFalse(catalogo.cnpj_valido("1234567890123"))   # 13 digitos
+        self.assertFalse(catalogo.cnpj_valido("11111111111111"))  # todos iguais
+        self.assertFalse(catalogo.cnpj_valido(""))
+
+    # -------------------------------------------------------- o modulo
+
+    def test_cadastra_com_o_minimo_e_devolve_o_cliente(self):
+        novo = catalogo.criar_cliente(self.UUID, "esc-1", "11.222.333/0001-81",
+                                      "  Padaria   Teste Ltda ", "simples")
+        self.assertEqual(novo["cnpj"], self.CNPJ)          # pontuacao removida
+        self.assertEqual(novo["razao_social"], "Padaria Teste Ltda")  # espaco normalizado
+        self.assertEqual(novo["regime"], "simples")
+
+    def test_recusa_cnpj_invalido_antes_de_ir_ao_banco(self):
+        with self.assertRaises(catalogo.ErroCatalogo) as caso:
+            catalogo.criar_cliente(self.UUID, "esc-1", "00000000000192", "X Ltda", "simples")
+        self.assertIn("verificador", str(caso.exception))
+        self.assertEqual(self.banco.executados, [])
+
+    def test_recusa_regime_fora_da_lista(self):
+        with self.assertRaises(catalogo.ErroCatalogo) as caso:
+            catalogo.criar_cliente(self.UUID, "esc-1", self.CNPJ, "X Ltda",
+                                   "lucro_presumido")
+        self.assertIn("regime", str(caso.exception).lower())
+
+    def test_recusa_razao_social_vazia(self):
+        with self.assertRaises(catalogo.ErroCatalogo):
+            catalogo.criar_cliente(self.UUID, "esc-1", self.CNPJ, "   ", "simples")
+
+    def test_recusa_sem_escritorio(self):
+        with self.assertRaises(catalogo.ErroCatalogo) as caso:
+            catalogo.criar_cliente(self.UUID, "", self.CNPJ, "X Ltda", "simples")
+        self.assertIn("escritório", str(caso.exception))
+
+    def test_cnpj_repetido_nao_fala_em_produto(self):
+        """23505 cai na mesma função para duas chaves únicas diferentes."""
+        with self.assertRaises(catalogo.ErroCatalogo) as caso:
+            catalogo.criar_cliente(self.UUID, "esc-1", "00.000.000/0001-91",
+                                   "Cliente Um", "normal")
+        recado = str(caso.exception)
+        self.assertIn("CNPJ já está cadastrado", recado)
+        self.assertNotIn("produto", recado)
+
+    def test_escritorios_vem_do_rls_sem_filtro_no_sql(self):
+        self.assertEqual([e["nome"] for e in catalogo.escritorios(self.UUID)],
+                         ["Escritório Um"])
+        sql = [s for s, _ in self.banco.executados if "escritorios" in s][0]
+        self.assertNotIn("where", sql)
+
+    # ----------------------------------------------------------- a rota
+
+    def test_a_tela_abre_com_os_campos_do_minimo(self):
+        corpo = self.cliente.get("/clientes/novo").get_data(as_text=True)
+        for campo in ('name="cnpj"', 'name="razao_social"', 'name="regime"'):
+            self.assertIn(campo, corpo)
+        self.assertIn("Simples Nacional", corpo)
+
+    def test_escritorio_unico_nao_e_perguntado(self):
+        corpo = self.cliente.get("/clientes/novo").get_data(as_text=True)
+        self.assertIn('name="escritorio" value="esc-1"', corpo)  # vem escondido
+        self.assertIn("único escritório", corpo)
+
+    def test_cadastro_pela_rota_leva_ao_catalogo_do_cliente_novo(self):
+        resposta = self._cadastrar()
+        self.assertEqual(resposta.status_code, 302)
+        self.assertIn("/catalogo?cliente=", resposta.headers["Location"])
+        self.assertEqual(self.banco.clientes_cadastrados[-1]["razao_social"],
+                         "Padaria Teste Ltda")
+
+    def test_erro_devolve_400_e_mantem_o_que_foi_digitado(self):
+        resposta = self._cadastrar(cnpj="00000000000192")
+        corpo = resposta.get_data(as_text=True)
+        self.assertEqual(resposta.status_code, 400)
+        self.assertIn("verificador", corpo)
+        self.assertIn("Padaria Teste Ltda", corpo)  # nao perde o preenchimento
+
+    def test_sem_nenhum_escritorio_a_tela_explica(self):
+        self.banco.escritorios = []
+        corpo = self.cliente.get("/clientes/novo").get_data(as_text=True)
+        self.assertIn("não é membro de nenhum escritório", corpo)
+        self.assertNotIn('name="cnpj"', corpo)
+
+    def test_a_aba_de_clientes_aparece_para_quem_tem_a_rotina(self):
+        corpo = self.cliente.get("/clientes/novo").get_data(as_text=True)
+        self.assertIn('href="/clientes/novo"', corpo)
+
+    def test_quem_nao_tem_catalogo_ve_a_confirmacao_e_nao_um_403(self):
+        """Cadastrar e ver o catálogo são rotinas separadas de propósito.
+
+        Mandar para o catálogo quem não tem essa rotina trocaria a confirmação
+        por uma tela de acesso negado, como se o cadastro tivesse falhado.
+        """
+        try:
+            auth.criar_usuario("so_clientes", "clientes2026", 50,
+                               rotinas=["clientes"], supabase_user_id=self.UUID)
+            restrito = cliente_logado("so_clientes", "clientes2026")
+            antes = len(self.banco.clientes_cadastrados)
+            resposta = restrito.post("/clientes/novo", data={
+                "escritorio": "esc-1", "cnpj": "11.222.333/0001-81",
+                "razao_social": "Cliente Novo Ltda", "regime": "normal",
+            })
+            corpo = resposta.get_data(as_text=True)
+
+            self.assertEqual(resposta.status_code, 200)
+            self.assertIn("Cliente Novo Ltda", corpo)
+            self.assertIn("cadastrado na plataforma", corpo)
+            self.assertEqual(len(self.banco.clientes_cadastrados), antes + 1)
+        finally:
+            try:
+                auth.remover_usuario("so_clientes")
+            except ValueError:
+                pass
 
 
 class TestApagarOCatalogo(unittest.TestCase):

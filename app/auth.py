@@ -69,6 +69,11 @@ ROTINAS: dict[str, dict] = {
         "descricao": "Carga efetiva por tributo, estabelecimento e atividade do Simples Nacional",
         "rota": "pgdas",
     },
+    "clientes": {
+        "nome": "Cadastro de clientes",
+        "descricao": "Cria o cliente na plataforma do escritório, com o mínimo necessário",
+        "rota": "clientes_novo",
+    },
     "catalogo": {
         "nome": "Catálogo de produtos",
         "descricao": "De-para de produtos do cliente, salvo na plataforma do escritório",

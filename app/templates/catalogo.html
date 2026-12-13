@@ -78,6 +78,13 @@
 <div class="alerta">{{ validados }} produto(s) marcados como validados.</div>
 {% endif %}
 
+{% if request.args.get('criado') %}
+<div class="alerta">
+  Cliente <strong>{{ request.args.get('criado') }}</strong> cadastrado na plataforma. O
+  catálogo dele começa vazio: envie uma planilha pela consulta em lote.
+</div>
+{% endif %}
+
 {% if request.args.get('ajustado') %}
 <div class="alerta">Produto <code>{{ request.args.get('ajustado') }}</code> ajustado; a revisão ficou registrada.</div>
 {% endif %}
