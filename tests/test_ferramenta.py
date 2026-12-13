@@ -2523,6 +2523,38 @@ class TestLoginPeloSupabase(unittest.TestCase):
         self.assertEqual(relido["origem"], "supabase")
         self.assertEqual(relido["supabase_user_id"], self.UUID)
 
+    # ------------------------------------------------- achados da revisao
+
+    def test_sessao_local_nao_sobrevive_a_ligar_o_supabase(self):
+        """Cookie antigo nao pode virar passe livre.
+
+        A RTC_SECRET_KEY e fixa de proposito, entao o cookie sobrevive ao
+        deploy. Sem carimbar o modo na sessao, um admin de fabrica ja logado
+        continuaria dentro depois de o Supabase assumir - exatamente o que
+        ligar o Supabase deveria impedir.
+        """
+        url = os.environ.pop("RTC_SUPABASE_URL")
+        cliente = app.test_client()
+        cliente.post("/entrar", data={"login": "admin", "senha": "2026"})
+        self.assertEqual(cliente.get("/usuarios").status_code, 200)
+
+        os.environ["RTC_SUPABASE_URL"] = url  # o Supabase assume
+        resposta = cliente.get("/usuarios")
+        self.assertEqual(resposta.status_code, 302)
+        self.assertIn("/entrar", resposta.headers["Location"])
+
+    def test_sair_da_lista_rebaixa_no_login_seguinte(self):
+        """So promover deixaria o papel de administrador grudado para sempre."""
+        os.environ["RTC_ADMIN_SUPABASE"] = self.EMAIL
+        self._aceita()
+        self.assertEqual(auth.autenticar(self.EMAIL, "x")["papel"], "administrador")
+
+        os.environ.pop("RTC_ADMIN_SUPABASE")
+        usuario = auth.autenticar(self.EMAIL, "x")
+        self.assertEqual(usuario["papel"], "plataforma")
+        self.assertEqual(auth.rotinas_do_usuario(usuario), [])
+        self.assertFalse(auth.pode_acessar(usuario, "catalogo"))
+
     # ------------------------------------------------- o ganho da mudanca
 
     def test_entrar_pelo_supabase_dispensa_o_RTC_SUPABASE_UID(self):

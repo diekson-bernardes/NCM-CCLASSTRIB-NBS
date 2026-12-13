@@ -262,8 +262,12 @@ RTC_ADMIN_SUPABASE    = <e-mail de quem administra>
 
 > **Cuidado ao ligar isto.** Com as duas primeiras definidas, os usuários de fábrica deixam
 > de entrar e só valem as contas do Supabase. Se o `RTC_ADMIN_SUPABASE` estiver errado,
-> ninguém administra — quem entra chega sem rotina liberada. Confira o e-mail antes do
-> redeploy; para voltar atrás, remova `RTC_SUPABASE_URL` e publique de novo.
+> ninguém administra — quem entra chega sem rotina liberada, e quem **saiu** da lista é
+> rebaixado no login seguinte. Confira o e-mail antes do redeploy; para voltar atrás,
+> remova `RTC_SUPABASE_URL` e publique de novo.
+>
+> Trocar o modo **derruba as sessões abertas**: a sessão só vale no modo em que nasceu, de
+> propósito, senão um usuário de fábrica já logado continuaria dentro.
 
 Pontos de atenção:
 

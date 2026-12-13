@@ -381,9 +381,16 @@ def registrar_do_supabase(email: str, identificador: str) -> dict | None:
             if usuario.get("supabase_user_id") != identificador:
                 usuario["supabase_user_id"] = identificador
                 mudou = True
+            # A lista manda nos dois sentidos. So promover deixaria quem
+            # saiu dela administrador para sempre, porque o papel fica
+            # gravado no cadastro.
             if administrador and usuario.get("papel") != "administrador":
                 usuario["papel"] = "administrador"
                 usuario["rotinas"] = None
+                mudou = True
+            elif not administrador and usuario.get("papel") == "administrador":
+                usuario["papel"] = "plataforma"
+                usuario["rotinas"] = []  # volta ao estado de primeiro acesso
                 mudou = True
             if usuario.get("origem") != "supabase":
                 usuario["origem"] = "supabase"

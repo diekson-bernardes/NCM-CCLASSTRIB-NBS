@@ -177,7 +177,10 @@ ele a tela “Seu usuário não tem identificador na plataforma”.
 Quem entra pela primeira vez por esse caminho chega **sem rotina nenhuma liberada** — ter
 conta na plataforma não entrega a ferramenta inteira. O administrador abre o que for o caso
 em `/usuarios`. Para que exista um administrador logo de início, liste o e-mail dele em
-`RTC_ADMIN_SUPABASE` (vários separados por vírgula).
+`RTC_ADMIN_SUPABASE` (vários separados por vírgula). Essa lista manda **nos dois sentidos**:
+tirar um e-mail dela rebaixa a conta no login seguinte, de volta a sem rotina liberada. Por
+isso, esvaziar a variável sem querer custa o acesso de administração — confira antes de
+publicar.
 
 No modo local valem os três usuários de fábrica:
 

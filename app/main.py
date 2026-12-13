@@ -83,6 +83,11 @@ def primeira_tela(usuario: dict) -> str:
     return url_for(auth.ROTINAS[liberadas[0]]["rota"])
 
 
+def _modo_de_acesso() -> str:
+    """Por onde se entra agora: pelo Supabase ou pelos usuarios de fabrica."""
+    return "supabase" if mod_supabase_auth.configurado() else "local"
+
+
 @app.before_request
 def _exige_login():
     endpoint = request.endpoint or ""
@@ -90,6 +95,13 @@ def _exige_login():
         return None
 
     usuario = auth.obter(session.get("login", ""))
+    if usuario and session.get("modo") != _modo_de_acesso():
+        # A forma de entrar mudou depois que esta sessao nasceu. Como a
+        # RTC_SECRET_KEY e fixa de proposito, o cookie sobrevive ao deploy -
+        # sem esta checagem, um admin de fabrica ja logado continuaria dentro
+        # depois de o Supabase assumir, que e justamente o que ligar o
+        # Supabase deveria impedir.
+        usuario = None
     if not usuario:
         session.clear()
         if request.method == "POST" or endpoint.startswith("download"):
@@ -169,7 +181,8 @@ def entrar():
     # pelos logins de fabrica. O rotulo do campo acompanha.
     por_email = mod_supabase_auth.configurado()
     if request.method == "GET":
-        if auth.obter(session.get("login", "")):
+        if (auth.obter(session.get("login", ""))
+                and session.get("modo") == _modo_de_acesso()):
             return redirect(url_for("inicio"))
         return render_template("login.html", proxima=request.args.get("proxima", ""),
                                por_email=por_email)
@@ -200,6 +213,7 @@ def entrar():
 
     session.clear()
     session["login"] = usuario["login"]
+    session["modo"] = _modo_de_acesso()
     session.permanent = False
 
     destino = request.form.get("proxima", "")
