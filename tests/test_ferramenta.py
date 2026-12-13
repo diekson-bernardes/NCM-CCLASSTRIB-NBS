@@ -957,6 +957,62 @@ class ConexaoFalsa:
         self.banco["fechadas"] += 1
 
 
+class TestConexaoDoEstado(unittest.TestCase):
+    """O estado atravessa o pooler, e o pooler tem regras."""
+
+    def test_psycopg3_conecta_sem_prepared_statement(self):
+        """Transaction mode nao aceita prepared statement.
+
+        O psycopg 3 so comeca a prepara-los depois de algumas execucoes da
+        mesma consulta, entao sem isto o erro nao apareceria no primeiro
+        acesso: apareceria sob uso, intermitente e dificil de ligar a causa.
+        """
+        vistos = {}
+
+        class PsycopgFalso:
+            @staticmethod
+            def connect(url, **opcoes):
+                vistos["url"] = url
+                vistos["opcoes"] = opcoes
+                return "conexao"
+
+        sys.modules["psycopg"] = PsycopgFalso
+        self.addCleanup(sys.modules.pop, "psycopg", None)
+
+        conectar = armazenamento._conectar()
+        self.assertEqual(conectar("postgresql://host/base"), "conexao")
+        self.assertIn("prepare_threshold", vistos["opcoes"])
+        self.assertIsNone(vistos["opcoes"]["prepare_threshold"])
+
+    def test_catalogo_e_estado_combinam_nesse_ponto(self):
+        """Os dois falam com o mesmo pooler; divergir aqui seria pegadinha."""
+        vistos = {}
+
+        class PsycopgFalso:
+            class rows:
+                dict_row = staticmethod(lambda c: c)
+
+            @staticmethod
+            def connect(url, **opcoes):
+                vistos["opcoes"] = opcoes
+                return "conexao"
+
+        sys.modules["psycopg"] = PsycopgFalso
+        sys.modules["psycopg.rows"] = PsycopgFalso.rows
+        self.addCleanup(sys.modules.pop, "psycopg", None)
+        self.addCleanup(sys.modules.pop, "psycopg.rows", None)
+
+        antes = os.environ.get("RTC_CATALOGO_URL")
+        os.environ["RTC_CATALOGO_URL"] = "postgresql://host/base"
+        if antes is None:
+            self.addCleanup(os.environ.pop, "RTC_CATALOGO_URL", None)
+        else:
+            self.addCleanup(os.environ.__setitem__, "RTC_CATALOGO_URL", antes)
+
+        self.assertEqual(catalogo._abrir(), "conexao")
+        self.assertIsNone(vistos["opcoes"]["prepare_threshold"])
+
+
 class TestArmazenamento(unittest.TestCase):
     """Cadastro e cota precisam sobreviver ao reinicio do processo (host efemero)."""
 

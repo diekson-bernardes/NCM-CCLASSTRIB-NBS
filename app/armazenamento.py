@@ -30,6 +30,7 @@ com prazo de validade e teto por colecao (ver TRABALHO). Veja `trabalho()`.
 
 from __future__ import annotations
 
+import functools
 import json
 import os
 import threading
@@ -90,10 +91,19 @@ def _acrescenta(url: str, **parametros: str) -> str:
 
 
 def _conectar():
-    """Devolve a funcao connect do driver instalado (psycopg 3 ou psycopg2)."""
+    """Devolve a funcao connect do driver instalado (psycopg 3 ou psycopg2).
+
+    No psycopg 3 os prepared statements ficam desligados. O host direto do
+    Supabase so responde em IPv6 e a Vercel e IPv4, entao daqui o caminho e o
+    pooler em transaction mode - que nao aceita prepared statement. O psycopg 3
+    passa a prepara-los sozinho depois de algumas execucoes da mesma consulta,
+    entao o erro nao apareceria no primeiro acesso: apareceria sob uso, de
+    forma intermitente. O catalogo ja faz isso desde que passou a usar o
+    pooler; aqui faltava.
+    """
     try:
         import psycopg  # noqa: PLC0415
-        return psycopg.connect
+        return functools.partial(psycopg.connect, prepare_threshold=None)
     except ImportError:
         pass
     try:
