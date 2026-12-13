@@ -15,7 +15,7 @@ from pathlib import Path
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 
 # a cota dos testes vive num arquivo temporario, fora de var/uso.json
-import os, tempfile  # noqa: E402
+import os, pathlib, tempfile  # noqa: E402
 _TEMP = Path(tempfile.mkdtemp())
 os.environ.setdefault("RTC_ARQUIVO_USO", str(_TEMP / "uso_teste.json"))
 os.environ.setdefault("RTC_ARQUIVO_USUARIOS", str(_TEMP / "usuarios_teste.json"))
@@ -955,6 +955,67 @@ class ConexaoFalsa:
 
     def close(self):
         self.banco["fechadas"] += 1
+
+
+class TestSchemaDoEstado(unittest.TestCase):
+    """O schema sai do nome da tabela, nao de um parametro de sessao."""
+
+    def setUp(self) -> None:
+        antes = os.environ.get("RTC_SCHEMA")
+        if antes is None:
+            self.addCleanup(os.environ.pop, "RTC_SCHEMA", None)
+        else:
+            self.addCleanup(os.environ.__setitem__, "RTC_SCHEMA", antes)
+        os.environ.pop("RTC_SCHEMA", None)
+
+    def _armazem(self, url):
+        """ArmazemPostgres sem banco: so o que ele monta antes de falar com ele."""
+        armazem = armazenamento.ArmazemPostgres.__new__(
+            armazenamento.ArmazemPostgres)
+        armazem.esquema = armazenamento._esquema(url)
+        armazem._tabela = armazem._qualifica(armazenamento.TABELA)
+        armazem._trabalho = armazem._qualifica(armazenamento.TABELA_TRABALHO)
+        return armazem
+
+    def test_schema_vem_do_options_que_a_url_ja_traz(self):
+        """Quem ja configurou a URI nao precisa mexer em nada."""
+        a = self._armazem(
+            "postgresql://u:s@host:5432/postgres?options=-csearch_path%3Drtc")
+        self.assertEqual(a.esquema, "rtc")
+        self.assertEqual(a._tabela, "rtc.rtc_estado")
+        self.assertEqual(a._trabalho, "rtc.rtc_trabalho")
+
+    def test_sem_schema_nenhum_as_tabelas_ficam_como_sempre(self):
+        """Postgres comum, sem schema proprio: vale o search_path da conexao."""
+        a = self._armazem("postgresql://u:s@host:5432/base")
+        self.assertEqual(a.esquema, "")
+        self.assertEqual(a._tabela, armazenamento.TABELA)
+        self.assertEqual(a._trabalho, armazenamento.TABELA_TRABALHO)
+
+    def test_rtc_schema_tem_a_ultima_palavra(self):
+        os.environ["RTC_SCHEMA"] = "outro"
+        a = self._armazem("postgresql://u:s@h/d?options=-csearch_path%3Drtc")
+        self.assertEqual(a._tabela, "outro.rtc_estado")
+
+    def test_nome_de_schema_estranho_e_recusado(self):
+        """O nome entra em SQL por interpolacao: barrar e o unico jeito."""
+        os.environ["RTC_SCHEMA"] = "rtc; drop table rtc_estado; --"
+        with self.assertRaises(RuntimeError) as erro:
+            armazenamento._esquema("postgresql://u:s@h/d")
+        self.assertIn("inválido", str(erro.exception))
+
+    def test_o_indice_nao_leva_schema_no_proprio_nome(self):
+        """`CREATE INDEX rtc.nome ON ...` nao e SQL valido."""
+        fonte = pathlib.Path(armazenamento.__file__).read_text(encoding="utf-8")
+        self.assertIn('CREATE INDEX IF NOT EXISTS {TABELA_TRABALHO}_idade', fonte)
+        self.assertIn('f" ON {self._trabalho} (colecao, atualizado_em)"', fonte)
+
+    def test_nenhuma_consulta_ficou_com_o_nome_cru(self):
+        """Uma que escapasse iria para o schema errado, so em producao."""
+        fonte = pathlib.Path(armazenamento.__file__).read_text(encoding="utf-8")
+        crus = [l.strip() for l in fonte.splitlines()
+                if "{TABELA" in l and "_idade" not in l]
+        self.assertEqual(crus, [], f"consulta sem schema: {crus}")
 
 
 class TestConexaoDoEstado(unittest.TestCase):
