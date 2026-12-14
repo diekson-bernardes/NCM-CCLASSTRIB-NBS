@@ -4408,6 +4408,30 @@ class TestQuebraVidro(_ComSupabase):
             "/entrar", data={"login": "admin", "senha": "chave-de-emergencia"})
         self.assertEqual(resposta.status_code, 302)
 
+    def test_a_senha_de_emergencia_aceita_acento(self):
+        """compare_digest so aceita str ASCII: com acento ele levanta TypeError.
+
+        O `==` que havia antes comparava qualquer coisa, entao trocar por
+        compare_digest sem passar para bytes quebraria o login de quem tem
+        acento na senha - um 500, nao um "senha invalida".
+        """
+        os.environ["RTC_SENHA_EMERGENCIA"] = "senhá-com-acento"
+        self._fora_do_ar()
+        usuario = auth.autenticar("admin", "senhá-com-acento")
+        self.assertIsNotNone(usuario)
+        self.assertEqual(usuario["papel"], "administrador")
+
+    def test_a_tela_de_login_nao_recusa_o_admin_antes_de_enviar(self):
+        """Com type="email" o navegador barraria `admin` no proprio formulario.
+
+        O quebra-vidro so serve na emergencia, e e justamente ai que ele
+        precisa passar pela tela de verdade. Um teste que faz POST direto nao
+        enxerga essa validacao - este olha o campo.
+        """
+        corpo = app.test_client().get("/entrar").get_data(as_text=True)
+        campo = [l for l in corpo.splitlines() if 'name="login"' in l][0]
+        self.assertNotIn('type="email"', campo)
+
     def test_armada_so_quando_ha_variavel(self):
         self.assertFalse(auth.emergencia_armada())
         os.environ["RTC_SENHA_EMERGENCIA"] = "chave-de-emergencia"

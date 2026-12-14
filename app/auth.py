@@ -452,6 +452,17 @@ LOGIN_EMERGENCIA = "admin"
 VARIAVEL_EMERGENCIA = "RTC_SENHA_EMERGENCIA"
 
 
+def _confere_segredo(enviado: str, esperado: str) -> bool:
+    """Compara em tempo constante, aceitando acento.
+
+    compare_digest so aceita str ASCII: com "senhá" ele levanta TypeError em vez
+    de comparar, e o login quebraria para quem tem acento na senha. Em bytes
+    UTF-8 ele compara qualquer coisa.
+    """
+    return hmac.compare_digest((enviado or "").encode("utf-8"),
+                               (esperado or "").encode("utf-8"))
+
+
 def emergencia_armada() -> bool:
     """Ha senha de emergencia configurada (a tela de Usuarios mostra isto)."""
     return bool(os.environ.get(VARIAVEL_EMERGENCIA, ""))
@@ -473,7 +484,7 @@ def _emergencia_confere(login: str, senha: str) -> bool:
         return False
     if _busca_login(login) != LOGIN_EMERGENCIA:
         return False  # so o administrador de fabrica, nunca outro login
-    return hmac.compare_digest(senha or "", combinada)
+    return _confere_segredo(senha, combinada)
 
 
 def autenticar(login: str, senha: str) -> dict | None:
@@ -507,9 +518,9 @@ def autenticar(login: str, senha: str) -> dict | None:
 
     senha_ambiente = os.environ.get(usuario["env"], "")
     if senha_ambiente:
-        # compare_digest no lugar de ==, que compara byte a byte e para no
-        # primeiro diferente, vazando o tamanho do prefixo certo no tempo
-        confere = hmac.compare_digest(senha or "", senha_ambiente)
+        # tempo constante no lugar de ==, que para no primeiro byte diferente
+        # e vaza o tamanho do prefixo certo
+        confere = _confere_segredo(senha, senha_ambiente)
     else:
         confere = check_password_hash(usuario["hash"], senha or "")
     if not confere:

@@ -43,9 +43,13 @@
         <input type="hidden" name="proxima" value="{{ proxima or '' }}">
         <label class="campo">
           <span>{{ "E-mail" if por_email else "Usuário" }}</span>
-          <input type="{{ "email" if por_email else "text" }}" name="login"
-                 value="{{ login or '' }}" autocomplete="username"
-                 autofocus required>
+          {# type="email" faria o navegador recusar o login `admin` antes de
+             enviar, e com ele o quebra-vidro - que so serve na emergencia, e
+             justamente ai nao daria para usar. Quem valida e o servidor;
+             inputmode mantem o teclado certo no celular. #}
+          <input type="text" name="login" value="{{ login or '' }}"
+                 {% if por_email %}inputmode="email"{% endif %}
+                 autocomplete="username" autofocus required>
         </label>
         <label class="campo">
           <span>Senha</span>
