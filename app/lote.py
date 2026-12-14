@@ -448,13 +448,17 @@ def preparar(itens: list[dict], cota: int | None = None) -> dict:
         vistos = dict(list(vistos.items())[:cota])
 
     # produtos da planilha cujo NCM chegou a ser consultado; os cortados pelo
-    # limite ou pela cota ficam de fora, porque nao ha resultado para eles
+    # limite ou pela cota ficam de fora, porque nao ha resultado para eles.
+    # Basta ter codigo OU descricao: planilha que traz so o nome do produto
+    # tambem tem produto, e antes ela saia daqui vazia - a descricao se perdia.
     produtos = [
-        {"codigo": item["codigo"].strip(), "ncm": item["ncm"],
+        {"codigo": (item.get("codigo") or "").strip(), "ncm": item["ncm"],
          "referencia": item.get("referencia", ""),
          "descricao": (item.get("descricao") or "").strip()}
         for item in itens
-        if (item.get("codigo") or "").strip() and item["ncm"] in vistos
+        if ((item.get("codigo") or "").strip()
+            or (item.get("descricao") or "").strip())
+        and item["ncm"] in vistos
     ]
 
     return {
@@ -548,6 +552,16 @@ def montar(fila: dict, resultados: list[dict]) -> dict:
     }
 
 
+def produtos_com_codigo(lote: dict) -> list[dict]:
+    """Os produtos que o catalogo aceita: ele e indexado por codigo.
+
+    `produtos` aceita produto so com nome, para a exportacao por produto. Quem
+    decide botao, contagem e gravacao do catalogo pergunta aqui - senao a tela
+    promete salvar o que o catalogo vai recusar, e a conta sai inflada.
+    """
+    return [p for p in lote.get("produtos", []) if (p.get("codigo") or "").strip()]
+
+
 def itens_para_catalogo(lote: dict) -> list[dict]:
     """Casa cada produto da planilha com o resultado do seu NCM.
 
@@ -561,7 +575,7 @@ def itens_para_catalogo(lote: dict) -> list[dict]:
         {"codigo": produto["codigo"],
          "descricao": produto.get("descricao", ""),
          "resultado": por_ncm[produto["ncm"]]}
-        for produto in lote.get("produtos", [])
+        for produto in produtos_com_codigo(lote)
         if produto["ncm"] in por_ncm
     ]
 
@@ -626,6 +640,46 @@ def linhas_resumo(lote: dict) -> list[dict]:
                 "Exceção em anexo": "Sim" if r["excecoes"] else "",
             }
         )
+    return linhas
+
+
+COLUNAS_PRODUTOS = [
+    "Código", "Produto", "NCM", "Descrição do NCM", "Vigente", "Enquadramento",
+    "Anexos da LC 214/2025", "cClassTrib", "CST IBS/CBS",
+    "Redução IBS (%)", "Redução CBS (%)", "Imposto Seletivo", "Exceção em anexo",
+]
+
+
+def linhas_produtos(lote: dict) -> list[dict]:
+    """Uma linha por produto da planilha - a visao do cliente, nao do NCM.
+
+    As abas por NCM deduplicam, e e proposital: NCM repetido custa uma consulta
+    so. Mas quem envia 19.474 linhas recebe 733, e dois produtos diferentes no
+    mesmo NCM viram uma linha, com a descricao do primeiro. Aqui cada linha da
+    planilha reaparece com a classificacao do seu NCM.
+
+    Os campos da classificacao saem de `linhas_resumo`, para as duas abas nunca
+    divergirem. "Descrição do NCM" diz de quem e a descricao, porque nesta aba
+    ela divide espaco com a do produto.
+    """
+    resumo_por_ncm = {
+        r["ncm"]: linha
+        for r, linha in zip(lote.get("resultados", []), linhas_resumo(lote))
+    }
+    linhas = []
+    for produto in lote.get("produtos", []):
+        base = resumo_por_ncm.get(produto["ncm"])
+        if base is None:
+            continue    # NCM cortado pelo teto ou pela cota: nao ha resultado
+        linha = {
+            "Código": produto.get("codigo", ""),
+            "Produto": produto.get("descricao", ""),
+            "Descrição do NCM": base["Descrição"],
+        }
+        for coluna in COLUNAS_PRODUTOS:
+            if coluna not in linha:
+                linha[coluna] = base.get(coluna, "")
+        linhas.append(linha)
     return linhas
 
 

@@ -304,9 +304,9 @@ lote: **exportar** um lote de 5.000 NCM numa instância fria (~7 s para remontar
 consultas + ~2 s de XLSX) e **salvar 5.000 produtos no catálogo**, que é uma transação
 única de propósito.
 
-Se alguma delas estourar o tempo, aumente o limite com um `vercel.json`. A chave é o
-**arquivo de entrada que a Vercel resolveu** — confira o nome no log de build antes, porque
-um padrão que não casa com nenhuma função faz o build falhar:
+Desde a aba **“Produtos da planilha”** na exportação do lote, esse fôlego único ficou maior:
+uma planilha de 19.474 produtos leva o XLSX de ~0,6 s para ~5,5 s (medido em máquina local;
+numa instância fria é mais). Por isso o `vercel.json` **já está no repositório**, com 60 s:
 
 ```json
 {
@@ -314,6 +314,11 @@ um padrão que não casa com nenhuma função faz o build falhar:
   "functions": { "wsgi.py": { "maxDuration": 60 } }
 }
 ```
+
+A chave é o **arquivo de entrada que a Vercel resolveu**, e um padrão que não casa com
+nenhuma função **faz o build falhar**. O log de build não diz esse nome, então mudanças
+nessa chave vão por branch primeiro: se o padrão estiver errado, quem quebra é o Preview, e
+a produção fica de pé. `60` é o teto do plano gratuito; no Pro cabe mais.
 
 No painel do projeto → **Settings → Environment Variables**, defina para *Production*:
 

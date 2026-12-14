@@ -2828,6 +2828,134 @@ class TestCodigosNacionalEMunicipal(unittest.TestCase):
                 os.environ["RTC_MUNICIPIO"] = anterior
 
 
+class TestProdutosNaExportacao(unittest.TestCase):
+    """A aba por produto: cada linha da planilha, nao cada NCM.
+
+    As abas por NCM deduplicam de proposito - NCM repetido custa uma consulta
+    so. O efeito colateral e que dois produtos diferentes no mesmo NCM viravam
+    uma linha, com a descricao do primeiro, e o segundo sumia do relatorio.
+    Numa planilha de 19.474 linhas que tem 733 NCM, quase tudo sumia.
+    """
+
+    def _lote(self, linhas):
+        itens, _, _ = lote.de_planilha(
+            "p.xlsx", _planilha_de_ncms(linhas).getvalue())
+        return lote.processar(itens)
+
+    def _aba(self, dados, nome="Produtos da planilha"):
+        import openpyxl
+        wb = openpyxl.load_workbook(io.BytesIO(dados))
+        if nome not in wb.sheetnames:
+            return None
+        return [l for l in wb[nome].iter_rows(values_only=True)]
+
+    def test_produto_que_divide_ncm_nao_some(self):
+        l = self._lote([
+            ["Codigo", "NCM", "Descricao do produto"],
+            ["P-1", "0101.21.00", "Cavalo reprodutor Mangalarga"],
+            ["P-2", "0101.21.00", "Egua reprodutora Quarto de Milha"],
+        ])
+        self.assertEqual(len(l["resultados"]), 1, "um NCM so, como antes")
+        produtos = lote.linhas_produtos(l)
+        self.assertEqual([p["Produto"] for p in produtos],
+                         ["Cavalo reprodutor Mangalarga",
+                          "Egua reprodutora Quarto de Milha"])
+
+    def test_descricao_sem_codigo_de_produto_tambem_vale(self):
+        """Planilha so com nome do produto: o filtro exigia codigo e a
+        descricao se perdia inteira."""
+        l = self._lote([
+            ["NCM", "Descricao do produto"],
+            ["0101.21.00", "Cavalo reprodutor"],
+        ])
+        self.assertEqual([p["Produto"] for p in lote.linhas_produtos(l)],
+                         ["Cavalo reprodutor"])
+
+    def test_cada_produto_leva_a_classificacao_do_seu_ncm(self):
+        l = self._lote([
+            ["Codigo", "NCM", "Descricao do produto"],
+            ["P-1", "0101.21.00", "Cavalo reprodutor"],
+            ["P-3", "0201.10.00", "Carcaca bovina"],
+        ])
+        por_produto = {p["Produto"]: p for p in lote.linhas_produtos(l)}
+        resumo = {r["NCM"]: r for r in lote.linhas_resumo(l)}
+        for nome, linha in por_produto.items():
+            igual = resumo[linha["NCM"]]
+            self.assertEqual(linha["Enquadramento"], igual["Enquadramento"], nome)
+            self.assertEqual(linha["cClassTrib"], igual["cClassTrib"], nome)
+            self.assertEqual(linha["Descrição do NCM"], igual["Descrição"], nome)
+
+    def test_a_aba_entra_no_excel(self):
+        l = self._lote([
+            ["Codigo", "NCM", "Descricao do produto"],
+            ["P-1", "0101.21.00", "Cavalo reprodutor"],
+        ])
+        linhas = self._aba(relatorio.gerar_xlsx_lote(l))
+        self.assertIsNotNone(linhas, "a aba de produtos tem de existir")
+        self.assertEqual(linhas[0][:4],
+                         ("Código", "Produto", "NCM", "Descrição do NCM"))
+        self.assertEqual(linhas[1][:3], ("P-1", "Cavalo reprodutor", "0101.21.00"))
+
+    def test_sem_produto_nao_inventa_aba(self):
+        """Lista digitada nao tem produto: a aba nao deve aparecer vazia."""
+        l = lote.processar(lote.de_texto("0101.21.00"))
+        self.assertIsNone(self._aba(relatorio.gerar_xlsx_lote(l)))
+
+    def test_as_abas_por_ncm_seguem_como_estavam(self):
+        """O pedido foi acrescentar, nao mexer no que ja existe."""
+        l = self._lote([
+            ["Codigo", "NCM", "Descricao do produto"],
+            ["P-1", "0101.21.00", "Cavalo reprodutor"],
+            ["P-2", "0101.21.00", "Egua reprodutora"],
+        ])
+        import openpyxl
+        wb = openpyxl.load_workbook(io.BytesIO(relatorio.gerar_xlsx_lote(l)))
+        self.assertEqual(wb.sheetnames,
+                         ["Resumo por NCM", "Detalhado", "Produtos da planilha",
+                          "Indicadores", "Fontes"])
+        # uma linha de cabecalho e uma de NCM: a deduplicacao continua
+        self.assertEqual(wb["Resumo por NCM"].max_row, 2)
+
+    def test_a_tela_nao_promete_salvar_o_que_o_catalogo_recusa(self):
+        """`produtos` passou a aceitar produto so com nome, para a exportacao.
+
+        O botao do catalogo e a contagem liam essa mesma lista, entao a tela
+        passava a oferecer "salvar 1 produto" num lote que gravaria zero - e
+        `app/main.py` ja documentava o contrario: sem codigo na planilha, o
+        botao nem aparece.
+        """
+        l = self._lote([
+            ["NCM", "Descricao do produto"],
+            ["0101.21.00", "Cavalo reprodutor"],
+        ])
+        self.assertEqual(len(l["produtos"]), 1, "existe para a exportacao")
+        self.assertEqual(lote.produtos_com_codigo(l), [],
+                         "mas nao existe para o catalogo")
+
+    def test_planilha_mista_nao_infla_a_contagem(self):
+        """Com codigo em parte das linhas, a tela contava as duas."""
+        l = self._lote([
+            ["Codigo", "NCM", "Descricao do produto"],
+            ["P-1", "0101.21.00", "Cavalo"],
+            ["", "0201.10.00", "Carcaca sem codigo"],
+        ])
+        self.assertEqual(len(l["produtos"]), 2, "os dois saem na exportacao")
+        self.assertEqual([p["codigo"] for p in lote.produtos_com_codigo(l)], ["P-1"])
+        self.assertEqual(len(lote.itens_para_catalogo(l)), 1,
+                         "a contagem da tela tem de bater com o que grava")
+
+    def test_o_catalogo_continua_exigindo_codigo(self):
+        """`produtos` passou a aceitar so-descricao, para a exportacao. O
+        catalogo e indexado por codigo e recusa quem nao tem, entao o produto
+        sem codigo tem de parar antes de chegar la."""
+        l = self._lote([
+            ["NCM", "Descricao do produto"],
+            ["0101.21.00", "Cavalo reprodutor"],
+        ])
+        self.assertEqual(lote.linhas_produtos(l)[0]["Produto"], "Cavalo reprodutor")
+        self.assertEqual(lote.itens_para_catalogo(l), [])
+
+
 class TestCatalogoDeProdutos(unittest.TestCase):
     """Gravacao do catalogo com impersonacao por transacao."""
 
