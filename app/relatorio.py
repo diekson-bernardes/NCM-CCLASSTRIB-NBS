@@ -334,7 +334,8 @@ CABECALHO_LOTE = ["Referência"] + CABECALHO_NCM
 
 def gerar_xlsx_lote(lote: dict) -> bytes:
     """Planilha do lote: visao por NCM, detalhamento, indicadores e fontes."""
-    from .lote import COLUNAS_RESUMO, linhas_detalhe as detalhe, linhas_resumo
+    from .lote import (COLUNAS_PRODUTOS, COLUNAS_RESUMO,
+                       linhas_detalhe as detalhe, linhas_produtos, linhas_resumo)
 
     wb = Workbook()
     ws = wb.active
@@ -363,6 +364,24 @@ def gerar_xlsx_lote(lote: dict) -> bytes:
     wsd.auto_filter.ref = wsd.dimensions
     _ajusta(wsd, {1: 30, 2: 14, 3: 50, 4: 9, 5: 26, 6: 18, 7: 14, 8: 70, 9: 12,
                   10: 45, 11: 12, 12: 28, 13: 14, 14: 14, 15: 26, 16: 45, 17: 45})
+
+    # Aba por produto: so existe quando a planilha trouxe produto (codigo ou
+    # nome). As abas acima deduplicam por NCM; esta devolve cada linha da
+    # planilha, que e o que o cliente reconhece como "os meus produtos".
+    produtos = linhas_produtos(lote)
+    if produtos:
+        wsp = wb.create_sheet("Produtos da planilha")
+        wsp.append(COLUNAS_PRODUTOS)
+        for celula in wsp[1]:
+            celula.font = Font(bold=True, color="FFFFFF")
+            celula.fill = _AZUL
+            celula.alignment = Alignment(vertical="center", wrap_text=True)
+        for linha in produtos:
+            wsp.append([linha.get(c, "") for c in COLUNAS_PRODUTOS])
+        wsp.freeze_panes = "A2"
+        wsp.auto_filter.ref = wsp.dimensions
+        _ajusta(wsp, {1: 18, 2: 46, 3: 14, 4: 50, 5: 9, 6: 22, 7: 34, 8: 26,
+                      9: 14, 10: 14, 11: 14, 12: 16, 13: 16})
 
     r = lote["resumo"]
     wsi = wb.create_sheet("Indicadores")
