@@ -552,6 +552,16 @@ def montar(fila: dict, resultados: list[dict]) -> dict:
     }
 
 
+def produtos_com_codigo(lote: dict) -> list[dict]:
+    """Os produtos que o catalogo aceita: ele e indexado por codigo.
+
+    `produtos` aceita produto so com nome, para a exportacao por produto. Quem
+    decide botao, contagem e gravacao do catalogo pergunta aqui - senao a tela
+    promete salvar o que o catalogo vai recusar, e a conta sai inflada.
+    """
+    return [p for p in lote.get("produtos", []) if (p.get("codigo") or "").strip()]
+
+
 def itens_para_catalogo(lote: dict) -> list[dict]:
     """Casa cada produto da planilha com o resultado do seu NCM.
 
@@ -565,11 +575,8 @@ def itens_para_catalogo(lote: dict) -> list[dict]:
         {"codigo": produto["codigo"],
          "descricao": produto.get("descricao", ""),
          "resultado": por_ncm[produto["ncm"]]}
-        for produto in lote.get("produtos", [])
-        # o catalogo e indexado por codigo de produto e recusa quem nao tem;
-        # `produtos` agora aceita so-descricao, para a exportacao, e e aqui
-        # que esse produto para - o caminho do catalogo segue igual
-        if produto["ncm"] in por_ncm and produto["codigo"]
+        for produto in produtos_com_codigo(lote)
+        if produto["ncm"] in por_ncm
     ]
 
 

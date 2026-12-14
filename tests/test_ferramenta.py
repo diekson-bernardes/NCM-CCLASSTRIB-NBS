@@ -2916,6 +2916,34 @@ class TestProdutosNaExportacao(unittest.TestCase):
         # uma linha de cabecalho e uma de NCM: a deduplicacao continua
         self.assertEqual(wb["Resumo por NCM"].max_row, 2)
 
+    def test_a_tela_nao_promete_salvar_o_que_o_catalogo_recusa(self):
+        """`produtos` passou a aceitar produto so com nome, para a exportacao.
+
+        O botao do catalogo e a contagem liam essa mesma lista, entao a tela
+        passava a oferecer "salvar 1 produto" num lote que gravaria zero - e
+        `app/main.py` ja documentava o contrario: sem codigo na planilha, o
+        botao nem aparece.
+        """
+        l = self._lote([
+            ["NCM", "Descricao do produto"],
+            ["0101.21.00", "Cavalo reprodutor"],
+        ])
+        self.assertEqual(len(l["produtos"]), 1, "existe para a exportacao")
+        self.assertEqual(lote.produtos_com_codigo(l), [],
+                         "mas nao existe para o catalogo")
+
+    def test_planilha_mista_nao_infla_a_contagem(self):
+        """Com codigo em parte das linhas, a tela contava as duas."""
+        l = self._lote([
+            ["Codigo", "NCM", "Descricao do produto"],
+            ["P-1", "0101.21.00", "Cavalo"],
+            ["", "0201.10.00", "Carcaca sem codigo"],
+        ])
+        self.assertEqual(len(l["produtos"]), 2, "os dois saem na exportacao")
+        self.assertEqual([p["codigo"] for p in lote.produtos_com_codigo(l)], ["P-1"])
+        self.assertEqual(len(lote.itens_para_catalogo(l)), 1,
+                         "a contagem da tela tem de bater com o que grava")
+
     def test_o_catalogo_continua_exigindo_codigo(self):
         """`produtos` passou a aceitar so-descricao, para a exportacao. O
         catalogo e indexado por codigo e recusa quem nao tem, entao o produto

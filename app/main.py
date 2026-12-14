@@ -722,7 +722,8 @@ def _tela_lote(lote: dict, token: str, pagina: int = 1, **extra):
     # plataforma seria desperdicio em toda consulta em lote
     clientes = []
     erro_catalogo = ""
-    if lote["produtos"] and auth.pode_acessar(g.usuario, "catalogo") \
+    para_catalogo = mod_lote.produtos_com_codigo(lote)
+    if para_catalogo and auth.pode_acessar(g.usuario, "catalogo") \
             and mod_catalogo.disponivel() and _identidade():
         try:
             clientes = mod_catalogo.clientes(_identidade())
@@ -733,6 +734,7 @@ def _tela_lote(lote: dict, token: str, pagina: int = 1, **extra):
         "ncm_lote.html",
         limite=mod_lote.LIMITE_ITENS,
         lote=lote,
+        para_catalogo=len(para_catalogo),
         itens_pagina=da_pagina,
         pagina=pagina,
         paginas=paginas,
