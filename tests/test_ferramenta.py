@@ -4232,5 +4232,299 @@ class TestLoginPeloSupabase(unittest.TestCase):
         self.assertNotIn("inválidos", corpo)
 
 
+class TestInstanciaDesatualizada(unittest.TestCase):
+    """Um processo que subiu antes do usuario existir tem de aprender depois.
+
+    Producao mostrou o sintoma: GET /usuarios/editar/<email> respondeu 200 e,
+    22 s depois, o POST do mesmo endereco respondeu 404. Sao instancias
+    diferentes do mesmo deploy - e a que recebeu o POST tinha lido o cadastro
+    antes de a conta existir. Com o Supabase, a conta nasce no login, entao
+    isso deixou de ser raro.
+    """
+
+    def setUp(self) -> None:
+        self.real = armazenamento.armazem()
+        pasta = pathlib.Path(tempfile.mkdtemp())
+        armazenamento.redefinir(armazenamento.ArmazemArquivo(
+            {"usuarios": pasta / "usuarios.json", "uso": pasta / "uso.json"}))
+        self.addCleanup(armazenamento.redefinir, self.real)
+        self._carregado = auth._USUARIOS_CARREGADOS
+        self._usuarios = {k: dict(v) for k, v in auth.USUARIOS.items()}
+        self.addCleanup(self._devolve)
+
+    def _devolve(self):
+        auth.USUARIOS.clear()
+        auth.USUARIOS.update(self._usuarios)
+        auth._USUARIOS_CARREGADOS = self._carregado
+
+    def _outra_instancia_cria(self, login):
+        """Grava no banco como se fosse outro processo."""
+        guardados = {k: dict(v) for k, v in auth.USUARIOS.items()}
+        auth.USUARIOS[login] = {
+            "nome": "Fulana", "papel": "plataforma", "limite": None,
+            "rotinas": [], "hash": "", "env": "", "supabase_user_id": "",
+            "env_uid": "", "origem": "supabase", "criado_em": "hoje"}
+        auth._grava_usuarios()
+        auth.USUARIOS.clear()
+        auth.USUARIOS.update(guardados)  # esta instancia nao viu nada
+
+    def test_usuario_criado_noutra_instancia_e_encontrado(self):
+        # O cadastro precisa existir antes, senao a leitura inicial falha, a
+        # flag fica em False e o teste passaria sem exercitar a releitura.
+        auth._grava_usuarios()
+        auth._USUARIOS_CARREGADOS = False
+        auth._busca_login("admin")  # esta instancia le o cadastro agora
+        self.assertTrue(auth._USUARIOS_CARREGADOS, "a leitura inicial tem de valer")
+        self._outra_instancia_cria("fulana@exemplo.com")
+        self.assertIsNotNone(
+            auth.obter("fulana@exemplo.com"),
+            "quem existe no banco nao pode virar 404 por causa da instancia")
+
+    def test_leitura_que_falha_nao_envenena_o_processo(self):
+        """Antes a flag era marcada ANTES de ler: uma falha passageira deixava
+        o processo sem usuario nenhum ate ser reciclado."""
+
+        class Mudo:
+            persistente, destino, erro = True, "banco", ""
+
+            def ler(self, _):
+                return None
+
+            def gravar(self, *_):
+                return True
+
+        armazenamento.redefinir(Mudo())
+        auth._USUARIOS_CARREGADOS = False
+        auth._busca_login("ninguem")
+        self.assertFalse(auth._USUARIOS_CARREGADOS)
+
+
+class _ComSupabase(unittest.TestCase):
+    """Base: Supabase ligado, rede de mentira, ambiente devolvido no fim."""
+
+    EMAIL = "fulano@exemplo.com"
+    UUID = "7c9e1b2a-4d3f-4a85-9b61-0e2d5c8f4a17"
+    VARIAVEIS = ("RTC_SUPABASE_URL", "RTC_SUPABASE_ANON_KEY",
+                 "RTC_ADMIN_SUPABASE", "RTC_SENHA_EMERGENCIA")
+
+    def setUp(self) -> None:
+        self._entrar = supabase_auth.entrar
+        self._abrir = supabase_auth._abrir
+        self._ambiente = {v: os.environ.get(v) for v in self.VARIAVEIS}
+        os.environ["RTC_SUPABASE_URL"] = "https://exemplo.supabase.co"
+        os.environ["RTC_SUPABASE_ANON_KEY"] = "sb_publishable_qualquer"
+        for variavel in ("RTC_ADMIN_SUPABASE", "RTC_SENHA_EMERGENCIA"):
+            os.environ.pop(variavel, None)
+
+    def tearDown(self) -> None:
+        supabase_auth.entrar = self._entrar
+        supabase_auth._abrir = self._abrir
+        for variavel, valor in self._ambiente.items():
+            if valor is None:
+                os.environ.pop(variavel, None)
+            else:
+                os.environ[variavel] = valor
+        for login in list(auth.USUARIOS):
+            if login not in auth.EMBUTIDOS:
+                auth.USUARIOS.pop(login, None)
+        auth._grava_usuarios()
+        auth.zerar()
+
+
+class TestQuebraVidro(_ComSupabase):
+    """O administrador de emergencia: so quando a plataforma nao responde.
+
+    A autoridade unica existe para que derrubar a rede nao rebaixe a
+    autenticacao ao hash local. O quebra-vidro reabre isso de proposito, e estes
+    testes fixam o quanto: so falha de servico, so o `admin`, so com a variavel.
+    """
+
+    def _fora_do_ar(self):
+        def cai(*_):
+            raise supabase_auth.ServicoIndisponivel("fora do ar")
+
+        supabase_auth.entrar = cai
+
+    def _recusa(self):
+        supabase_auth.entrar = lambda *_: None
+
+    def test_senha_recusada_pela_plataforma_nao_abre_o_quebra_vidro(self):
+        """O caso que importa: a porta so abre quando NAO houve resposta.
+
+        Se bastasse errar a senha para cair no hash local, o quebra-vidro seria
+        um segundo jeito de entrar, sempre disponivel.
+        """
+        os.environ["RTC_SENHA_EMERGENCIA"] = "chave-de-emergencia"
+        self._recusa()
+        self.assertIsNone(auth.autenticar("admin", "chave-de-emergencia"))
+
+    def test_com_a_plataforma_fora_do_ar_o_admin_entra(self):
+        os.environ["RTC_SENHA_EMERGENCIA"] = "chave-de-emergencia"
+        self._fora_do_ar()
+        usuario = auth.autenticar("admin", "chave-de-emergencia")
+        self.assertIsNotNone(usuario)
+        self.assertEqual(usuario["login"], "admin")
+        self.assertEqual(usuario["papel"], "administrador")
+
+    def test_sem_a_variavel_nao_ha_caminho_nenhum(self):
+        """Falha fechada: o padrao e a porta fechada, nao aberta."""
+        self._fora_do_ar()
+        with self.assertRaises(supabase_auth.ServicoIndisponivel):
+            auth.autenticar("admin", "chave-de-emergencia")
+
+    def test_sem_a_variavel_senha_vazia_tambem_nao_entra(self):
+        """A guarda do `if not combinada` e o que impede isto.
+
+        Sem ela, compare_digest("", "") e verdadeiro: com a variavel ausente,
+        `admin` com senha vazia entraria como administrador assim que a
+        plataforma ficasse fora do ar. O formulario exige senha, mas um POST
+        direto nao.
+        """
+        self._fora_do_ar()
+        for senha in ("", None):
+            with self.subTest(senha=senha):
+                with self.assertRaises(supabase_auth.ServicoIndisponivel):
+                    auth.autenticar("admin", senha)
+
+    def test_senha_de_emergencia_errada_continua_sendo_servico_fora_do_ar(self):
+        """Nao vira "senha invalida": o servico esta fora do ar de verdade."""
+        os.environ["RTC_SENHA_EMERGENCIA"] = "chave-de-emergencia"
+        self._fora_do_ar()
+        with self.assertRaises(supabase_auth.ServicoIndisponivel):
+            auth.autenticar("admin", "outra-coisa")
+
+    def test_o_quebra_vidro_nao_serve_a_outro_login(self):
+        os.environ["RTC_SENHA_EMERGENCIA"] = "chave-de-emergencia"
+        self._fora_do_ar()
+        for login in ("Cliente", "Teste"):
+            with self.subTest(login=login):
+                with self.assertRaises(supabase_auth.ServicoIndisponivel):
+                    auth.autenticar(login, "chave-de-emergencia")
+
+    def test_a_tela_de_login_mostra_entrada_e_nao_erro(self):
+        os.environ["RTC_SENHA_EMERGENCIA"] = "chave-de-emergencia"
+        self._fora_do_ar()
+        resposta = app.test_client().post(
+            "/entrar", data={"login": "admin", "senha": "chave-de-emergencia"})
+        self.assertEqual(resposta.status_code, 302)
+
+    def test_a_senha_de_emergencia_aceita_acento(self):
+        """compare_digest so aceita str ASCII: com acento ele levanta TypeError.
+
+        O `==` que havia antes comparava qualquer coisa, entao trocar por
+        compare_digest sem passar para bytes quebraria o login de quem tem
+        acento na senha - um 500, nao um "senha invalida".
+        """
+        os.environ["RTC_SENHA_EMERGENCIA"] = "senhá-com-acento"
+        self._fora_do_ar()
+        usuario = auth.autenticar("admin", "senhá-com-acento")
+        self.assertIsNotNone(usuario)
+        self.assertEqual(usuario["papel"], "administrador")
+
+    def test_a_tela_de_login_nao_recusa_o_admin_antes_de_enviar(self):
+        """Com type="email" o navegador barraria `admin` no proprio formulario.
+
+        O quebra-vidro so serve na emergencia, e e justamente ai que ele
+        precisa passar pela tela de verdade. Um teste que faz POST direto nao
+        enxerga essa validacao - este olha o campo.
+        """
+        corpo = app.test_client().get("/entrar").get_data(as_text=True)
+        campo = [l for l in corpo.splitlines() if 'name="login"' in l][0]
+        self.assertNotIn('type="email"', campo)
+
+    def test_armada_so_quando_ha_variavel(self):
+        self.assertFalse(auth.emergencia_armada())
+        os.environ["RTC_SENHA_EMERGENCIA"] = "chave-de-emergencia"
+        self.assertTrue(auth.emergencia_armada())
+
+
+class TestRecuperacaoDeSenha(_ComSupabase):
+    """Pedir o e-mail de recuperacao, sem entregar quem tem conta."""
+
+    def test_a_resposta_e_a_mesma_exista_ou_nao_a_conta(self):
+        """Dizer "esse e-mail nao existe" entregaria a lista de quem tem conta."""
+        supabase_auth._abrir = lambda _: RespostaFalsa({})
+        cliente = app.test_client()
+        existe = cliente.post("/senha/recuperar", data={"email": self.EMAIL})
+        # o GoTrue responde 200 nos dois casos; o que nao pode e a tela diferir
+        naoexiste = cliente.post("/senha/recuperar",
+                                 data={"email": "ninguem@exemplo.com"})
+        self.assertEqual(existe.status_code, naoexiste.status_code)
+        self.assertEqual(existe.get_data(as_text=True),
+                         naoexiste.get_data(as_text=True))
+
+    def test_limite_de_pedidos_vira_recado_e_nao_erro_cru(self):
+        def demais(_):
+            raise _erro_http(429, {"msg": "too many requests"})
+
+        supabase_auth._abrir = demais
+        resposta = app.test_client().post("/senha/recuperar",
+                                          data={"email": self.EMAIL})
+        self.assertEqual(resposta.status_code, 429)
+        self.assertIn("Espere um minuto", resposta.get_data(as_text=True))
+
+    def test_servico_fora_do_ar_nao_vira_pedido_enviado(self):
+        def cai(_):
+            raise OSError("sem rota para o host")
+
+        supabase_auth._abrir = cai
+        resposta = app.test_client().post("/senha/recuperar",
+                                          data={"email": self.EMAIL})
+        self.assertEqual(resposta.status_code, 503)
+        self.assertNotIn("acabou de ser enviado", resposta.get_data(as_text=True))
+
+    def test_o_pedido_leva_o_endereco_de_volta(self):
+        """Sem redirect_to o link do e-mail nao sabe para onde trazer a pessoa."""
+        vistos = []
+        supabase_auth._abrir = lambda r: vistos.append(r.full_url) or RespostaFalsa({})
+        app.test_client().post("/senha/recuperar", data={"email": self.EMAIL})
+        self.assertIn("/auth/v1/recover", vistos[0])
+        self.assertIn("redirect_to=", vistos[0])
+        self.assertIn("senha", vistos[0])
+
+    def test_no_modo_local_as_telas_de_senha_nao_existem(self):
+        os.environ.pop("RTC_SUPABASE_URL", None)
+        cliente = app.test_client()
+        self.assertEqual(cliente.get("/senha/recuperar").status_code, 404)
+        self.assertEqual(cliente.get("/senha/nova").status_code, 404)
+        corpo = cliente.get("/entrar").get_data(as_text=True)
+        self.assertNotIn("/senha/recuperar", corpo)
+
+    def test_a_tela_da_nova_senha_nao_leva_senha_de_banco(self):
+        corpo = app.test_client().get("/senha/nova").get_data(as_text=True)
+        self.assertIn("exemplo.supabase.co", corpo)      # precisa do endereco
+        self.assertIn("sb_publishable_qualquer", corpo)  # e da chave publicavel
+        self.assertNotIn("postgresql://", corpo)
+
+
+class TestPainelNoModoSupabase(_ComSupabase):
+    """O painel nao pode oferecer o que nao funciona."""
+
+    def _admin(self):
+        os.environ["RTC_ADMIN_SUPABASE"] = self.EMAIL
+        supabase_auth.entrar = lambda e, s: {"uuid": self.UUID, "email": self.EMAIL}
+        cliente = app.test_client()
+        cliente.post("/entrar", data={"login": self.EMAIL, "senha": "qualquer"})
+        return cliente
+
+    def test_nao_oferece_criar_usuario_local(self):
+        """Criado aqui, ele nunca conseguiria entrar: autenticar nem ve o hash."""
+        corpo = self._admin().get("/usuarios").get_data(as_text=True)
+        self.assertNotIn("Criar usuário</button>", corpo)
+        self.assertIn("não há usuário para", corpo)
+
+    def test_no_modo_local_o_formulario_continua_la(self):
+        os.environ.pop("RTC_SUPABASE_URL", None)
+        corpo = cliente_logado("admin", "2026").get("/usuarios").get_data(as_text=True)
+        self.assertIn("Criar usuário</button>", corpo)
+
+    def test_mostra_o_estado_do_quebra_vidro(self):
+        corpo = self._admin().get("/usuarios").get_data(as_text=True)
+        self.assertIn("fechado", corpo)
+        os.environ["RTC_SENHA_EMERGENCIA"] = "chave-de-emergencia"
+        corpo = self._admin().get("/usuarios").get_data(as_text=True)
+        self.assertIn("armado", corpo)
+
+
 if __name__ == "__main__":
     unittest.main()

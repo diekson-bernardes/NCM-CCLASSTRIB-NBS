@@ -76,7 +76,23 @@
 </section>
 
 <section class="cartao">
-  <h2>Criar usuário</h2>
+  <h2>{% if por_email %}Como alguém ganha acesso{% else %}Criar usuário{% endif %}</h2>
+  {% if por_email %}
+  {# Com o Supabase como autoridade, `autenticar` nem chega a conferir hash
+     local: criar usuario aqui produziria alguem que nunca consegue entrar. #}
+  <p class="ajuda">
+    A entrada está pelo <strong>Supabase Auth</strong>, então não há usuário para
+    criar aqui — e nem senha para definir, porque ela mora na plataforma. Quem já
+    tem conta na plataforma entra com o e-mail dela e o cadastro aparece sozinho
+    nesta lista no primeiro acesso, <strong>sem rotina nenhuma liberada</strong>.
+    Abrir as rotinas é com você, no botão editar de cada linha.
+  </p>
+  <p class="ajuda">
+    Quem entra como administrador vem de <code>RTC_ADMIN_SUPABASE</code>, a lista
+    de e-mails no servidor. A lista manda nos dois sentidos: sair dela rebaixa o
+    usuário no próximo acesso.
+  </p>
+  {% else %}
   <p class="ajuda">
     O usuário criado tem perfil de cliente e enxerga apenas as rotinas marcadas abaixo —
     o menu se ajusta ao que ele pode acessar. A cota vai de 50 em 50 consultas, ou pode
@@ -143,6 +159,7 @@
       <button type="submit">Criar usuário</button>
     </div>
   </form>
+  {% endif %}
 </section>
 
 <section class="cartao">
@@ -200,6 +217,31 @@
     {% endif %}
   </p>
 
+  {% if por_email %}
+  <h2>Senhas, no modo Supabase</h2>
+  <p class="ajuda">
+    Nenhuma senha é conferida aqui. Trocar, recuperar e revogar são da plataforma,
+    e os logins locais — inclusive os fixos — não valem enquanto este modo estiver
+    ligado. Para voltar a eles, retire <code>RTC_SUPABASE_URL</code> e
+    <code>RTC_SUPABASE_ANON_KEY</code> do servidor; os cadastros locais continuam
+    guardados e voltam a valer.
+  </p>
+  <p class="ajuda">
+    Quebra-vidro:
+    {% if emergencia %}
+    <span class="tag media">armado</span>
+    <code>RTC_SENHA_EMERGENCIA</code> está definida, então o login
+    <code>admin</code> entra com ela <strong>se</strong> a plataforma não
+    conseguir responder. Senha recusada pela plataforma continua sendo recusa.
+    Retire a variável quando não precisar mais — ela é um segundo caminho de
+    entrada.
+    {% else %}
+    <span class="tag alta">fechado</span>
+    não há <code>RTC_SENHA_EMERGENCIA</code> definida. Se a plataforma cair,
+    ninguém entra até ela voltar.
+    {% endif %}
+  </p>
+  {% else %}
   <h2>Como trocar as senhas em produção</h2>
   <p class="ajuda">
     As senhas dos usuários fixos ficam gravadas como hash no código. No servidor, defina as
@@ -208,6 +250,7 @@
     <code>RTC_SECRET_KEY</code> para que as sessões sobrevivam a um reinício. As senhas dos
     usuários criados aqui também são guardadas apenas como hash.
   </p>
+  {% endif %}
 
   <h2>Identificador no Supabase</h2>
   <p class="ajuda">

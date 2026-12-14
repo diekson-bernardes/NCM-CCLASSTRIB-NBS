@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Entrar — Classificador da Reforma Tributária</title>
+  <title>{% block titulo %}Entrar{% endblock %} — Classificador da Reforma Tributária</title>
   <script>
     try { var t = localStorage.getItem('ntw-tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
@@ -36,23 +36,33 @@
         </div>
       </div>
 
+      {% block painel %}
       <form class="login-form" method="post" action="{{ url_for('entrar') }}">
         <h2>Entrar</h2>
         {% if erro %}<div class="alerta erro">{{ erro }}</div>{% endif %}
         <input type="hidden" name="proxima" value="{{ proxima or '' }}">
         <label class="campo">
           <span>{{ "E-mail" if por_email else "Usuário" }}</span>
-          <input type="{{ "email" if por_email else "text" }}" name="login"
-                 value="{{ login or '' }}" autocomplete="username"
-                 autofocus required>
+          {# type="email" faria o navegador recusar o login `admin` antes de
+             enviar, e com ele o quebra-vidro - que so serve na emergencia, e
+             justamente ai nao daria para usar. Quem valida e o servidor;
+             inputmode mantem o teclado certo no celular. #}
+          <input type="text" name="login" value="{{ login or '' }}"
+                 {% if por_email %}inputmode="email"{% endif %}
+                 autocomplete="username" autofocus required>
         </label>
         <label class="campo">
           <span>Senha</span>
           <input type="password" name="senha" autocomplete="current-password" required>
         </label>
         <button type="submit">Entrar no sistema</button>
+        {% if por_email %}
+        <small class="dica">Acesso restrito. <a href="{{ url_for('senha_recuperar') }}">Esqueci minha senha</a></small>
+        {% else %}
         <small class="dica">Acesso restrito. Esqueceu a senha? Fale com o administrador.</small>
+        {% endif %}
       </form>
+      {% endblock %}
     </div>
   </div></main>
 

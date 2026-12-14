@@ -32,6 +32,7 @@ buscar nas tabelas e baixar um relatorio ja gerado nao consomem cota.
 
 from __future__ import annotations
 
+import hmac
 import os
 import threading
 import uuid as _uuid
@@ -148,13 +149,25 @@ _USUARIOS_CARREGADOS = False
 # ------------------------------------------------------------------ usuarios
 
 
-def _carrega_usuarios() -> None:
-    """Traz para a memoria os usuarios criados pelo administrador."""
+def _carrega_usuarios(forcar: bool = False) -> None:
+    """Traz para a memoria os usuarios criados pelo administrador.
+
+    `forcar` rele mesmo que este processo ja tenha lido. Num host sem servidor
+    cada instancia e um processo com a sua copia, e quem entra pelo Supabase
+    nasce no login - noutra instancia. Sem reler, uma instancia que subiu antes
+    do usuario existir nunca saberia dele, e a rota de editar responderia 404
+    para um usuario que esta gravado.
+    """
     global _USUARIOS_CARREGADOS
-    if _USUARIOS_CARREGADOS:
+    if _USUARIOS_CARREGADOS and not forcar:
+        return
+    dados = armazenamento.armazem().ler("usuarios")
+    if dados is None:
+        # Leitura falhou. Nao marque como carregado: antes isto era marcado
+        # ANTES de ler, e uma falha passageira deixava o processo sem usuario
+        # nenhum ate ser reciclado.
         return
     _USUARIOS_CARREGADOS = True
-    dados = armazenamento.armazem().ler("usuarios") or {}
     for login, registro in (dados.get("usuarios") or {}).items():
         if login in EMBUTIDOS:
             continue
@@ -190,14 +203,25 @@ def _grava_usuarios() -> None:
     )
 
 
-def _busca_login(login: str) -> str | None:
-    """Aceita o login sem diferenciar maiusculas (admin, Admin, ADMIN)."""
-    _carrega_usuarios()
-    alvo = (login or "").strip().casefold()
+def _procura(alvo: str) -> str | None:
     for nome in USUARIOS:
         if nome.casefold() == alvo:
             return nome
     return None
+
+
+def _busca_login(login: str) -> str | None:
+    """Aceita o login sem diferenciar maiusculas (admin, Admin, ADMIN)."""
+    _carrega_usuarios()
+    alvo = (login or "").strip().casefold()
+    achado = _procura(alvo)
+    if achado:
+        return achado
+    # Nao achou: pode ser que outra instancia o tenha criado depois que esta
+    # leu. Custa uma leitura por procura falha - e o preco de nao responder
+    # 404 para quem existe.
+    _carrega_usuarios(forcar=True)
+    return _procura(alvo)
 
 
 def validar_limite(valor: str | int | None) -> int | None:
@@ -424,16 +448,61 @@ def registrar_do_supabase(email: str, identificador: str) -> dict | None:
     return obter(nome)
 
 
+LOGIN_EMERGENCIA = "admin"
+VARIAVEL_EMERGENCIA = "RTC_SENHA_EMERGENCIA"
+
+
+def _confere_segredo(enviado: str, esperado: str) -> bool:
+    """Compara em tempo constante, aceitando acento.
+
+    compare_digest so aceita str ASCII: com "senhá" ele levanta TypeError em vez
+    de comparar, e o login quebraria para quem tem acento na senha. Em bytes
+    UTF-8 ele compara qualquer coisa.
+    """
+    return hmac.compare_digest((enviado or "").encode("utf-8"),
+                               (esperado or "").encode("utf-8"))
+
+
+def emergencia_armada() -> bool:
+    """Ha senha de emergencia configurada (a tela de Usuarios mostra isto)."""
+    return bool(os.environ.get(VARIAVEL_EMERGENCIA, ""))
+
+
+def _emergencia_confere(login: str, senha: str) -> bool:
+    """Quebra-vidro para o administrador entrar com o Supabase fora do ar.
+
+    So e consultado quando o Supabase NAO conseguiu responder. Quando ele
+    responde que a senha nao confere, a resposta e nao - senao este caminho
+    seria um segundo jeito de entrar, sempre disponivel, e a autoridade unica
+    deixaria de existir.
+
+    Sem RTC_SENHA_EMERGENCIA definida nao ha caminho nenhum: o padrao e a porta
+    fechada, nao aberta.
+    """
+    combinada = os.environ.get(VARIAVEL_EMERGENCIA, "")
+    if not combinada:
+        return False
+    if _busca_login(login) != LOGIN_EMERGENCIA:
+        return False  # so o administrador de fabrica, nunca outro login
+    return _confere_segredo(senha, combinada)
+
+
 def autenticar(login: str, senha: str) -> dict | None:
     """Confere a credencial. None quando nao confere.
 
     Com o Supabase Auth configurado ele e a unica autoridade: nao ha queda para
     o hash local, senao bastaria derrubar a rede para rebaixar a autenticacao.
     Servico fora do ar levanta supabase_auth.ServicoIndisponivel, que a rota de
-    login traduz numa mensagem diferente de "senha invalida".
+    login traduz numa mensagem diferente de "senha invalida" - a menos que o
+    quebra-vidro de `_emergencia_confere` esteja armado e case.
     """
     if supabase_auth.configurado():
-        conta = supabase_auth.entrar(login, senha)
+        try:
+            conta = supabase_auth.entrar(login, senha)
+        except supabase_auth.ServicoIndisponivel:
+            if not _emergencia_confere(login, senha):
+                raise  # segue sendo "a plataforma nao respondeu", para todos
+            return obter(LOGIN_EMERGENCIA)
         if not conta:
             return None
         return registrar_do_supabase(conta["email"], conta["uuid"])
@@ -449,7 +518,9 @@ def autenticar(login: str, senha: str) -> dict | None:
 
     senha_ambiente = os.environ.get(usuario["env"], "")
     if senha_ambiente:
-        confere = senha == senha_ambiente
+        # tempo constante no lugar de ==, que para no primeiro byte diferente
+        # e vaza o tamanho do prefixo certo
+        confere = _confere_segredo(senha, senha_ambiente)
     else:
         confere = check_password_hash(usuario["hash"], senha or "")
     if not confere:

@@ -53,7 +53,7 @@ if os.environ.get("RTC_ATRAS_DE_PROXY", "1") != "0":
 app.secret_key = os.environ.get("RTC_SECRET_KEY") or secrets.token_hex(32)
 
 # Telas abertas (sem login) e acoes que consomem cota de consulta
-LIVRES = {"entrar", "sair", "static"}
+LIVRES = {"entrar", "sair", "static", "senha_recuperar", "senha_nova"}
 CONSOME_COTA = {"analisar", "ncm_detalhe", "ncm_lote", "detalhe_cnae",
                 "pgdas_registrar"}
 
@@ -236,6 +236,53 @@ def sair():
     return redirect(url_for("entrar"))
 
 
+@app.route("/senha/recuperar", methods=["GET", "POST"])
+def senha_recuperar():
+    """Pede ao Supabase o e-mail de recuperacao. So existe no modo Supabase."""
+    if not mod_supabase_auth.configurado():
+        # No modo local quem troca senha e o administrador; nao ha o que pedir.
+        abort(404)
+    if request.method == "GET":
+        return render_template("senha_recuperar.html")
+
+    email = request.form.get("email", "")
+    try:
+        mod_supabase_auth.recuperar(
+            email, destino=url_for("senha_nova", _external=True))
+    except mod_supabase_auth.LimiteExcedido:
+        return render_template(
+            "senha_recuperar.html", email=email,
+            erro="Já houve um pedido há pouco. Espere um minuto e tente de novo."
+        ), 429
+    except mod_supabase_auth.ServicoIndisponivel:
+        return render_template(
+            "senha_recuperar.html", email=email,
+            erro="A plataforma não respondeu agora. Tente de novo em instantes."
+        ), 503
+
+    # A mesma resposta exista ou nao a conta: dizer que nao existe entregaria a
+    # lista de quem tem conta na plataforma.
+    return render_template("senha_recuperar.html", enviado=True)
+
+
+@app.get("/senha/nova")
+def senha_nova():
+    """Onde o link do e-mail cai, para gravar a senha nova.
+
+    O token vem no fragmento da URL (#access_token=...), que o navegador nao
+    manda ao servidor - por isso esta tela grava a senha pelo navegador, falando
+    direto com o Supabase. Sem JavaScript ela explica e manda trocar no painel
+    da plataforma.
+    """
+    if not mod_supabase_auth.configurado():
+        abort(404)
+    return render_template(
+        "senha_nova.html",
+        supabase_url=mod_supabase_auth.endereco(),
+        supabase_chave=mod_supabase_auth.chave_publica(),
+    )
+
+
 def _so_administrador():
     if g.usuario["papel"] != "administrador":
         abort(403)
@@ -249,6 +296,10 @@ def _tela_usuarios(erro: str = "", criado: str = "", formulario: dict | None = N
         opcoes=auth.opcoes_de_limite(),
         rotinas=auth.ROTINAS,
         armazenamento=armazenamento.situacao(),
+        # O painel muda de conversa conforme a autoridade: no modo Supabase nao
+        # ha usuario para criar nem senha para definir aqui.
+        por_email=mod_supabase_auth.configurado(),
+        emergencia=auth.emergencia_armada(),
         erro=erro,
         criado=criado,
         alterado=alterado,
