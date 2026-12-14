@@ -4232,6 +4232,73 @@ class TestLoginPeloSupabase(unittest.TestCase):
         self.assertNotIn("inválidos", corpo)
 
 
+class TestInstanciaDesatualizada(unittest.TestCase):
+    """Um processo que subiu antes do usuario existir tem de aprender depois.
+
+    Producao mostrou o sintoma: GET /usuarios/editar/<email> respondeu 200 e,
+    22 s depois, o POST do mesmo endereco respondeu 404. Sao instancias
+    diferentes do mesmo deploy - e a que recebeu o POST tinha lido o cadastro
+    antes de a conta existir. Com o Supabase, a conta nasce no login, entao
+    isso deixou de ser raro.
+    """
+
+    def setUp(self) -> None:
+        self.real = armazenamento.armazem()
+        pasta = pathlib.Path(tempfile.mkdtemp())
+        armazenamento.redefinir(armazenamento.ArmazemArquivo(
+            {"usuarios": pasta / "usuarios.json", "uso": pasta / "uso.json"}))
+        self.addCleanup(armazenamento.redefinir, self.real)
+        self._carregado = auth._USUARIOS_CARREGADOS
+        self._usuarios = {k: dict(v) for k, v in auth.USUARIOS.items()}
+        self.addCleanup(self._devolve)
+
+    def _devolve(self):
+        auth.USUARIOS.clear()
+        auth.USUARIOS.update(self._usuarios)
+        auth._USUARIOS_CARREGADOS = self._carregado
+
+    def _outra_instancia_cria(self, login):
+        """Grava no banco como se fosse outro processo."""
+        guardados = {k: dict(v) for k, v in auth.USUARIOS.items()}
+        auth.USUARIOS[login] = {
+            "nome": "Fulana", "papel": "plataforma", "limite": None,
+            "rotinas": [], "hash": "", "env": "", "supabase_user_id": "",
+            "env_uid": "", "origem": "supabase", "criado_em": "hoje"}
+        auth._grava_usuarios()
+        auth.USUARIOS.clear()
+        auth.USUARIOS.update(guardados)  # esta instancia nao viu nada
+
+    def test_usuario_criado_noutra_instancia_e_encontrado(self):
+        # O cadastro precisa existir antes, senao a leitura inicial falha, a
+        # flag fica em False e o teste passaria sem exercitar a releitura.
+        auth._grava_usuarios()
+        auth._USUARIOS_CARREGADOS = False
+        auth._busca_login("admin")  # esta instancia le o cadastro agora
+        self.assertTrue(auth._USUARIOS_CARREGADOS, "a leitura inicial tem de valer")
+        self._outra_instancia_cria("fulana@exemplo.com")
+        self.assertIsNotNone(
+            auth.obter("fulana@exemplo.com"),
+            "quem existe no banco nao pode virar 404 por causa da instancia")
+
+    def test_leitura_que_falha_nao_envenena_o_processo(self):
+        """Antes a flag era marcada ANTES de ler: uma falha passageira deixava
+        o processo sem usuario nenhum ate ser reciclado."""
+
+        class Mudo:
+            persistente, destino, erro = True, "banco", ""
+
+            def ler(self, _):
+                return None
+
+            def gravar(self, *_):
+                return True
+
+        armazenamento.redefinir(Mudo())
+        auth._USUARIOS_CARREGADOS = False
+        auth._busca_login("ninguem")
+        self.assertFalse(auth._USUARIOS_CARREGADOS)
+
+
 class _ComSupabase(unittest.TestCase):
     """Base: Supabase ligado, rede de mentira, ambiente devolvido no fim."""
 

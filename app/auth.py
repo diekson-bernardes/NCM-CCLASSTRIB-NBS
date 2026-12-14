@@ -149,13 +149,25 @@ _USUARIOS_CARREGADOS = False
 # ------------------------------------------------------------------ usuarios
 
 
-def _carrega_usuarios() -> None:
-    """Traz para a memoria os usuarios criados pelo administrador."""
+def _carrega_usuarios(forcar: bool = False) -> None:
+    """Traz para a memoria os usuarios criados pelo administrador.
+
+    `forcar` rele mesmo que este processo ja tenha lido. Num host sem servidor
+    cada instancia e um processo com a sua copia, e quem entra pelo Supabase
+    nasce no login - noutra instancia. Sem reler, uma instancia que subiu antes
+    do usuario existir nunca saberia dele, e a rota de editar responderia 404
+    para um usuario que esta gravado.
+    """
     global _USUARIOS_CARREGADOS
-    if _USUARIOS_CARREGADOS:
+    if _USUARIOS_CARREGADOS and not forcar:
+        return
+    dados = armazenamento.armazem().ler("usuarios")
+    if dados is None:
+        # Leitura falhou. Nao marque como carregado: antes isto era marcado
+        # ANTES de ler, e uma falha passageira deixava o processo sem usuario
+        # nenhum ate ser reciclado.
         return
     _USUARIOS_CARREGADOS = True
-    dados = armazenamento.armazem().ler("usuarios") or {}
     for login, registro in (dados.get("usuarios") or {}).items():
         if login in EMBUTIDOS:
             continue
@@ -191,14 +203,25 @@ def _grava_usuarios() -> None:
     )
 
 
-def _busca_login(login: str) -> str | None:
-    """Aceita o login sem diferenciar maiusculas (admin, Admin, ADMIN)."""
-    _carrega_usuarios()
-    alvo = (login or "").strip().casefold()
+def _procura(alvo: str) -> str | None:
     for nome in USUARIOS:
         if nome.casefold() == alvo:
             return nome
     return None
+
+
+def _busca_login(login: str) -> str | None:
+    """Aceita o login sem diferenciar maiusculas (admin, Admin, ADMIN)."""
+    _carrega_usuarios()
+    alvo = (login or "").strip().casefold()
+    achado = _procura(alvo)
+    if achado:
+        return achado
+    # Nao achou: pode ser que outra instancia o tenha criado depois que esta
+    # leu. Custa uma leitura por procura falha - e o preco de nao responder
+    # 404 para quem existe.
+    _carrega_usuarios(forcar=True)
+    return _procura(alvo)
 
 
 def validar_limite(valor: str | int | None) -> int | None:
