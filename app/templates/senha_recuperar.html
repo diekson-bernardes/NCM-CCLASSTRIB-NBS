@@ -1,0 +1,32 @@
+{% extends "login.html" %}
+{% block titulo %}Recuperar senha{% endblock %}
+{% block painel %}
+      <form class="login-form" method="post" action="{{ url_for('senha_recuperar') }}">
+        <h2>Recuperar senha</h2>
+        {% if erro %}<div class="alerta erro">{{ erro }}</div>{% endif %}
+        {% if enviado %}
+        {# A mesma resposta exista ou nao a conta: ver a rota. #}
+        <div class="alerta ok">
+          Se houver conta com esse e-mail, o link para definir uma senha nova
+          acabou de ser enviado. Confira também a caixa de spam.
+        </div>
+        <p class="dica">
+          O link vem da plataforma e vale por tempo limitado. Se não chegar em
+          alguns minutos, peça de novo.
+        </p>
+        <a class="botao" href="{{ url_for('entrar') }}">Voltar para a entrada</a>
+        {% else %}
+        <p class="dica">
+          Informe o e-mail da sua conta na plataforma. A senha é guardada lá, não
+          aqui — quem envia o link é a própria plataforma.
+        </p>
+        <label class="campo">
+          <span>E-mail</span>
+          <input type="email" name="email" value="{{ email or '' }}"
+                 autocomplete="username" autofocus required>
+        </label>
+        <button type="submit">Enviar o link</button>
+        <small class="dica"><a href="{{ url_for('entrar') }}">Voltar para a entrada</a></small>
+        {% endif %}
+      </form>
+{% endblock %}

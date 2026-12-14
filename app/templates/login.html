@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Entrar — Classificador da Reforma Tributária</title>
+  <title>{% block titulo %}Entrar{% endblock %} — Classificador da Reforma Tributária</title>
   <script>
     try { var t = localStorage.getItem('ntw-tema'); if (t) document.documentElement.dataset.theme = t; } catch (e) {}
   </script>
@@ -36,6 +36,7 @@
         </div>
       </div>
 
+      {% block painel %}
       <form class="login-form" method="post" action="{{ url_for('entrar') }}">
         <h2>Entrar</h2>
         {% if erro %}<div class="alerta erro">{{ erro }}</div>{% endif %}
@@ -51,8 +52,13 @@
           <input type="password" name="senha" autocomplete="current-password" required>
         </label>
         <button type="submit">Entrar no sistema</button>
+        {% if por_email %}
+        <small class="dica">Acesso restrito. <a href="{{ url_for('senha_recuperar') }}">Esqueci minha senha</a></small>
+        {% else %}
         <small class="dica">Acesso restrito. Esqueceu a senha? Fale com o administrador.</small>
+        {% endif %}
       </form>
+      {% endblock %}
     </div>
   </div></main>
 

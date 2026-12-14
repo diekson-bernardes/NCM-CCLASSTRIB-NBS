@@ -342,6 +342,41 @@ RTC_ADMIN_SUPABASE    = <e-mail de quem administra>
 > Trocar o modo **derruba as sessões abertas**: a sessão só vale no modo em que nasceu, de
 > propósito, senão um usuário de fábrica já logado continuaria dentro.
 
+### Quebra-vidro, se a plataforma cair
+
+Com o Supabase ligado ele é a única autoridade, e uma queda dele fecha a ferramenta para
+todo mundo — inclusive para quem administra. Para ter como entrar nessa hora:
+
+```
+RTC_SENHA_EMERGENCIA = <senha forte, só para a emergência>
+```
+
+O login `admin` passa a entrar com essa senha **somente quando o Supabase não conseguiu
+responder** (rede fora, 5xx, apikey errada). Quando ele responde que a senha não confere, a
+resposta é não, e este caminho nem é consultado — senão seria um segundo jeito de entrar,
+sempre disponível, e a autoridade única deixaria de existir.
+
+Sem a variável não há caminho nenhum, que é o estado padrão: a porta nasce fechada. A tela
+de Usuários mostra se está armado, para não ficar ligado e esquecido. **Retire a variável
+quando a emergência passar** — enquanto estiver lá, é uma senha que entra como
+administrador.
+
+### Recuperação de senha
+
+Com o Supabase ligado, a tela de entrada ganha "Esqueci minha senha", que pede a ele o
+e-mail de recuperação (`/auth/v1/recover`). Nenhuma senha passa pelo Classificador. Duas
+coisas precisam estar certas no painel do Supabase, em **Authentication**:
+
+- o endereço de `/senha/nova` da ferramenta na lista de **Redirect URLs**, senão o link do
+  e-mail é recusado;
+- **SMTP próprio** em Emails. O serviço embutido do Supabase é limitado e não é para
+  produção: com dezenas de contas, a recuperação funciona em teste e bate no teto em uso
+  real.
+
+A tela que grava a senha nova precisa de JavaScript, e isso é do fluxo, não escolha: o
+token vem no fragmento da URL (`#access_token=…`), que o navegador não envia ao servidor.
+Sem script a tela diz isso e manda trocar pelo painel da plataforma.
+
 Pontos de atenção:
 
 - A URL do banco tem de ser alcançável de fora. A URL interna de um banco hospedado no

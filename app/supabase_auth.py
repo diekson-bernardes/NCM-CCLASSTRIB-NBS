@@ -27,8 +27,17 @@ import json
 import os
 import urllib.error
 import urllib.request
+from urllib.parse import quote
 
 TEMPO_LIMITE = 10  # segundos; o login e sincrono e nao pode pendurar a requisicao
+
+
+class LimiteExcedido(RuntimeError):
+    """Pedidos de recuperacao demais. O GoTrue limita por usuario e por projeto.
+
+    Separado de ServicoIndisponivel porque a saida e outra: aqui nao ha nada
+    quebrado, e o recado certo e "espere um minuto e peca de novo".
+    """
 
 
 class ServicoIndisponivel(RuntimeError):
@@ -50,6 +59,21 @@ def _chave() -> str:
 def configurado() -> bool:
     """Ha endereco e chave para conversar com o Supabase Auth."""
     return bool(_url() and _chave())
+
+
+def endereco() -> str:
+    """Endereco do projeto, para a tela que grava a nova senha no navegador."""
+    return _url()
+
+
+def chave_publica() -> str:
+    """A chave publicavel (anon).
+
+    Vai para o HTML de proposito: e o que o Supabase publica no navegador por
+    desenho, e sozinha nao abre nada - quem manda e o RLS. Nao confundir com a
+    senha do banco, que nunca sai daqui.
+    """
+    return _chave()
 
 
 def _abrir(requisicao):
@@ -101,6 +125,45 @@ def entrar(email: str, senha: str) -> dict | None:
         raise ServicoIndisponivel("Supabase Auth respondeu sem identificar a conta.")
     achado = str(conta.get("email") or email or "").strip()
     return {"uuid": identificador, "email": achado.casefold()}
+
+
+def recuperar(email: str, destino: str = "") -> None:
+    """Pede ao Supabase o e-mail de recuperacao de senha.
+
+    O Classificador so dispara: o e-mail, o link e o token sao do Supabase, e
+    nenhuma senha passa por aqui.
+
+    Nao devolve se a conta existe. O GoTrue responde igual nos dois casos de
+    proposito, e repassar a diferenca entregaria a lista de quem tem conta.
+    """
+    if not configurado():
+        raise ServicoIndisponivel("Supabase Auth não está configurado.")
+
+    alvo = f"{_url()}/auth/v1/recover"
+    if destino:
+        alvo = f"{alvo}?redirect_to={quote(destino, safe='')}"
+    requisicao = urllib.request.Request(
+        alvo,
+        data=json.dumps({"email": (email or "").strip()}).encode("utf-8"),
+        method="POST",
+        headers={"apikey": _chave(), "Content-Type": "application/json"},
+    )
+
+    try:
+        with _abrir(requisicao) as resposta:
+            resposta.read()
+    except urllib.error.HTTPError as exc:
+        codigo = exc.code
+        exc.close()  # HTTPError segura a conexao ate ser fechado
+        if codigo == 429:
+            raise LimiteExcedido(
+                "Supabase Auth recusou por limite de pedidos."
+            ) from exc
+        raise ServicoIndisponivel(f"Supabase Auth respondeu {codigo}.") from exc
+    except (LimiteExcedido, ServicoIndisponivel):
+        raise
+    except Exception as exc:  # rede, DNS, timeout
+        raise ServicoIndisponivel(f"Supabase Auth não respondeu ({exc}).") from exc
 
 
 def _tem_codigo_de_erro(exc) -> bool:

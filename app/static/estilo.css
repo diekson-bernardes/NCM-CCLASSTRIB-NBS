@@ -223,6 +223,7 @@ button svg, .botao svg { width: 16px; height: 16px; flex: none; }
   font-size: 14px; font-weight: 500;
 }
 .alerta.erro { background: var(--crit-bg); color: var(--crit); border-left-color: var(--crit); }
+.alerta.ok { background: var(--ok-bg); color: var(--ok); border-left-color: var(--ok); }
 
 /* ------------------------------------------------------------------ tabelas */
 table { width: 100%; border-collapse: collapse; margin-top: 10px; }

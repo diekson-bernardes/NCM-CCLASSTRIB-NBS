@@ -1,0 +1,130 @@
+{% extends "login.html" %}
+{% block titulo %}Nova senha{% endblock %}
+{% block painel %}
+      <form class="login-form" id="forma-senha" method="post" action="#"
+            data-url="{{ supabase_url }}" data-chave="{{ supabase_chave }}">
+        <h2>Nova senha</h2>
+
+        {# Sem JavaScript o token nem chega a ser lido: ele vem no fragmento da
+           URL, que o navegador nao manda ao servidor. Por isso o caminho sem
+           script nao e uma versao reduzida - e um recado. #}
+        <noscript>
+          <div class="alerta erro">
+            Esta tela precisa de JavaScript, porque o link traz o código numa
+            parte do endereço que só o navegador enxerga. Com o script
+            desligado, troque a senha pelo painel da plataforma.
+          </div>
+        </noscript>
+
+        <div id="aviso" hidden></div>
+
+        <div id="campos" hidden>
+          <label class="campo">
+            <span>Nova senha</span>
+            <input type="password" id="senha" autocomplete="new-password"
+                   minlength="6" required>
+          </label>
+          <label class="campo">
+            <span>Repetir a nova senha</span>
+            <input type="password" id="repetida" autocomplete="new-password"
+                   minlength="6" required>
+          </label>
+          <button type="submit" id="gravar">Gravar a senha</button>
+        </div>
+
+        <small class="dica"><a href="{{ url_for('entrar') }}">Voltar para a entrada</a></small>
+      </form>
+
+      <script>
+      (function () {
+        var forma = document.getElementById('forma-senha');
+        var aviso = document.getElementById('aviso');
+        var campos = document.getElementById('campos');
+        var gravar = document.getElementById('gravar');
+
+        function dizer(texto, classe) {
+          aviso.className = 'alerta ' + (classe || 'erro');
+          aviso.textContent = texto;
+          aviso.hidden = false;
+        }
+
+        // O token chega em #access_token=...; o navegador nao o envia ao
+        // servidor, entao so aqui da para ve-lo.
+        var pedaco = (window.location.hash || '').replace(/^#/, '');
+        var dados = new URLSearchParams(pedaco);
+        var token = dados.get('access_token');
+        var falha = dados.get('error_description') || dados.get('error');
+
+        // Tira o token da barra de endereco (e do historico) assim que foi lido.
+        if (pedaco) {
+          try {
+            history.replaceState(null, '', window.location.pathname);
+          } catch (e) {}
+        }
+
+        if (falha) {
+          dizer('O link não vale mais: ' + falha + '. Peça outro na tela de '
+                + 'recuperação.');
+          return;
+        }
+        if (!token) {
+          dizer('Abra esta tela pelo link que a plataforma enviou por e-mail.');
+          return;
+        }
+        campos.hidden = false;
+
+        forma.addEventListener('submit', function (evento) {
+          evento.preventDefault();
+          var senha = document.getElementById('senha').value;
+          if (senha !== document.getElementById('repetida').value) {
+            dizer('As duas senhas não são iguais.');
+            return;
+          }
+          aviso.hidden = true;
+          gravar.disabled = true;
+          gravar.textContent = 'Gravando...';
+
+          // fetch nao tem tempo limite proprio: sem isto, uma rede pendurada
+          // deixa o botao desabilitado para sempre, sem recado nenhum. Dez
+          // segundos e o mesmo prazo que o servidor usa (TEMPO_LIMITE).
+          var corta = new AbortController();
+          var relogio = setTimeout(function () { corta.abort(); }, 10000);
+
+          fetch(forma.dataset.url + '/auth/v1/user', {
+            method: 'PUT',
+            signal: corta.signal,
+            headers: {
+              'apikey': forma.dataset.chave,
+              'Authorization': 'Bearer ' + token,
+              'Content-Type': 'application/json'
+            },
+            body: JSON.stringify({ password: senha })
+          }).then(function (r) {
+            return r.json().then(function (d) { return { ok: r.ok, corpo: d }; },
+                                 function () { return { ok: r.ok, corpo: {} }; });
+          }).then(function (resposta) {
+            clearTimeout(relogio);
+            if (!resposta.ok) {
+              // A plataforma recusa senha curta ou link vencido; o recado dela
+              // e mais util que um "deu erro" nosso.
+              throw new Error(resposta.corpo.msg || resposta.corpo.message
+                              || 'a plataforma recusou a troca');
+            }
+            campos.hidden = true;
+            dizer('Senha trocada. Já pode entrar com ela.', 'ok');
+          }).catch(function (erro) {
+            clearTimeout(relogio);
+            gravar.disabled = false;
+            gravar.textContent = 'Gravar a senha';
+            // "Failed to fetch" e "AbortError" sao jargao do navegador, e em
+            // ingles; o que o usuario precisa saber e que nao foi ele.
+            var rede = erro.name === 'AbortError'
+                       || erro.message === 'Failed to fetch';
+            dizer(rede
+              ? 'A plataforma não respondeu. Confira a conexão e tente de novo.'
+              : 'Não deu para trocar a senha: ' + erro.message);
+          });
+        });
+      }());
+      </script>
+{% endblock %}

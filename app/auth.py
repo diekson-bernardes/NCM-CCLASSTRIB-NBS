@@ -32,6 +32,7 @@ buscar nas tabelas e baixar um relatorio ja gerado nao consomem cota.
 
 from __future__ import annotations
 
+import hmac
 import os
 import threading
 import uuid as _uuid
@@ -424,16 +425,50 @@ def registrar_do_supabase(email: str, identificador: str) -> dict | None:
     return obter(nome)
 
 
+LOGIN_EMERGENCIA = "admin"
+VARIAVEL_EMERGENCIA = "RTC_SENHA_EMERGENCIA"
+
+
+def emergencia_armada() -> bool:
+    """Ha senha de emergencia configurada (a tela de Usuarios mostra isto)."""
+    return bool(os.environ.get(VARIAVEL_EMERGENCIA, ""))
+
+
+def _emergencia_confere(login: str, senha: str) -> bool:
+    """Quebra-vidro para o administrador entrar com o Supabase fora do ar.
+
+    So e consultado quando o Supabase NAO conseguiu responder. Quando ele
+    responde que a senha nao confere, a resposta e nao - senao este caminho
+    seria um segundo jeito de entrar, sempre disponivel, e a autoridade unica
+    deixaria de existir.
+
+    Sem RTC_SENHA_EMERGENCIA definida nao ha caminho nenhum: o padrao e a porta
+    fechada, nao aberta.
+    """
+    combinada = os.environ.get(VARIAVEL_EMERGENCIA, "")
+    if not combinada:
+        return False
+    if _busca_login(login) != LOGIN_EMERGENCIA:
+        return False  # so o administrador de fabrica, nunca outro login
+    return hmac.compare_digest(senha or "", combinada)
+
+
 def autenticar(login: str, senha: str) -> dict | None:
     """Confere a credencial. None quando nao confere.
 
     Com o Supabase Auth configurado ele e a unica autoridade: nao ha queda para
     o hash local, senao bastaria derrubar a rede para rebaixar a autenticacao.
     Servico fora do ar levanta supabase_auth.ServicoIndisponivel, que a rota de
-    login traduz numa mensagem diferente de "senha invalida".
+    login traduz numa mensagem diferente de "senha invalida" - a menos que o
+    quebra-vidro de `_emergencia_confere` esteja armado e case.
     """
     if supabase_auth.configurado():
-        conta = supabase_auth.entrar(login, senha)
+        try:
+            conta = supabase_auth.entrar(login, senha)
+        except supabase_auth.ServicoIndisponivel:
+            if not _emergencia_confere(login, senha):
+                raise  # segue sendo "a plataforma nao respondeu", para todos
+            return obter(LOGIN_EMERGENCIA)
         if not conta:
             return None
         return registrar_do_supabase(conta["email"], conta["uuid"])
@@ -449,7 +484,9 @@ def autenticar(login: str, senha: str) -> dict | None:
 
     senha_ambiente = os.environ.get(usuario["env"], "")
     if senha_ambiente:
-        confere = senha == senha_ambiente
+        # compare_digest no lugar de ==, que compara byte a byte e para no
+        # primeiro diferente, vazando o tamanho do prefixo certo no tempo
+        confere = hmac.compare_digest(senha or "", senha_ambiente)
     else:
         confere = check_password_hash(usuario["hash"], senha or "")
     if not confere:
