@@ -29,6 +29,8 @@ from app import correlacao, dados  # noqa: E402
 from app.correlacao import correlacionar, linhas_detalhe, resumo  # noqa: E402
 from app.dados import base  # noqa: E402
 from app.parser_cnpj import Atividade  # noqa: E402
+from unittest import mock  # noqa: E402
+from app import main  # noqa: E402
 from app.main import COOKIE_CESTA, DIAS_CESTA, app  # noqa: E402
 from app.main import mod_lote as main_lote  # noqa: E402
 from app.ncm import consultar as consultar_ncm  # noqa: E402
@@ -4358,6 +4360,136 @@ class TestLoginPeloSupabase(unittest.TestCase):
         corpo = resposta.get_data(as_text=True)
         self.assertIn("não respondeu", corpo)
         self.assertNotIn("inválidos", corpo)
+
+
+class TestImpressaoEPdf(unittest.TestCase):
+    """O PDF sai pela impressao do navegador, e a folha @media print e quem o
+    desenha. Nao ha como rodar o dialogo de impressao aqui, mas da para guardar
+    os tres defeitos que a verificacao no navegador revelou."""
+
+    FOLHA = pathlib.Path(__file__).resolve().parents[1] / "app" / "static" / "estilo.css"
+    TELAS = ["resultado.html", "ncm.html", "ncm_lote.html", "cesta.html",
+             "catalogo.html", "catalogo_conciliar.html"]
+
+    def _bloco_de_impressao(self) -> str:
+        """O bloco @media print sem comentarios: a palavra `form` aparece num
+        comentario explicando justamente por que ela nao pode ser um seletor."""
+        css = self.FOLHA.read_text(encoding="utf-8")
+        bloco = css[css.index("@media print"):]
+        return re.sub(r"/\*.*?\*/", "", bloco, flags=re.S)
+
+    def test_o_botao_esta_nas_seis_consultas(self):
+        pasta = pathlib.Path(__file__).resolve().parents[1] / "app" / "templates"
+        for tela in self.TELAS:
+            with self.subTest(tela=tela):
+                self.assertIn("window.print()",
+                              (pasta / tela).read_text(encoding="utf-8"))
+
+    def test_o_papel_nao_esconde_formulario_inteiro(self):
+        """Em catalogo.html e catalogo_conciliar.html o <form> envolve a
+        propria tabela de produtos. Esconder `form` no papel deixava o PDF do
+        catalogo VAZIO - e nada na tela denunciava isso."""
+        self.assertNotRegex(self._bloco_de_impressao(), r"(^|[,\s]) ?form[,\s{]")
+
+    def test_o_papel_volta_ao_tema_claro(self):
+        """Quem esta no tema escuro geraria um PDF de fundo preto para mandar
+        ao cliente. A folha tem de redefinir os tokens, e com !important: a
+        regra do tema escuro e mais especifica que um :root simples."""
+        bloco = self._bloco_de_impressao()
+        self.assertIn("--surface: #FFFFFF !important", bloco)
+        self.assertIn("--fg: #04141C !important", bloco)
+
+    def test_o_cabecalho_da_tabela_se_repete(self):
+        self.assertIn("table-header-group", self._bloco_de_impressao())
+
+    def test_a_tabela_perde_a_largura_minima_no_papel(self):
+        """.rolagem table tem min-width: 900px para rolar na tela; no papel
+        isso cortaria a tabela na margem."""
+        self.assertRegex(self._bloco_de_impressao(), r"min-width:\s*0\s*!important")
+
+
+class TestOPdfTrazTudo(unittest.TestCase):
+    """Tres telas cortam o que mostram: o lote pagina em 500, a cesta mostra
+    uma previa de 40 e o catalogo busca 500. Um PDF com os totais do lote
+    inteiro e so a pagina 1 e pior que nenhum: parece completo e nao e."""
+
+    def _lote_de(self, quantos: int) -> str:
+        from app import dados
+        itens = [{"ncm": n["ncm"], "referencia": "", "codigo": "", "descricao": ""}
+                 for n in dados.base().ncm[:quantos]]
+        return main._guardar("lote", lote.processar(itens))
+
+    def _linhas(self, corpo: str) -> int:
+        return len(re.findall(r"<tr", corpo)) - 1    # menos o cabecalho
+
+    def test_o_pdf_do_lote_traz_todas_as_paginas(self):
+        cliente = cliente_logado()
+        token = self._lote_de(6)
+        with mock.patch.object(main, "PAGINA_LOTE", 2):
+            tela = cliente.get(f"/ncm/lote/{token}").get_data(as_text=True)
+            papel = cliente.get(f"/ncm/lote/{token}?imprimir=1").get_data(as_text=True)
+        self.assertLess(self._linhas(tela), self._linhas(papel),
+                        "a tela pagina; o PDF tem de trazer tudo")
+        self.assertIn("addEventListener", papel, "o PDF se imprime sozinho")
+        self.assertNotIn("addEventListener", tela, "a tela normal nao")
+
+    def test_a_tela_do_lote_continua_paginada(self):
+        """A paginacao existe para o navegador nao ficar lento. Trazer tudo
+        sempre resolveria o PDF e estragaria a tela."""
+        cliente = cliente_logado()
+        token = self._lote_de(6)
+        with mock.patch.object(main, "PAGINA_LOTE", 2):
+            corpo = cliente.get(f"/ncm/lote/{token}").get_data(as_text=True)
+        self.assertLessEqual(self._linhas(corpo), 3)
+
+    def test_o_pdf_da_cesta_traz_tudo(self):
+        cliente = cliente_logado()
+        token = self._lote_de(60)
+        cliente.post("/cesta/adicionar", data={"tipo": "lote", "token": token},
+                     follow_redirects=True)
+        tela = cliente.get("/cesta").get_data(as_text=True)
+        papel = cliente.get("/cesta?imprimir=1").get_data(as_text=True)
+        self.assertLess(self._linhas(tela), self._linhas(papel),
+                        "a cesta mostra previa de 40; o PDF tem de trazer tudo")
+
+    def test_o_botao_do_pdf_leva_a_versao_completa(self):
+        """Nas telas que cortam, o botao nao pode ser window.print() direto:
+        imprimiria a pagina atual."""
+        pasta = pathlib.Path(__file__).resolve().parents[1] / "app" / "templates"
+        for tela in ("ncm_lote.html", "cesta.html", "catalogo.html"):
+            with self.subTest(tela=tela):
+                corpo = (pasta / tela).read_text(encoding="utf-8")
+                self.assertIn("imprimir=1", corpo)
+                self.assertNotIn('onclick="window.print()"', corpo)
+
+
+class TestDescricaoDoCodigoMunicipal(unittest.TestCase):
+    """A descricao ja vinha no dado e a tela a descartava."""
+
+    def test_o_codigo_municipal_leva_a_descricao(self):
+        cliente = cliente_logado()
+        resposta = cliente.post("/analisar", data={"cnaes": "0161001"})
+        corpo = resposta.get_data(as_text=True)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertIn('<details class="dica">', corpo)
+        # a descricao do codigo municipal de Santarem para dedetizacao
+        self.assertIn("DEDETIZA", corpo.upper())
+
+    def test_a_descricao_fica_escondida_ate_abrir(self):
+        """`small` e block globalmente neste projeto, e um display declarado no
+        filho de um <details> fechado anula o mecanismo dele: a descricao
+        ficava sempre visivel e o clique nao fazia nada. Os dois estados
+        precisam ser explicitos."""
+        css = TestImpressaoEPdf.FOLHA.read_text(encoding="utf-8")
+        self.assertIn(".dica:not([open]) > small { display: none; }", css)
+        self.assertIn(".dica[open] > small { display: block; }", css)
+
+    def test_o_pdf_abre_os_details_sozinho(self):
+        """Num PDF ninguem tem onde clicar, e abrir pelo CSS nao funciona."""
+        js = (pathlib.Path(__file__).resolve().parents[1]
+              / "app" / "static" / "ntw.js").read_text(encoding="utf-8")
+        self.assertIn("beforeprint", js)
+        self.assertIn("afterprint", js)
 
 
 class TestInstanciaDesatualizada(unittest.TestCase):

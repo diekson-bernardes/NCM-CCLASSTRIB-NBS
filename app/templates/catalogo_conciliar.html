@@ -109,6 +109,7 @@
     <div class="acoes">
       <a class="botao" href="{{ url_for('download_conciliacao', token=token, formato='xlsx') }}">XLSX</a>
       <a class="botao" href="{{ url_for('download_conciliacao', token=token, formato='csv') }}">CSV</a>
+      <button type="button" class="botao secundario" onclick="window.print()">Imprimir / salvar PDF</button>
     </div>
   </section>
 

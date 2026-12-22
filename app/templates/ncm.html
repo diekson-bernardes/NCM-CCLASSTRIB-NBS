@@ -22,6 +22,7 @@
     <a class="botao" href="{{ url_for('download_ncm', token=token, formato='xlsx') }}">XLSX</a>
     <a class="botao" href="{{ url_for('download_ncm', token=token, formato='csv') }}">CSV</a>
     <a class="botao" href="{{ url_for('download_ncm', token=token, formato='json') }}">JSON</a>
+    <button type="button" class="botao secundario" onclick="window.print()">Imprimir / salvar PDF</button>
   </div>
 </section>
 
