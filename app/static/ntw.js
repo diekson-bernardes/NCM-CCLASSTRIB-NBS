@@ -37,3 +37,28 @@
     try { localStorage.setItem("ntw-tema", novo); } catch (e) { /* sem storage */ }
   });
 })();
+
+/* No papel, a descricao do codigo municipal tem de aparecer: num PDF ninguem
+   tem onde clicar. Abrir pelo CSS nao funciona - o <details> fechado esconde o
+   conteudo por um mecanismo que `display` nao vence de forma confiavel -,
+   entao abrimos de verdade antes de imprimir e devolvemos depois. */
+(function () {
+  var abertos = [];
+
+  function antes() {
+    abertos = [];
+    var todos = document.querySelectorAll("details:not([open])");
+    for (var i = 0; i < todos.length; i++) {
+      abertos.push(todos[i]);
+      todos[i].open = true;
+    }
+  }
+
+  function depois() {
+    for (var i = 0; i < abertos.length; i++) abertos[i].open = false;
+    abertos = [];
+  }
+
+  window.addEventListener("beforeprint", antes);
+  window.addEventListener("afterprint", depois);
+})();

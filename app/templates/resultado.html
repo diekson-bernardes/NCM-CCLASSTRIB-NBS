@@ -21,6 +21,7 @@
     <a class="botao" href="{{ url_for('download', token=token, formato='xlsx') }}">XLSX</a>
     <a class="botao" href="{{ url_for('download', token=token, formato='csv') }}">CSV</a>
     <a class="botao" href="{{ url_for('download', token=token, formato='json') }}">JSON</a>
+    <button type="button" class="botao secundario" onclick="window.print()">Imprimir / salvar PDF</button>
   </div>
 </section>
 
@@ -86,7 +87,19 @@
                 <td><small>{{ c.descricao }}</small></td>
                 <td>
                   {% if c.municipais %}
-                    {% for m in c.municipais %}<code>{{ m.codigo }}</code>{% if not loop.last %} {% endif %}{% endfor %}
+                    {# A descricao do codigo municipal ja vinha no dado e a tela
+                       a descartava. <details> abre no clique e no toque, sem
+                       JavaScript, e o teclado alcanca o summary. #}
+                    {% for m in c.municipais %}
+                      {% if m.descricao %}
+                        <details class="dica">
+                          <summary><code>{{ m.codigo }}</code></summary>
+                          <small>{{ m.descricao }}</small>
+                        </details>
+                      {% else %}
+                        <code>{{ m.codigo }}</code>
+                      {% endif %}
+                    {% endfor %}
                   {% else %}
                     <small class="ausente">
                       {% if municipio %}não administrado por {{ municipio.nome }}{% else %}—{% endif %}

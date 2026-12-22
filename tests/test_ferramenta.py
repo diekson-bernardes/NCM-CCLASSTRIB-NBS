@@ -4360,6 +4360,81 @@ class TestLoginPeloSupabase(unittest.TestCase):
         self.assertNotIn("inválidos", corpo)
 
 
+class TestImpressaoEPdf(unittest.TestCase):
+    """O PDF sai pela impressao do navegador, e a folha @media print e quem o
+    desenha. Nao ha como rodar o dialogo de impressao aqui, mas da para guardar
+    os tres defeitos que a verificacao no navegador revelou."""
+
+    FOLHA = pathlib.Path(__file__).resolve().parents[1] / "app" / "static" / "estilo.css"
+    TELAS = ["resultado.html", "ncm.html", "ncm_lote.html", "cesta.html",
+             "catalogo.html", "catalogo_conciliar.html"]
+
+    def _bloco_de_impressao(self) -> str:
+        """O bloco @media print sem comentarios: a palavra `form` aparece num
+        comentario explicando justamente por que ela nao pode ser um seletor."""
+        css = self.FOLHA.read_text(encoding="utf-8")
+        bloco = css[css.index("@media print"):]
+        return re.sub(r"/\*.*?\*/", "", bloco, flags=re.S)
+
+    def test_o_botao_esta_nas_seis_consultas(self):
+        pasta = pathlib.Path(__file__).resolve().parents[1] / "app" / "templates"
+        for tela in self.TELAS:
+            with self.subTest(tela=tela):
+                self.assertIn("window.print()",
+                              (pasta / tela).read_text(encoding="utf-8"))
+
+    def test_o_papel_nao_esconde_formulario_inteiro(self):
+        """Em catalogo.html e catalogo_conciliar.html o <form> envolve a
+        propria tabela de produtos. Esconder `form` no papel deixava o PDF do
+        catalogo VAZIO - e nada na tela denunciava isso."""
+        self.assertNotRegex(self._bloco_de_impressao(), r"(^|[,\s]) ?form[,\s{]")
+
+    def test_o_papel_volta_ao_tema_claro(self):
+        """Quem esta no tema escuro geraria um PDF de fundo preto para mandar
+        ao cliente. A folha tem de redefinir os tokens, e com !important: a
+        regra do tema escuro e mais especifica que um :root simples."""
+        bloco = self._bloco_de_impressao()
+        self.assertIn("--surface: #FFFFFF !important", bloco)
+        self.assertIn("--fg: #04141C !important", bloco)
+
+    def test_o_cabecalho_da_tabela_se_repete(self):
+        self.assertIn("table-header-group", self._bloco_de_impressao())
+
+    def test_a_tabela_perde_a_largura_minima_no_papel(self):
+        """.rolagem table tem min-width: 900px para rolar na tela; no papel
+        isso cortaria a tabela na margem."""
+        self.assertRegex(self._bloco_de_impressao(), r"min-width:\s*0\s*!important")
+
+
+class TestDescricaoDoCodigoMunicipal(unittest.TestCase):
+    """A descricao ja vinha no dado e a tela a descartava."""
+
+    def test_o_codigo_municipal_leva_a_descricao(self):
+        cliente = cliente_logado()
+        resposta = cliente.post("/analisar", data={"cnaes": "0161001"})
+        corpo = resposta.get_data(as_text=True)
+        self.assertEqual(resposta.status_code, 200)
+        self.assertIn('<details class="dica">', corpo)
+        # a descricao do codigo municipal de Santarem para dedetizacao
+        self.assertIn("DEDETIZA", corpo.upper())
+
+    def test_a_descricao_fica_escondida_ate_abrir(self):
+        """`small` e block globalmente neste projeto, e um display declarado no
+        filho de um <details> fechado anula o mecanismo dele: a descricao
+        ficava sempre visivel e o clique nao fazia nada. Os dois estados
+        precisam ser explicitos."""
+        css = TestImpressaoEPdf.FOLHA.read_text(encoding="utf-8")
+        self.assertIn(".dica:not([open]) > small { display: none; }", css)
+        self.assertIn(".dica[open] > small { display: block; }", css)
+
+    def test_o_pdf_abre_os_details_sozinho(self):
+        """Num PDF ninguem tem onde clicar, e abrir pelo CSS nao funciona."""
+        js = (pathlib.Path(__file__).resolve().parents[1]
+              / "app" / "static" / "ntw.js").read_text(encoding="utf-8")
+        self.assertIn("beforeprint", js)
+        self.assertIn("afterprint", js)
+
+
 class TestInstanciaDesatualizada(unittest.TestCase):
     """Um processo que subiu antes do usuario existir tem de aprender depois.
 

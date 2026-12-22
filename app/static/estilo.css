@@ -450,8 +450,49 @@ body.tela-login main { display: grid; place-items: center; padding-block: 40px; 
 }
 @media (prefers-reduced-motion: reduce) { * { transition: none !important; } }
 
+/* Codigo municipal com a sua descricao: o summary parece link, e o <details>
+   funciona no toque e no teclado sem JavaScript. */
+.dica { display: inline-block; margin-right: 8px; }
+.dica > summary {
+  cursor: pointer; list-style: none; display: inline-block;
+  border-bottom: 1px dotted currentColor;
+}
+.dica > summary::-webkit-details-marker { display: none; }
+.dica > summary:hover code, .dica > summary:focus-visible code { color: var(--accent-text); }
+.dica > summary:focus-visible { outline: 2px solid var(--accent-text); outline-offset: 2px; }
+/* Os dois estados sao explicitos de proposito. `small` e block globalmente
+   (regra `small` la em cima), e um display declarado pelo autor no filho de um
+   <details> fechado anula o mecanismo nativo dele - a descricao ficava sempre
+   visivel, e o clique nao fazia nada. Medido no navegador, nao suposto. */
+.dica > small { max-width: 34ch; padding: 4px 0 2px; color: var(--muted); }
+.dica:not([open]) > small { display: none; }
+.dica[open] > small { display: block; }
+
 @media print {
+  /* No papel o tema e sempre claro. Sem isto, quem esta no tema escuro - por
+     escolha ou porque o sistema esta escuro - geraria um PDF de fundo preto
+     para mandar ao cliente. Os tokens voltam aos valores do tema claro, e o
+     resto da folha segue usando var() como sempre. */
+  /* !important porque a regra do tema escuro e mais especifica
+     (:root:not([data-theme="light"])) e venceria um :root simples. No papel
+     estes valores tem de ganhar de qualquer tema. */
+  :root, :root[data-theme="dark"], :root[data-theme="light"] {
+    --tint: #D9ECFA !important; --tint-line: #A9D3F0 !important;
+    --bg: #FFFFFF !important; --surface: #FFFFFF !important; --fg: #04141C !important; --muted: #3C4A55 !important;
+    --line: #C9CED8 !important;
+    --ok: #15803D !important; --ok-bg: #E3F5EA !important; --warn: #B45309 !important; --warn-bg: #FDF0DC !important;
+    --crit: #B91C1C !important; --crit-bg: #FCE7E7 !important;
+    --accent-text: #0B6FA8 !important; --lines: #1E97DC !important; color-scheme: light !important;
+  }
+
   .banner, .tabs-bar, .bgart, .acoes-impressao, .icon-btn { display: none !important; }
+  /* O que serve para operar nao vai para o papel - mas escondendo `form`
+     inteiro o PDF do catalogo sairia VAZIO: em catalogo.html (199-254) e em
+     catalogo_conciliar.html (124-164) o form envolve a propria tabela de
+     produtos. Entao escondemos os controles, nao os formularios. */
+  .downloads, .acoes, .paginacao, .filtros, .acao-limpar,
+  .form-usuario, #filtro-catalogo { display: none !important; }
+  button, .botao, input, select, textarea { display: none !important; }
   /* o rodape permanece: leva a ressalva e a autoria para o PDF do cliente */
   .foot { background: none; color: #000; border-top: 1px solid #c9ced8; margin-top: 18pt; }
   .foot .art { display: none; }
@@ -466,4 +507,28 @@ body.tela-login main { display: grid; place-items: center; padding-block: 40px; 
   .apresentacao h1 { font-size: 22pt; }
   .apresentacao h2 { font-size: 14pt; }
   a { color: inherit; text-decoration: none; }
+
+  /* Tabelas. Na tela elas rolam dentro do cartao (.rolagem table tem
+     min-width: 900px); no papel isso cortaria a tabela na margem, entao a
+     rolagem e a largura minima saem. */
+  .cartao, .rolagem { overflow: visible !important; }
+  .rolagem table, .codigos .rolagem table { min-width: 0 !important; }
+  .cartao { border: 1px solid #c9ced8; box-shadow: none; page-break-inside: auto; }
+  table { width: 100%; font-size: 8.5pt; border-collapse: collapse; }
+  /* o cabecalho se repete em cada pagina, senao da segunda em diante ninguem
+     sabe que coluna e qual */
+  thead { display: table-header-group; }
+  tr, .dica { break-inside: avoid; page-break-inside: avoid; }
+  th, td { padding: 3pt 4pt; border-bottom: 1px solid #dfe3ea; }
+  th { background: #eef2f7 !important; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
+
+  /* quem abre os <details> para o papel e o ntw.js, no beforeprint: forcar
+     `display` aqui nao funciona, porque o <details> fechado esconde o conteudo
+     por outro mecanismo. Aqui fica so o que e aparencia. */
+  .dica > summary { border-bottom: 0; }
+  .dica { display: block; }
+
+  h1 { font-size: 16pt; }
+  h2 { font-size: 12pt; }
+  section, .cartao { break-inside: auto; }
 }

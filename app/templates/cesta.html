@@ -21,6 +21,7 @@
     <a class="botao" href="{{ url_for('cesta_download', formato='xlsx') }}">XLSX consolidado</a>
     <a class="botao" href="{{ url_for('cesta_download', formato='csv') }}">CSV</a>
     <a class="botao" href="{{ url_for('cesta_download', formato='json') }}">JSON</a>
+    <button type="button" class="botao secundario" onclick="window.print()">Imprimir / salvar PDF</button>
   </div>
   {% endif %}
 </section>
