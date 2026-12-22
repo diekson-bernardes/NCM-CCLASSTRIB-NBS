@@ -160,7 +160,7 @@
       <a class="botao" href="{{ url_for('download_catalogo', cliente_id=cliente.id, formato='xlsx', status=status, busca=busca) }}">XLSX</a>
       <a class="botao" href="{{ url_for('download_catalogo', cliente_id=cliente.id, formato='csv', status=status, busca=busca) }}">CSV</a>
       <a class="botao" href="{{ url_for('download_catalogo', cliente_id=cliente.id, formato='json', status=status, busca=busca) }}">JSON</a>
-      <button type="button" class="botao secundario" onclick="window.print()">Imprimir / salvar PDF</button>
+      <a class="botao secundario" href="{{ url_for('catalogo', cliente=cliente.id, imprimir=1) }}">Imprimir / salvar PDF</a>
       <a class="botao" href="{{ url_for('catalogo_conciliar', cliente=cliente.id) }}">Conciliar</a>
     </div>
   </section>
@@ -286,5 +286,9 @@
     </details>
   </section>
   {% endif %}
+{% endif %}
+{% if imprimir %}
+  {# aberta pelo botao de PDF: ja traz tudo e manda imprimir sozinha #}
+  <script>window.addEventListener("load", function () { window.print(); });</script>
 {% endif %}
 {% endblock %}

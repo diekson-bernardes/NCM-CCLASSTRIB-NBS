@@ -704,6 +704,11 @@ def ncm_lote():
 PAGINA_LOTE = 500
 
 
+def _para_imprimir() -> bool:
+    """A tela foi aberta pelo botao de PDF, e deve trazer tudo."""
+    return request.args.get("imprimir") == "1"
+
+
 def _tela_lote(lote: dict, token: str, pagina: int = 1, **extra):
     """O resultado do lote, uma pagina de cada vez.
 
@@ -716,6 +721,14 @@ def _tela_lote(lote: dict, token: str, pagina: int = 1, **extra):
     pagina = min(max(1, pagina), paginas)
     inicio = (pagina - 1) * PAGINA_LOTE
     da_pagina = lote["resultados"][inicio:inicio + PAGINA_LOTE]
+
+    # Para imprimir, a tabela inteira. A paginacao existe para a tela nao ficar
+    # lenta, mas um PDF com os totais do lote todo e so a pagina 1 seria pior
+    # que nenhum: parece completo e nao e.
+    imprimir = _para_imprimir()
+    if imprimir:
+        da_pagina = lote["resultados"]
+        inicio = 0
 
     # a lista de clientes so e buscada quando ha produto para salvar: sem
     # codigo na planilha, o botao do catalogo nem aparece e a ida ao banco da
@@ -736,6 +749,7 @@ def _tela_lote(lote: dict, token: str, pagina: int = 1, **extra):
         lote=lote,
         para_catalogo=len(para_catalogo),
         itens_pagina=da_pagina,
+        imprimir=imprimir,
         pagina=pagina,
         paginas=paginas,
         inicio=inicio,
@@ -916,6 +930,7 @@ def _tela_catalogo(**extra):
         "status": request.args.get("status", ""),
         "busca": request.args.get("busca", "").strip(),
         "situacoes": mod_catalogo.SITUACAO,
+        "imprimir": _para_imprimir(),
         **extra,
     }
     if not contexto["situacao"]["ligado"] or not identidade:
@@ -928,8 +943,13 @@ def _tela_catalogo(**extra):
                           if str(c["id"]) == cliente_id), None)
         contexto["cliente"] = escolhido
         if escolhido:
-            contexto["produtos"] = mod_catalogo.listar(
-                identidade, cliente_id, contexto["status"], contexto["busca"]
+            # o PDF leva o catalogo inteiro; a tela segue no limite de 500
+            contexto["produtos"] = (
+                mod_catalogo.listar_tudo(identidade, cliente_id)
+                if _para_imprimir() and not (contexto["status"] or contexto["busca"])
+                else mod_catalogo.listar(
+                    identidade, cliente_id, contexto["status"], contexto["busca"]
+                )
             )
             contexto["contagem"] = mod_catalogo.contar_por_status(identidade, cliente_id)
             contexto["desatualizados"] = mod_catalogo.desatualizados(
@@ -1574,7 +1594,9 @@ def cesta_ver():
         resumo=mod_cesta.resumo(cesta) if cesta else None,
         incluido=request.args.get("incluido") == "1",
         colunas=mod_cesta.COLUNAS,
-        previa=mod_cesta.linhas(cesta)[:40] if cesta else [],
+        previa=(mod_cesta.linhas(cesta)[:None if _para_imprimir() else 40]
+                if cesta else []),
+        imprimir=_para_imprimir(),
     )
 
 
